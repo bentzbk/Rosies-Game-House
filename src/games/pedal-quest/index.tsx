@@ -1,0 +1,243 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { GameProps } from '../../shared/types';
+import { REAL_PER_GAME } from './levels';
+import { ExitButton } from '../../shared/ExitButton';
+import { LandscapeFrame } from '../../shared/LandscapeFrame';
+import { load, save } from '../../shared/storage';
+import { meta } from './meta';
+import { LEVELS, buildLevel, type Level } from './levels';
+import { Ride } from './sim';
+import { drawWorld } from './draw';
+
+type Screen = 'menu' | 'play' | 'won';
+interface Best { time: number; eggs: number }
+
+const LEVEL_CACHE = new Map<string, Level>();
+const levelOf = (i: number) => {
+  const d = LEVELS[i];
+  let l = LEVEL_CACHE.get(d.id);
+  if (!l) { l = buildLevel(d); LEVEL_CACHE.set(d.id, l); }
+  return l;
+};
+const medal = (t: number, par: number) => (t <= par * 1.15 ? '🥇' : t <= par * 1.6 ? '🥈' : '🥉');
+
+export default function Game({ onExit }: GameProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hudRef = useRef<HTMLDivElement>(null);
+  const [screen, setScreen] = useState<Screen>('menu');
+  const screenRef = useRef<Screen>('menu');
+  const [li, setLi] = useState(0);
+  const liRef = useRef(0);
+  const [bests, setBests] = useState<Record<string, Best>>(() => load(meta.id, 'bests', {}));
+  const [result, setResult] = useState({ time: 0, newBest: false, eggs: 0 });
+  const [toast, setToast] = useState('');
+  const [hintOn, setHintOn] = useState(false);
+  const run = useRef<Ride | null>(null);
+  const keys = useRef({ up: false, down: false, left: false, right: false, jump: false });
+  const touchIn = useRef({ gas: 0, lean: 0, jump: false });
+  const eggs = useRef({ ben: false, rosie: false, benSeen: false, rosieSeen: false });
+  const flash = useRef(0);
+  const toastTimer = useRef(0);
+
+  const say = useCallback((t: string) => {
+    setToast(t);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(''), 1800);
+  }, []);
+
+  const startLevel = useCallback((i: number, fromCheckpoint = false) => {
+    const lv = levelOf(i);
+    const prev = run.current;
+    if (fromCheckpoint && prev && prev.lv === lv && prev.checkpoint > 0) {
+      run.current = new Ride(lv, lv.checkpoints[prev.checkpoint - 1], prev.got);
+      run.current.checkpoint = prev.checkpoint;
+    } else {
+      run.current = new Ride(lv);
+      eggs.current = { ben: false, rosie: false, benSeen: false, rosieSeen: false };
+    }
+    liRef.current = i; setLi(i); setHintOn(true); window.setTimeout(() => setHintOn(false), 14000);
+    screenRef.current = 'play'; setScreen('play');
+  }, []);
+
+  // keyboard
+  useEffect(() => {
+    const set = (e: KeyboardEvent, v: boolean) => {
+      const k = e.key;
+      if (k === ' ') keys.current.jump = v;
+      else if (k === 'ArrowUp' || k === 'w') keys.current.up = v;
+      else if (k === 'ArrowDown' || k === 's') keys.current.down = v;
+      else if (k === 'ArrowLeft' || k === 'a') keys.current.left = v;
+      else if (k === 'ArrowRight' || k === 'd') keys.current.right = v;
+      else return;
+      e.preventDefault();
+    };
+    const dn = (e: KeyboardEvent) => {
+      set(e, true);
+      if (e.key === 'r' && screenRef.current === 'play') startLevel(liRef.current, false);
+    };
+    const up = (e: KeyboardEvent) => set(e, false);
+    window.addEventListener('keydown', dn); window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', up); };
+  }, [startLevel]);
+
+  // main loop
+  useEffect(() => {
+    const canvas = canvasRef.current!, wrap = wrapRef.current!;
+    const g = canvas.getContext('2d')!;
+    let W = 0, H = 0, raf = 0, prev = performance.now(), t = 0, camX = 0, camY = 0;
+    const resize = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = wrap.clientWidth; H = wrap.clientHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    const ro = new ResizeObserver(resize); ro.observe(wrap);
+    let deadT = 0;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(1 / 20, (now - prev) / 1000);
+      prev = now; t += dt;
+      const lvIdx = liRef.current;
+      const lv = levelOf(lvIdx);
+      let r = run.current;
+      if (!r || r.lv !== lv) { r = new Ride(lv); run.current = r; }
+      const playing = screenRef.current === 'play';
+      if (playing && !r.dead && !r.won) {
+        const k = keys.current, ti = touchIn.current;
+        const gas = k.up ? 1 : k.down ? -1 : ti.gas;
+        const lean = k.right ? 1 : k.left ? -1 : ti.lean;
+        const n = Math.max(1, Math.ceil(dt * 240));
+        for (let i = 0; i < n; i++) r.step(dt / n, { gas, lean, jump: k.jump || ti.jump });
+        for (const e of r.events.splice(0)) {
+          if (e === 'checkpoint') say('Checkpoint!');
+          else if (e === 'star') flash.current = 0.25;
+          else if (e === 'flip') { flash.current = 0.6; say(`FLIP x${r.flips}!  Land it for a speed boost`); }
+          else if (e === 'boost') { flash.current = 0.4; say('BOOST! Nice landing'); }
+          else if (e === 'crash') deadT = 0;
+          else if (e === 'win') {
+            const time = r.t;
+            const eg = (eggs.current.benSeen ? 1 : 0) + (eggs.current.rosieSeen ? 1 : 0);
+            const old = load<Record<string, Best>>(meta.id, 'bests', {});
+            const b = old[lv.id];
+            const newBest = !b || time < b.time;
+            const merged = { ...old, [lv.id]: { time: newBest ? time : b.time, eggs: Math.max(eg, b?.eggs ?? 0) } };
+            save(meta.id, 'bests', merged); setBests(merged);
+            setResult({ time, newBest, eggs: eg });
+            screenRef.current = 'won'; setScreen('won');
+          }
+        }
+        // easter eggs
+        const bx = lv.ben * lv.length, rx = lv.rosie * lv.length;
+        if (Math.abs(r.x - bx) < 4) { eggs.current.ben = true; eggs.current.benSeen = true; } else eggs.current.ben = false;
+        if (Math.abs(r.x - rx) < 4) { eggs.current.rosie = true; eggs.current.rosieSeen = true; } else eggs.current.rosie = false;
+      }
+      if (r.dead && playing) {
+        deadT += dt;
+        if (deadT > 0.9) startLevel(lvIdx, true);
+      }
+      // camera: look ahead of the bike
+      const scale = Math.max(26, Math.min(W / 11, H / 6.2));
+      const tx = r.x + Math.max(-2, Math.min(6, r.vx * 0.35)), ty = r.y - 1.5;
+      camX += (tx - camX) * Math.min(1, dt * 5);
+      camY += (ty - camY) * Math.min(1, dt * 3);
+      if (Math.abs(camX - tx) > 30) camX = tx;
+      drawWorld(g, W, H, lv, r, { x: camX, y: camY, scale }, t, eggs.current);
+      if (flash.current > 0) { flash.current -= dt; g.fillStyle = `rgba(255,230,120,${flash.current})`; g.fillRect(0, 0, W, H); }
+      if (r.dead) { g.fillStyle = 'rgba(200,40,40,0.25)'; g.fillRect(0, 0, W, H); }
+      if (hudRef.current) hudRef.current.textContent = `🌈 ${r.got.size}/${lv.stars.length}  ·  🔄 ${r.flips}  ·  ${r.t.toFixed(0)}s  ·  ${(Math.max(0, lv.length - r.x) * REAL_PER_GAME / 1000).toFixed(2)} km to go`;
+    };
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  }, [say, startLevel]);
+
+  const hold = (apply: () => void, release: () => void) => ({
+    onPointerDown: (e: React.PointerEvent) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); apply(); },
+    onPointerUp: release, onPointerCancel: release, onPointerLeave: release,
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  });
+  const btn = 'select-none touch-none rounded-2xl border-[3px] border-[#1f2f46] bg-[#fbf3df]/90 text-[#1f2f46] font-black text-[22px] flex items-center justify-center active:bg-[#ffd23f]';
+  const lv = levelOf(li);
+
+  return (
+    <LandscapeFrame>
+    <div className="absolute inset-0 overflow-hidden bg-[#9fd3f0] select-none" style={{ fontFamily: 'Rubik, system-ui, sans-serif', touchAction: 'none' }}>
+      <div ref={wrapRef} className="absolute inset-0"><canvas ref={canvasRef} className="w-full h-full block" /></div>
+      <div className="absolute left-2 top-2 flex gap-2 items-center" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <ExitButton onExit={onExit} />
+        {screen === 'play' && <button className="font-black text-[12px] px-2 py-1.5 rounded bg-[#fbf3df] border-2 border-[#1f2f46] text-[#1f2f46]" onClick={() => { screenRef.current = 'menu'; setScreen('menu'); }}>LEVELS</button>}
+      </div>
+      {screen === 'play' && (
+        <>
+          <div className="absolute inset-x-0 top-2 flex justify-center pointer-events-none" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+            <div className="px-3 py-1 rounded-full bg-[#fbf3df]/90 border-2 border-[#1f2f46] text-[#1f2f46] text-[13px] font-bold">
+              <span>To: {lv.dest}</span>
+            </div>
+          </div>
+          <div className="absolute inset-x-0 top-[42px] flex justify-center pointer-events-none"><div ref={hudRef} className="px-3 py-1 rounded-full bg-white/80 text-[#1f2f46] text-[13px] font-bold" /></div>
+          {screen === 'play' && li === 0 && hintOn && <div className="absolute left-[132px] bottom-2 pointer-events-none"><div className="w-[min(330px,calc(100vw-132px-300px))] min-w-[170px] px-3 py-1.5 rounded-xl bg-[#1f2f46]/90 text-white text-[12px] font-bold text-center leading-snug">Hit a ramp at speed, tap JUMP, then ↺ ↻ to flip in the air. Grab the 🌈 up high! Land flips for a speed boost.</div></div>}
+          {toast && <div className="absolute inset-x-0 top-[80px] flex justify-center pointer-events-none"><div className="px-4 py-2 rounded-xl bg-[#1f2f46] text-white font-bold text-[15px]">{toast}</div></div>}
+          <div className="absolute inset-x-0 bottom-0 flex justify-between items-end px-2 pt-3 gap-1" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
+            <div className="flex gap-2">
+              <div className={`${btn} w-[52px] h-[64px]`} {...hold(() => { touchIn.current.lean = -1; }, () => { touchIn.current.lean = 0; })} aria-label="Lean back">↺</div>
+              <div className={`${btn} w-[52px] h-[64px]`} {...hold(() => { touchIn.current.lean = 1; }, () => { touchIn.current.lean = 0; })} aria-label="Lean forward">↻</div>
+            </div>
+            <div className="flex gap-2">
+              <div className={`${btn} w-[88px] h-[64px] text-[14px] bg-[#ffd23f]`} {...hold(() => { touchIn.current.jump = true; }, () => { touchIn.current.jump = false; })} aria-label="Jump">JUMP</div>
+              <div className={`${btn} w-[88px] h-[64px] text-[14px]`} {...hold(() => { touchIn.current.gas = -1; }, () => { touchIn.current.gas = 0; })} aria-label="Brake">BRAKE</div>
+              <div className={`${btn} w-[104px] h-[64px] text-[16px] bg-[#9be29b]`} {...hold(() => { touchIn.current.gas = 1; }, () => { touchIn.current.gas = 0; })} aria-label="Pedal">PEDAL</div>
+            </div>
+          </div>
+        </>
+      )}
+      {screen === 'menu' && (
+        <div className="absolute inset-0 overflow-y-auto bg-[#1f2f46]/55" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="mx-auto max-w-[380px] px-4 pt-14 pb-8">
+            <div className="rounded-2xl bg-[#fbf3df] border-[3px] border-[#1f2f46] p-4 text-[#1f2f46]">
+              <div className="text-[12px] font-bold tracking-[0.2em] text-[#c0602e]">YAFO · TEL AVIV</div>
+              <div className="text-[26px] font-black leading-tight">Shay's Bike Errands</div>
+              <div className="text-[14px] mt-2 leading-snug">
+                Get Shay to each destination. Collect every ⭐ first, then ride through the gate. Keep his head off the ground!
+                <b> PEDAL</b> to go, <b>BRAKE</b> to slow or back up, <b>JUMP</b> to hop or launch off ramps (Space on a keyboard), <b>↺ ↻</b> to lean back or forward (in the air too). Keys: arrows or WASD, R to restart.
+              </div>
+              <div className="text-[13px] mt-2 opacity-80">Somewhere along the way you might spot Ben and Rosie.</div>
+            </div>
+            <div className="mt-3 grid gap-2">
+              {LEVELS.map((d, i) => {
+                const b = bests[d.id];
+                return (
+                  <button key={d.id} onClick={() => startLevel(i)} className="text-left rounded-xl bg-[#fbf3df] border-[3px] border-[#1f2f46] px-3 py-2 text-[#1f2f46] active:bg-[#ffd23f]">
+                    <div className="flex justify-between items-center">
+                      <div className="font-black text-[17px]">{i + 1}. {d.title}</div>
+                      <div className="text-[13px] font-bold">{b ? `${medal(b.time, d.par)} ${b.time.toFixed(1)}s` : `${(d.realM / 1000).toFixed(1)} km`}</div>
+                    </div>
+                    <div className="text-[12.5px] opacity-80">{d.route}</div>
+                    {b && b.eggs > 0 && <div className="text-[12px] font-bold">{b.eggs >= 2 ? '🐶 Ben and Rosie spotted' : b.eggs === 1 ? '🐶 spotted one friend' : ''}</div>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+      {screen === 'won' && (
+        <div className="absolute inset-0 flex items-center justify-center bg-[#1f2f46]/45 p-4">
+          <div className="w-full max-w-[340px] rounded-2xl bg-[#fbf3df] border-[3px] border-[#1f2f46] p-5 text-center text-[#1f2f46]">
+            <div className="text-[13px] font-bold tracking-[0.2em] text-[#c0602e]">ARRIVED</div>
+            <div className="text-[24px] font-black leading-tight mt-1">{lv.dest}</div>
+            <div className="text-[34px] mt-2">{medal(result.time, lv.par)}</div>
+            <div className="text-[20px] font-black">{result.time.toFixed(1)} s {result.newBest && <span className="text-[#c0602e]">NEW BEST</span>}</div>
+            <div className="text-[13px] mt-1 opacity-80">Par {lv.par}s {result.eggs > 0 ? ` · ${result.eggs} friend${result.eggs > 1 ? 's' : ''} spotted 🐶` : ''}</div>
+            <div className="flex gap-2 mt-4">
+              <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#9be29b] font-black py-2" onClick={() => startLevel(li)}>AGAIN</button>
+              {li + 1 < LEVELS.length && <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#ffd23f] font-black py-2" onClick={() => startLevel(li + 1)}>NEXT</button>}
+              <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-white font-black py-2" onClick={() => { screenRef.current = 'menu'; setScreen('menu'); }}>LEVELS</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+    </LandscapeFrame>
+  );
+}
