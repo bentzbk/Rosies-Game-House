@@ -21,3 +21,9 @@ Use `npm run dev` for development. The output is in `dist/`. The `#/` hash route
 - The 49 original image, sound and video files weren't in the recovered source. Generic image placeholders, silent audio and neutral clips stand in for the public runtime paths; see `MISSING-ASSETS.txt`. Replace them with reviewed assets. Keep third-party credits in `CREDITS.md` if restoring original sound effects.
 - The private household dashboard, its records, production identifiers, and account details are not included. The house and neighborhood maps and identifying route details were replaced or generalized for this copy. It does not include the later, unreleased nudge fix.
 - Cloud sync and online chess are off by default. The sample environment file has no values. To migrate cloud features, create a separate project, replace the legacy event-provenance design, and implement and test private Firestore rules and sign-in allowlists before connecting. Do not reuse the household backend, copy its data, or enable automatic notifications from legacy records. Vite's `VITE_` settings go into the browser bundle; never use them for server secrets. Use only test identities for development.
+
+### House map and dashboard
+
+The game map uses the original hand-drawn floor-plan layout. No other real-world household data (addresses, routes, venues, accounts) belongs in this repo.
+
+The `/home/` route forwards to the existing household dashboard at https://home-dashboard-bs.web.app/home/, which keeps its own Google sign-in. The dashboard app itself is not part of this public build.
