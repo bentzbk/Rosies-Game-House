@@ -13,8 +13,8 @@ const t0 = Date.now();
 
 const all = distances(HOME);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!solid[idx(x, y)] && all[idx(x, y)] < 0) bad(`tile ${x},${y} unreachable`);
-if (blocked(Math.floor(HOME.x), Math.floor(HOME.y))) bad('the front door is blocked');
-if (buildings.filter((b) => b.home).length !== 1) bad('there must be one home');
+if (blocked(Math.floor(HOME.x), Math.floor(HOME.y))) bad('the walk starting point is blocked');
+if (buildings.some((b) => b.home)) bad('the new public world must not identify a home');
 if (signs.length < 50) bad(`only ${signs.length} street signs`);
 for (const s of signs) if (blocked(Math.floor(s.x), Math.floor(s.y))) bad(`sign ${s.en} stands in something`);
 for (const d of DISTRICTS) if (blocked(d.x, d.y) && blocked(d.x + 1, d.y) && blocked(d.x, d.y + 2)) bad(`${d.name}: middle is closed`);

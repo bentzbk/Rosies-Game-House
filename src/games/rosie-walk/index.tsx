@@ -8,10 +8,17 @@ import { DOGS, type DogDef } from './dogs';
 import { drawBone, drawDog } from './art';
 import { newPlay } from './bones';
 import { GARDENS } from './gardens';
-import { DISTRICTS } from './world';
+import { DISTRICTS, previousWalk } from './world';
 import { Movable, Stick, type Spot } from './Stick';
 import { WALKS, starsFor, walkDef, type MKind, type StopKind } from './walk';
 import { meta } from './meta';
+
+const WALK_SAVE = previousWalk ? meta.id : 'rosie-walk-jaffa';
+const switchWalk = (previous: boolean) => {
+  const url = new URL(window.location.href);
+  if (previous) url.searchParams.set('rw-previous', ''); else url.searchParams.delete('rw-previous');
+  window.location.assign(url);
+};
 
 type Screen = 'start' | 'pick' | 'album' | 'brief' | 'play' | 'coach' | 'meet' | 'played' | 'place' | 'clear' | 'over';
 
@@ -38,7 +45,8 @@ export default function Game({ onExit }: GameProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engRef = useRef<Engine | null>(null);
-  const [resume, setResume] = useState(() => readRunSave(readLocalRun(meta.id)));
+  const [resume, setResume] = useState(() => readRunSave(readLocalRun(WALK_SAVE)));
+  const oldRun = !previousWalk && readRunSave(readLocalRun(meta.id))?.mode === 'play';
   const [screen, setScreen] = useState<Screen>('start');
   const screenRef = useRef<Screen>('start');
   const [hud, setHud] = useState<Hud>(NO_HUD);
@@ -110,7 +118,7 @@ export default function Game({ onExit }: GameProps) {
           setUnlocked(un);
         }
         const next = { mode: 'checkpoint', level: ok ? i + 1 : i } satisfies RunSave;
-        writeLocalRun(meta.id, next);
+        writeLocalRun(WALK_SAVE, next);
         setResume(next);
         go(ok ? 'clear' : 'over');
       },
@@ -131,7 +139,7 @@ export default function Game({ onExit }: GameProps) {
     const saveRun = watchLocalRun(() => {
       const screen = screenRef.current;
       if (screen === 'play' || screen === 'coach' || screen === 'meet' || screen === 'played' || screen === 'place') {
-        writeLocalRun(meta.id, eng.snapshot(screen === 'place' ? 'play' : screen));
+        writeLocalRun(WALK_SAVE, eng.snapshot(screen === 'place' ? 'play' : screen));
       }
     });
     return () => {
@@ -178,10 +186,10 @@ export default function Game({ onExit }: GameProps) {
     setSay(null);
     eng.startWalk(i);
     go('play');
-    writeLocalRun(meta.id, eng.snapshot('play'));
+    writeLocalRun(WALK_SAVE, eng.snapshot('play'));
   }, []);
   const continueRun = () => {
-    const s = readRunSave(readLocalRun(meta.id)) ?? resume;
+    const s = readRunSave(readLocalRun(WALK_SAVE)) ?? resume;
     if (!s) { brief(unlocked); return; }
     if (s.mode === 'checkpoint') { brief(s.level); return; }
     const eng = engRef.current!;
@@ -288,6 +296,8 @@ export default function Game({ onExit }: GameProps) {
             <div className="mt-2 text-[14px]">Best score <b>{best}</b></div>
             <div className="text-[11px] opacity-60">Streets after © OpenStreetMap contributors</div>
             <Big onClick={continueRun}>{resume || unlocked ? `CONTINUE: WALK ${(resume?.level ?? unlocked) + 1}` : 'GO FOR A WALK'}</Big>
+            {oldRun && <Small wide onClick={() => switchWalk(true)}>CONTINUE PREVIOUS MAP</Small>}
+            {previousWalk && <Small wide onClick={() => switchWalk(false)}>RETURN TO YAFO MAP</Small>}
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               <Small onClick={() => go('pick')}>WALKS</Small>
               <Small onClick={() => go('album')}>DOGS {pals.length}/{DOGS.length}</Small>
@@ -421,7 +431,7 @@ export default function Game({ onExit }: GameProps) {
   );
 }
 
-const stopName = (k: StopKind, dog: number) => (k === 'treasure' ? 'Dig up a treasure' : k === 'friend' ? 'Say hi to a friend' : k === 'dog' ? `Play with ${DOGS[dog].name}` : 'Back home');
+const stopName = (k: StopKind, dog: number) => (k === 'treasure' ? 'Dig up a treasure' : k === 'friend' ? 'Say hi to a friend' : k === 'dog' ? `Play with ${DOGS[dog].name}` : previousWalk ? 'Back home' : 'Back to start');
 /** Two rows of bones filling up: whoever fills theirs first wins. */
 function BoneHud({ h, name }: { h: Hud; name: string }) {
   const row = (n: string, k: number, col: string) => (
