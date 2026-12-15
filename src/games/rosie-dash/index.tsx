@@ -4,6 +4,7 @@ import { ExitButton } from '../../shared/ExitButton';
 import { LandscapeFrame } from '../../shared/LandscapeFrame';
 import { load, save } from '../../shared/storage';
 import { meta } from './meta';
+import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { LEVELS, buildLevel, type Level } from './levels';
 import { Run } from './sim';
 import { drawWorld } from './draw';
@@ -14,10 +15,22 @@ const CACHE = new Map<string, Level>();
 const levelOf = (i: number) => { const d = LEVELS[i]; let l = CACHE.get(d.id); if (!l) { l = buildLevel(d); CACHE.set(d.id, l); } return l; };
 const medal = (t: number, par: number) => (t <= par * 1.2 ? '🥇' : t <= par * 1.8 ? '🥈' : '🥉');
 
+const motionOf = (r: Run) => { const { lv, events, got, killed, ...motion } = r; return motion; };
+type Motion = ReturnType<typeof motionOf>;
+type Save = { id: string } & ({ mode: 'checkpoint' } | { mode: 'play'; motion: Motion; got: number[]; killed: number[] });
+
+function savedRun(): Save | null {
+  const s = readLocalRun(meta.id) as Save | null;
+  if (!s || !LEVELS.some(l => l.id === s.id)) return null;
+  if (s.mode === 'checkpoint') return s;
+  return s.mode === 'play' && s.motion && Array.isArray(s.got) && s.got.every(Number.isInteger) ? s : null;
+}
+
 export default function Game({ onExit }: GameProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
+  const [resume, setResume] = useState(savedRun);
   const [screen, setScreen] = useState<Screen>('menu');
   const screenRef = useRef<Screen>('menu');
   const [li, setLi] = useState(0);
@@ -38,7 +51,40 @@ export default function Game({ onExit }: GameProps) {
     else run.current = new Run(lv);
     liRef.current = i; setLi(i); setHintOn(true); window.setTimeout(() => setHintOn(false), 9000);
     screenRef.current = 'play'; setScreen('play');
+    writeLocalRun(meta.id, { mode: 'checkpoint', id: lv.id } satisfies Save);
   }, []);
+
+  useEffect(() => watchLocalRun(() => {
+    let r = run.current;
+    if (screenRef.current !== 'play' || !r || r.won) return;
+      if (r.dead) {
+        const dead = r;
+        r = dead.checkpoint >= 0 ? new Run(dead.lv, dead.lv.checkpoints[dead.checkpoint], dead.got) : new Run(dead.lv);
+        r.checkpoint = dead.checkpoint;
+      }
+    writeLocalRun(meta.id, { mode: 'play', id: r.lv.id, motion: motionOf(r), got: [...r.got], killed: [...r.killed] } satisfies Save);
+  }), []);
+
+  const continueRun = () => {
+    const s = savedRun() ?? resume;
+    const i = LEVELS.findIndex(l => l.id === s?.id);
+    if (!s || i < 0) return;
+    startLevel(i);
+    const r = run.current;
+    if (s.mode !== 'play' || !r) return;
+    // Copy only known simulation fields. Level geometry and methods come from the current build.
+    for (const k of Object.keys(motionOf(r)) as (keyof Motion)[]) {
+      const prior = r[k], value = s.motion[k];
+      const valid = typeof prior === 'number' ? typeof value === 'number' && Number.isFinite(value)
+        : typeof prior === 'boolean' ? typeof value === 'boolean' : Array.isArray(prior) && Array.isArray(value);
+      if (valid) Object.assign(r, { [k]: value });
+    }
+    r.dead = r.won = false;
+    r.got = new Set(s.got);
+    r.killed = new Set(s.killed ?? []);
+    r.jumpHeld = false;
+    writeLocalRun(meta.id, s);
+  };
 
   useEffect(() => {
     const set = (e: KeyboardEvent, v: boolean) => {
@@ -87,6 +133,9 @@ export default function Game({ onExit }: GameProps) {
             const newBest = !b || r.t < b.time;
             const merged = { ...old, [lv.id]: { time: newBest ? r.t : b.time, bones: Math.max(r.got.size, b?.bones ?? 0) } };
             save(meta.id, 'bests', merged); setBests(merged);
+            const next = { mode: 'checkpoint', id: LEVELS[Math.min(idx + 1, LEVELS.length - 1)].id } as const;
+            writeLocalRun(meta.id, next);
+            setResume(next);
             setResult({ time: r.t, bones: r.got.size, newBest }); screenRef.current = 'won'; setScreen('won');
           }
         }
@@ -155,6 +204,11 @@ export default function Game({ onExit }: GameProps) {
                 <b> ◀ ▶</b> run, <b>JUMP</b> (also a spin attack), <b>SPIN</b> to roll. Keys: arrows or WASD, Space, Shift, R to restart.
               </div>
             </div>
+            {resume && (
+              <button onClick={continueRun} className="mt-3 w-full rounded-xl bg-[#ffd23f] border-[3px] border-[#1f2f46] px-3 py-3 font-black text-[#1f2f46]">
+                CONTINUE · {LEVELS.find(l => l.id === resume.id)?.title}
+              </button>
+            )}
             <div className="mt-3 grid gap-2">
               {LEVELS.map((d, i) => { const b = bests[d.id]; return (
                 <button key={d.id} onClick={() => startLevel(i)} className="text-left rounded-xl bg-[#fbf3df] border-[3px] border-[#1f2f46] px-3 py-2 text-[#1f2f46] active:bg-[#ffd23f]">
