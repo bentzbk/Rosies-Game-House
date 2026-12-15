@@ -1,4 +1,10 @@
-/** Fictional game-house layout for this portable copy. */
+/**
+ * House floor plan as a tile grid, traced from Ben's sketch (docs/map-sketch.jpg).
+ * One tile is roughly 16 sketch pixels. Plain TS (no DOM) so scripts/check-map.ts can test it.
+ *
+ * House coordinates (hx, hy) below follow the sketch; the grid adds a strip of street on the left
+ * (the boulevard behind the street door) and a margin row at the bottom.
+ */
 import type { RoomId, SpotId } from '../shared/types';
 
 export const TILE = 16;
@@ -26,35 +32,112 @@ const P = (hx: number, hy: number): Pt => ({ x: hx + OX, y: hy });
 
 /** Room interiors (floor boxes); a room may have several. */
 export const ROOM_BOXES: Record<RoomId, Box[]> = {
-  yard:[R(1,15,9,15)], 'living-room':[R(11,15,14,15)], bedroom:[R(26,15,14,15)],
-  kitchen:[R(11,2,14,12)], bathroom:[R(26,2,14,12)],
+  yard: [R(1, 8, 9, 26), R(10, 32, 12, 2)],
+  'living-room': [R(11, 8, 11, 11)],
+  bedroom: [R(11, 20, 11, 11)],
+  kitchen: [R(20, 2, 19, 5)],
+  bathroom: [R(40, 1, 11, 6)],
 };
-const ROOM_FLOOR: Record<RoomId, Floor> = {yard:'dirt','living-room':'wood',bedroom:'carpet',kitchen:'ktile',bathroom:'btile'};
-const WALL_BOXES = [R(0,14,11,17),R(10,14,16,17),R(25,14,16,17),R(10,1,16,14),R(25,1,16,14)];
-export const DOORS=[P(10,20),P(25,20),P(18,14),P(32,14)];
-export const STREET_DOOR=[P(0,20)];
-export const WINDOWS:{at:Pt;ac?:boolean}[]=[{at:P(14,30),ac:true},{at:P(30,30)},{at:P(20,1)}];
-export const PROPS:Prop[]=[
-  {kind:'gardenbed',...R(2,16,1,4),solid:true},{kind:'pool',...R(4,24,3,3),solid:true},
-  {kind:'reel',...R(8,21,1,1),solid:false},{kind:'tree',...R(2,23,1,1),solid:false},
-  {kind:'roomba',...R(15,22,1,1),solid:true},{kind:'coffee',...R(20,19,2,2),solid:true},
-  {kind:'bed',...R(32,19,2,3),solid:true},{kind:'wardrobe',...R(37,19,1,3),solid:true},
-  {kind:'counterTop',...R(16,4,5,1),solid:true},{kind:'counterLow',...R(15,9,6,1),solid:true},
-  {kind:'shower',...R(36,4,3,3),solid:true},{kind:'puddle',...R(30,9,1,1),solid:false},
+const ROOM_FLOOR: Record<RoomId, Floor> = {
+  yard: 'dirt', 'living-room': 'wood', bedroom: 'carpet', kitchen: 'ktile', bathroom: 'btile',
+};
+/** Outer wall boxes (walls are the outline of each box). */
+const WALL_BOXES: Box[] = [
+  R(0, 7, 11, 28), R(10, 31, 13, 4), // yard (an L)
+  R(10, 7, 13, 13), R(10, 19, 13, 13), // living room, bedroom
+  R(19, 1, 21, 7), R(39, 0, 13, 8), // kitchen, bathroom
 ];
+
+/** Openings in the walls (house coords via P). Interior doors are walkable. */
+export const DOORS: Pt[] = [
+  P(10, 12), P(10, 13), // front door: living room <-> yard
+  P(12, 19), // living room <-> bedroom
+  P(21, 7), // living room <-> kitchen
+  P(39, 4), // kitchen <-> bathroom
+];
+export const STREET_DOOR: Pt[] = [P(0, 11), P(0, 12)];
+export const WINDOWS: { at: Pt; ac?: boolean }[] = [
+  { at: P(10, 8) }, { at: P(10, 9) }, // living room window
+  { at: P(10, 16), ac: true }, { at: P(10, 17) }, // window with the AC unit
+  { at: P(22, 25) }, { at: P(22, 26) }, // bedroom
+  { at: P(28, 1) }, { at: P(29, 1) }, // kitchen, over the sink
+  { at: P(45, 0) }, // bathroom
+];
+
+export const PROPS: Prop[] = [
+  // street
+  ...[2, 9, 16, 23, 30].map((y) => ({ kind: 'streettree' as const, x: 3, y, w: 1, h: 1, solid: false })),
+  // yard
+  { kind: 'tree', ...R(1, 8, 2, 2), solid: true },
+  { kind: 'pallets', ...R(5, 8, 3, 1), solid: true },
+  { kind: 'herbs', ...R(9, 10, 1, 1), solid: true },
+  { kind: 'herbs', ...R(9, 15, 1, 1), solid: true },
+  { kind: 'spool', ...R(5, 16, 2, 2), solid: true },
+  { kind: 'reel', ...R(9, 20, 1, 1), solid: true },
+  { kind: 'gardenbed', ...R(1, 19, 1, 9), solid: true },
+  { kind: 'can', ...R(3, 26, 1, 1), solid: true },
+  { kind: 'pool', ...R(1, 29, 5, 4), solid: true },
+  // living room
+  { kind: 'rug', ...R(15, 10, 5, 5), solid: false },
+  { kind: 'shelf', ...R(13, 8, 2, 1), solid: true },
+  { kind: 'lamp', ...R(17, 8, 1, 1), solid: false },
+  { kind: 'sofaV', ...R(21, 10, 1, 5), solid: true },
+  { kind: 'sofaH', ...R(17, 14, 4, 1), solid: true },
+  { kind: 'coffee', ...R(17, 11, 2, 2), solid: true },
+  { kind: 'plant', ...R(11, 18, 1, 1), solid: true },
+  { kind: 'roomba', ...R(19, 17, 1, 1), solid: true },
+  // bedroom
+  { kind: 'bedrug', ...R(14, 24, 4, 3), solid: false },
+  { kind: 'bed', ...R(15, 20, 2, 3), solid: true },
+  { kind: 'nightstand', ...R(14, 20, 1, 1), solid: true },
+  { kind: 'nightstand', ...R(17, 20, 1, 1), solid: true },
+  { kind: 'wardrobe', ...R(20, 20, 2, 2), solid: true },
+  { kind: 'plant', ...R(21, 30, 1, 1), solid: true },
+  // kitchen
+  { kind: 'fridge', ...R(20, 2, 1, 2), solid: true },
+  { kind: 'counterTop', ...R(22, 2, 9, 1), solid: true },
+  { kind: 'stove', ...R(25, 2, 2, 1), solid: true },
+  { kind: 'sink', ...R(28, 2, 2, 1), solid: true },
+  { kind: 'counterLow', ...R(31, 6, 6, 1), solid: true },
+  { kind: 'urn', ...R(32, 6, 1, 1), solid: true },
+  { kind: 'plata', ...R(34, 6, 2, 1), solid: true },
+  // bathroom
+  { kind: 'mat', ...R(40, 4, 2, 2), solid: false },
+  { kind: 'toilet', ...R(41, 1, 1, 1), solid: true },
+  { kind: 'basin', ...R(43, 1, 2, 1), solid: true },
+  { kind: 'shower', ...R(48, 1, 3, 3), solid: true },
+  { kind: 'puddle', ...R(45, 4, 2, 2), solid: false },
+];
+
+/**
+ * Game spots. `trigger` is the floor tile that opens the dialog; walking into (or tapping) any of
+ * the `objects` tiles also opens it (tapping walks there first). `face` is the way Bentzi looks.
+ */
 export interface Spot { trigger: Pt; objects: Pt[]; face: Dir; label: string }
-export type Dir='up'|'down'|'left'|'right';
-const tiles=(b:Box):Pt[]=>Array.from({length:b.w*b.h},(_,i)=>({x:b.x+i%b.w,y:b.y+Math.floor(i/b.w)}));
-const spot=(x:number,y:number,dx:number,dy:number,face:Dir,label:string):Spot=>({trigger:P(x,y),objects:[P(x+dx,y+dy)],face,label});
-export const SPOTS:Record<SpotId,Spot>={
-  'street-door':spot(1,20,-1,0,'left','Street door'), 'bunny-wall':spot(3,18,-1,0,'left','Garden'),
-  'fps-wall':spot(7,29,0,1,'down','Back wall'), bed:spot(32,22,0,-1,'up','Bed'),
-  'bedroom-wardrobe':spot(36,20,1,0,'right','Wardrobe'), 'living-floor':spot(14,22,1,0,'right','Roomba'),
-  'living-coffee':spot(20,21,0,-1,'up','Chess'), 'living-windows':spot(14,29,0,1,'down','Windows'),
-  'kitchen-cabinets':spot(18,5,0,-1,'up','Cabinets'), 'kitchen-counter':spot(17,8,0,1,'down','Counter'),
-  'bathroom-floor':spot(30,8,0,1,'down','Floor'), 'turtle-pool':spot(7,25,-1,0,'left','Turtle pool'),
+export type Dir = 'up' | 'down' | 'left' | 'right';
+
+const tiles = (b: Box): Pt[] => {
+  const out: Pt[] = [];
+  for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) out.push({ x, y });
+  return out;
 };
-export const START:Pt&{dir:Dir}={...P(17,21),dir:'down'};
+
+export const SPOTS: Record<SpotId, Spot> = {
+  'street-door': { trigger: P(1, 11), objects: STREET_DOOR, face: 'left', label: 'Street door' },
+  'bunny-wall': { trigger: P(2, 23), objects: tiles(R(1, 19, 1, 9)), face: 'left', label: 'Bunny wall' },
+  'fps-wall': { trigger: P(14, 33), objects: tiles(R(11, 34, 9, 1)), face: 'down', label: 'Back wall' },
+  bed: { trigger: P(16, 23), objects: tiles(R(15, 20, 2, 3)), face: 'up', label: 'Bed' },
+  'bedroom-wardrobe': { trigger: P(20, 22), objects: tiles(R(20, 20, 2, 2)), face: 'up', label: 'Wardrobe' },
+  'living-floor': { trigger: P(18, 17), objects: [P(19, 17)], face: 'right', label: 'Roomba' },
+  'living-coffee': { trigger: P(17, 13), objects: tiles(R(17, 11, 2, 2)), face: 'up', label: 'Chess' },
+  'living-windows': { trigger: P(11, 9), objects: [P(10, 8), P(10, 9), P(10, 16), P(10, 17)], face: 'left', label: 'Windows' },
+  'kitchen-cabinets': { trigger: P(26, 3), objects: tiles(R(22, 2, 9, 1)), face: 'up', label: 'Cabinets' },
+  'kitchen-counter': { trigger: P(34, 5), objects: tiles(R(31, 6, 6, 1)), face: 'down', label: 'Counter' },
+  'bathroom-floor': { trigger: P(45, 4), objects: [P(46, 4), P(45, 5), P(46, 5)], face: 'down', label: 'Floor' },
+  'turtle-pool': { trigger: P(6, 30), objects: tiles(R(1, 29, 5, 4)), face: 'left', label: 'Turtle pool' },
+};
+
+export const START: Pt & { dir: Dir } = { ...P(14, 14), dir: 'down' };
 
 // ---------------------------------------------------------------- grid
 
