@@ -263,7 +263,7 @@ export default function Game({ onExit }: GameProps) {
           fanTipLap = lapOf(run.d);
           showBanner('Football fans!', 'Tap one as you pass: Rosie bites them for +200');
         }
-        // A friend on the platform shouts "puppy" as Rosie passes
+        // Shay on the Isakov platform shouts "puppy" as Rosie passes
         if (!run.crashed) {
           const u = lapU(run.d);
           if (puppyLap !== lapOf(run.d) && u > SHAI_U - 5 && u < SHAI_U + 6) {
