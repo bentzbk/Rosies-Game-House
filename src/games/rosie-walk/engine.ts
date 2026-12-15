@@ -1,8 +1,8 @@
 /** Rosie's Big Walk engine: canvas loop, camera, D-pad and A button, and drawing on top of walk.ts and bones.ts. */
 import { BARK_R, BARK_WAIT, COUNT, bark, go, newPlay, puffTime, stepPlay, type PEv, type Play } from './bones';
-import { DISTRICTS, H, HOME, W, buildings, props, signs, type Building, type Prop, type Pt } from './world';
+import { DISTRICTS, H, HOME, W, buildings, props, signs, mulberry32, type Building, type Prop, type Pt } from './world';
 import type { Dir } from '../../map/layout';
-import { AURA, BEAT, FRIENDS, TRAM, newWalk, playDone, press, release, stepWalk, stop, taskText, type Ev, type MKind, type Moment, type StopKind, type Walk } from './walk';
+import { AURA, BEAT, FRIENDS, TRAM, newWalk, playDone, press, release, stepWalk, stop, taskText, walkDef, type Ev, type MKind, type Moment, type StopKind, type Walk } from './walk';
 import { DOGS, ROSIE_LOOK } from './dogs';
 import {
   BENTZI, C, FRIEND_LOOKS, drawBiscuit, drawBone, drawBuilding, drawDog, drawIcon, drawPerson, drawProp, drawScooter, drawSign,
@@ -33,6 +33,33 @@ const CH = 4; // tiles per ground chunk
 const PPT = 56; // chunk pixels per tile
 
 interface Part { kind: 'text' | 'puff' | 'heart' | 'dirt' | 'star'; x: number; y: number; vx: number; vy: number; age: number; life: number; str?: string; color: string; size: number }
+
+export type RunScene = 'play' | 'coach' | 'meet' | 'played';
+type WalkSave = Omit<Walk, 'def' | 'rnd' | 'meet' | 'moment'> & {
+  rnd: number; meet: number; moment: (Omit<Moment, 'target'> & { target: number }) | null;
+};
+type MatchSave = Omit<Play, 'rnd' | 'memo' | 'dog' | 'aim'> & { rnd: number; aim: number };
+export type RunSave = { level: number } & (
+  | { mode: 'checkpoint' }
+  | { mode: 'play'; scene: RunScene; walk: WalkSave; match: MatchSave | null; ending: number; met: [number, number][] }
+);
+
+export function readRunSave(value: unknown): RunSave | null {
+  const s = value as RunSave | null;
+  if (!s || !Number.isSafeInteger(s.level) || s.level < 0) return null;
+  if (s.mode === 'checkpoint') return s;
+  const w = s.mode === 'play' ? s.walk : null;
+  if (!w || !s || s.mode !== 'play' || !['play', 'coach', 'meet', 'played'].includes(s.scene) ||
+      ![w.rnd, w.clock, w.paws, w.score, w.b?.x, w.b?.y, w.r?.x, w.r?.y, s.ending].every(Number.isFinite) ||
+      !Array.isArray(w.stops) || !Array.isArray(w.trash) || !Array.isArray(w.kids) ||
+      !Array.isArray(w.scooters) || !Array.isArray(w.dots) || !Array.isArray(s.met)) return null;
+  if (w.moment && (!['kid', 'trash'].includes(w.moment.kind) ||
+      !(w.moment.kind === 'kid' ? w.kids : w.trash)[w.moment.target])) return null;
+  if (s.scene === 'coach' && !w.moment || s.scene === 'meet' && !w.stops[w.meet] || s.scene === 'played' && !s.match) return null;
+  if (s.match && (!DOGS[s.match.id] || !Number.isFinite(s.match.rnd) || !s.match.p || !s.match.o ||
+      !Array.isArray(s.match.grid) || !Array.isArray(s.match.bones))) return null;
+  return s;
+}
 
 export class Engine {
   readonly sfx = new Sfx();
@@ -102,6 +129,41 @@ export class Engine {
     this.hud();
     this.start();
   }
+  snapshot(scene: RunScene): RunSave {
+    const { def, rnd, meet, moment, ...walk } = this.walk;
+    const m = moment ? { ...moment, target: (moment.kind === 'kid' ? walk.kids : walk.trash).findIndex(t => t === moment.target) } : null;
+    let match: MatchSave | null = null;
+    if (this.play) {
+      const { rnd: pr, dog: _dog, memo: _memo, aim, ...play } = this.play;
+      match = { ...play, rnd: pr.state(), aim: aim ? play.bones.indexOf(aim) : -1 };
+    }
+    return { mode: 'play', level: def.i, scene,
+      walk: { ...walk, rnd: rnd.state(), meet: meet ? walk.stops.indexOf(meet) : -1, moment: m },
+      match, ending: this.ending, met: [...this.met] };
+  }
+
+  restore(s: RunSave) {
+    if (s.mode === 'checkpoint') { this.startWalk(s.level); return; }
+    const { rnd, meet, moment, ...walk } = s.walk;
+    const m = moment ? { ...moment, holding: false, target: (moment.kind === 'kid' ? walk.kids : walk.trash)[moment.target] } : null;
+    this.walk = { ...walk, def: walkDef(s.level), rnd: mulberry32(rnd), meet: walk.stops[meet] ?? null, moment: m };
+    if (s.match) {
+      const { rnd: pr, aim, ...play } = s.match;
+      this.play = { ...play, rnd: mulberry32(pr), dog: DOGS[play.id], memo: new Map(), aim: play.bones[aim] ?? null };
+    } else this.play = null;
+    this.ending = s.ending;
+    this.met = new Map(s.met);
+    this.cam = { x: walk.b.x, y: walk.b.y };
+    this.pad = this.side = null;
+    this.keys.clear();
+    this.parts = [];
+    this.active = true;
+    this.frozen = s.scene === 'coach';
+    this.intro = false;
+    this.hud();
+    this.start();
+  }
+
   /** Idle scenery behind the menus. */
   idle(): void {
     this.active = false;
