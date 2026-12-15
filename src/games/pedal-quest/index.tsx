@@ -5,6 +5,7 @@ import { ExitButton } from '../../shared/ExitButton';
 import { LandscapeFrame } from '../../shared/LandscapeFrame';
 import { load, save } from '../../shared/storage';
 import { meta } from './meta';
+import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { LEVELS, buildLevel, type Level } from './levels';
 import { Ride } from './sim';
 import { drawWorld } from './draw';
@@ -21,10 +22,22 @@ const levelOf = (i: number) => {
 };
 const medal = (t: number, par: number) => (t <= par * 1.15 ? '🥇' : t <= par * 1.6 ? '🥈' : '🥉');
 
+const motionOf = (r: Ride) => { const { lv, events, got, ...motion } = r; return motion; };
+type Motion = ReturnType<typeof motionOf>;
+type Save = { id: string } & ({ mode: 'checkpoint' } | { mode: 'play'; motion: Motion; got: number[]; eggs: { benSeen: boolean; rosieSeen: boolean } });
+
+function savedRun(): Save | null {
+  const s = readLocalRun(meta.id) as Save | null;
+  if (!s || !LEVELS.some(l => l.id === s.id)) return null;
+  if (s.mode === 'checkpoint') return s;
+  return s.mode === 'play' && s.motion && Array.isArray(s.got) && s.got.every(Number.isInteger) ? s : null;
+}
+
 export default function Game({ onExit }: GameProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
+  const [resume, setResume] = useState(savedRun);
   const [screen, setScreen] = useState<Screen>('menu');
   const screenRef = useRef<Screen>('menu');
   const [li, setLi] = useState(0);
@@ -58,7 +71,39 @@ export default function Game({ onExit }: GameProps) {
     }
     liRef.current = i; setLi(i); setHintOn(true); window.setTimeout(() => setHintOn(false), 14000);
     screenRef.current = 'play'; setScreen('play');
+    writeLocalRun(meta.id, { mode: 'checkpoint', id: lv.id } satisfies Save);
   }, []);
+
+  useEffect(() => watchLocalRun(() => {
+    let r = run.current;
+    if (screenRef.current !== 'play' || !r || r.won) return;
+      if (r.dead) {
+        const dead = r;
+        r = dead.checkpoint > 0 ? new Ride(dead.lv, dead.lv.checkpoints[dead.checkpoint - 1], dead.got) : new Ride(dead.lv);
+        r.checkpoint = dead.checkpoint;
+      }
+    writeLocalRun(meta.id, { mode: 'play', id: r.lv.id, motion: motionOf(r), got: [...r.got], eggs: { benSeen: eggs.current.benSeen, rosieSeen: eggs.current.rosieSeen } } satisfies Save);
+  }), []);
+
+  const continueRun = () => {
+    const s = savedRun() ?? resume;
+    const i = LEVELS.findIndex(l => l.id === s?.id);
+    if (!s || i < 0) return;
+    startLevel(i);
+    const r = run.current;
+    if (s.mode !== 'play' || !r) return;
+    // Copy only known simulation fields. Level geometry and methods come from the current build.
+    for (const k of Object.keys(motionOf(r)) as (keyof Motion)[]) {
+      const prior = r[k], value = s.motion[k];
+      const valid = typeof prior === 'number' ? typeof value === 'number' && Number.isFinite(value)
+        : typeof prior === 'boolean' ? typeof value === 'boolean' : Array.isArray(prior) && Array.isArray(value);
+      if (valid) Object.assign(r, { [k]: value });
+    }
+    r.dead = r.won = false;
+    r.got = new Set(s.got);
+    eggs.current = { ben: false, rosie: false, benSeen: s.eggs?.benSeen === true, rosieSeen: s.eggs?.rosieSeen === true };
+    writeLocalRun(meta.id, s);
+  };
 
   // keyboard
   useEffect(() => {
@@ -125,6 +170,9 @@ export default function Game({ onExit }: GameProps) {
             const merged = { ...old, [lv.id]: { time: newBest ? time : b.time, eggs: Math.max(eg, b?.eggs ?? 0) } };
             save(meta.id, 'bests', merged); setBests(merged);
             setResult({ time, newBest, eggs: eg });
+            const next = { mode: 'checkpoint', id: LEVELS[Math.min(lvIdx + 1, LEVELS.length - 1)].id } as const;
+            writeLocalRun(meta.id, next);
+            setResume(next);
             screenRef.current = 'won'; setScreen('won');
           }
         }
@@ -203,6 +251,11 @@ export default function Game({ onExit }: GameProps) {
               </div>
               <div className="text-[13px] mt-2 opacity-80">Somewhere along the way you might spot Ben and Rosie.</div>
             </div>
+            {resume && (
+              <button onClick={continueRun} className="mt-3 w-full rounded-xl bg-[#ffd23f] border-[3px] border-[#1f2f46] px-3 py-3 font-black text-[#1f2f46]">
+                CONTINUE · {LEVELS.find(l => l.id === resume.id)?.title}
+              </button>
+            )}
             <div className="mt-3 grid gap-2">
               {LEVELS.map((d, i) => {
                 const b = bests[d.id];
