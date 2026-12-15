@@ -3,6 +3,7 @@ import type { GameProps } from '../../shared/types';
 import { ExitButton } from '../../shared/ExitButton';
 import { getHighScore, load, save, submitScore } from '../../shared/storage';
 import { meta } from './meta';
+import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { CSS } from './styles';
 import { CounterTop, INK, KitchenBackdrop, Loaf, P, Person, Phone, PlataSurface, Urn, WallClock, type Mood } from './art';
 import { attention } from './logic/attention';
@@ -45,6 +46,23 @@ interface LevelState {
   calls: Calls;
 }
 
+type Save = { level: number; score: number } & (
+  | { mode: 'checkpoint' }
+  | { mode: 'play'; elapsed: number; state: Omit<LevelState, 'p'> }
+);
+
+function savedRun(): Save | null {
+  const s = readLocalRun(meta.id) as Save | null;
+  if (!s || !Number.isSafeInteger(s.level) || s.level < 1 || !Number.isFinite(s.score) || s.score < 0) return null;
+  if (s.mode === 'checkpoint') return s;
+  if (s.mode !== 'play' || !Number.isFinite(s.elapsed) || s.elapsed < 0 || s.elapsed > LEVEL_SECONDS) return null;
+  const r = s.state;
+  if (!r?.braid || !Array.isArray(r.braid.crosses) || !Array.isArray(r.braid.order) || !r.urn ||
+      !r.plata || !Array.isArray(r.plata.placed) || !r.calls || !Array.isArray(r.calls.used) ||
+      (r.calls.active && (!Array.isArray(r.calls.active.queue) || !Array.isArray(r.calls.active.replyOrder)))) return null;
+  return s;
+}
+
 function newLevel(level: number): LevelState {
   const p = levelParams(level);
   return {
@@ -69,6 +87,8 @@ const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fr
 
 export default function Game({ onExit }: GameProps) {
   const candle = useCandle();
+  const [resume] = useState(savedRun);
+  const active = useRef(false);
   const [screen, setScreen] = useState<Screen>('start');
   const [level, setLevel] = useState(1);
   const [score, setScore] = useState(0);
@@ -83,6 +103,14 @@ export default function Game({ onExit }: GameProps) {
   const randRef = useRef(rng(Date.now() & 0xffffffff));
   const lastRing = useRef(-10);
   const lastTick = useRef(0);
+  const flush = useRef(() => {});
+  flush.current = () => {
+    if (!active.current || screen !== 'play') return;
+    const { p: _p, ...state } = lv;
+    const calls = { ...state.calls, nextRing: Number.isFinite(state.calls.nextRing) ? state.calls.nextRing : LEVEL_SECONDS + 1 };
+    writeLocalRun(meta.id, { mode: 'play', level, score, elapsed: Math.min(tRef.current, LEVEL_SECONDS), state: { ...state, calls } } satisfies Save);
+  };
+  useEffect(() => watchLocalRun(() => flush.current()), []);
 
   useEffect(() => setMuted(muted), [muted]);
   useEffect(() => () => stopBoil(), []);
@@ -157,6 +185,8 @@ export default function Game({ onExit }: GameProps) {
       setResult({ pts, secondsLeft, newBest, total });
       stopBoil();
       sfx.fanfare();
+      active.current = false;
+      writeLocalRun(meta.id, { mode: 'checkpoint', level: level + 1, score: total } satisfies Save);
       setScreen('clear');
       return;
     }
@@ -167,6 +197,8 @@ export default function Game({ onExit }: GameProps) {
       setResult({ pts: 0, secondsLeft: 0, newBest, total: score });
       stopBoil();
       sfx.lose();
+      active.current = false;
+      writeLocalRun(meta.id, { mode: 'checkpoint', level, score } satisfies Save);
       setScreen('over');
       return;
     }
@@ -178,23 +210,29 @@ export default function Game({ onExit }: GameProps) {
     }
   }, [t, screen, paused, lv, done.challah, done.urn, done.plata, doneCount, level, score, muted]);
 
-  const startLevel = useCallback((n: number) => {
+  const startLevel = useCallback((n: number, points: number, restore?: Extract<Save, { mode: 'play' }>) => {
     setLevel(n);
-    setLv(newLevel(n));
-    tRef.current = 0;
-    setT(0);
-    lastRing.current = -10;
-    lastTick.current = 0;
+    setScore(points);
+    const state = restore ? { ...restore.state, p: levelParams(n) } : newLevel(n);
+    setLv(state);
+    const at = restore?.elapsed ?? 0;
+    tRef.current = at;
+    setT(at);
+    lastRing.current = at - 10;
+    lastTick.current = Math.floor(at);
     setToppledAt(null);
     setPaused(false);
     setResult(null);
+    if (state.urn.on && !state.urn.boiled) startBoil();
+    active.current = true;
+    if (!restore) writeLocalRun(meta.id, { mode: 'checkpoint', level: n, score: points } satisfies Save);
     setScreen('play');
   }, []);
 
   const startGame = () => {
     sfx.tap();
-    setScore(0);
-    startLevel(1);
+    const s = savedRun() ?? resume;
+    startLevel(s?.level ?? 1, s?.score ?? 0, s?.mode === 'play' ? s : undefined);
   };
 
   const answerPhone = () => {
@@ -429,7 +467,7 @@ export default function Game({ onExit }: GameProps) {
             <div className="sh-tiny opacity-90">The clock runs the 3 hours before candles ({hhmm(startMinutes)} → {candle.info.time}) in 60 seconds.</div>
             <div className="sh-small text-[#9fd6cf]">Best: {best}</div>
             <button className="sh-btn" onClick={startGame}>
-              PLAY
+              {resume ? `CONTINUE LEVEL ${resume.level}` : 'PLAY'}
             </button>
           </div>
         </div>
@@ -446,7 +484,7 @@ export default function Game({ onExit }: GameProps) {
             <div className="sh-small">+{result.pts} · Score {result.total}</div>
             <div className="sh-tiny text-[#9fd6cf]">{result.newBest ? 'New best!' : `Best: ${best}`}</div>
             <div className="flex gap-3 mt-2">
-              <button className="sh-btn" onClick={() => startLevel(level + 1)}>
+              <button className="sh-btn" onClick={() => startLevel(level + 1, score)}>
                 NEXT
               </button>
               <button className="sh-btn alt" onClick={onExit}>
@@ -468,7 +506,7 @@ export default function Game({ onExit }: GameProps) {
             <div className="sh-small">Score {result.total}</div>
             <div className="sh-tiny text-[#9fd6cf]">{result.newBest ? 'New best!' : `Best: ${best}`}</div>
             <div className="flex gap-3 mt-2">
-              <button className="sh-btn" onClick={startGame}>
+              <button className="sh-btn" onClick={() => startLevel(level, score)}>
                 RETRY
               </button>
               <button className="sh-btn alt" onClick={onExit}>

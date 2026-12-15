@@ -5,7 +5,7 @@ import { getHighScore, load, save, submitScore } from '../../shared/storage';
 import { meta } from './meta';
 import { LEVELS } from './levels';
 import { Bentzi, CELL, Defs, FanSprite, FurniturePiece, GasPuff, SofaSet, X0, Y0 } from './art';
-import { Play } from './Play';
+import { Play, savedRun, saveCheckpoint } from './Play';
 import { setMuted, stopHiss } from './sound';
 import { CSS } from './styles';
 
@@ -13,6 +13,7 @@ import { CSS } from './styles';
 type Records = Record<string, { t: number; stars: number }>;
 
 export default function Game({ onExit }: GameProps) {
+  const [resume, setResume] = useState(savedRun);
   const [screen, setScreen] = useState<'start' | 'play' | 'done'>('start');
   const [unlocked, setUnlocked] = useState(() => Math.min(LEVELS.length, Math.max(1, load<number>(meta.id, 'unlocked', 1))));
   const [best, setBest] = useState(() => getHighScore(meta.id));
@@ -23,7 +24,10 @@ export default function Game({ onExit }: GameProps) {
   useEffect(() => setMuted(muted), [muted]);
   useEffect(() => () => stopHiss(), []);
 
-  const startLevel = (i: number) => {
+  const startLevel = (i: number, restore = false) => {
+    const s = restore ? savedRun() : null;
+    setResume(s?.levelIdx === i ? s : null);
+    if (!s || s.levelIdx !== i) saveCheckpoint(i);
     setLevelIdx(i);
     setScreen('play');
   };
@@ -59,7 +63,8 @@ export default function Game({ onExit }: GameProps) {
           unlocked={unlocked}
           best={best}
           records={records}
-          onPlay={startLevel}
+          resumeLevel={resume && resume.levelIdx < unlocked ? resume.levelIdx : null}
+          onPlay={i => startLevel(i, true)}
           muted={muted}
           toggleMute={toggleMute}
         />
@@ -68,6 +73,7 @@ export default function Game({ onExit }: GameProps) {
         <React.Fragment key={levelIdx}>
         <Play
           levelIdx={levelIdx}
+          resume={resume?.mode === 'play' && resume.levelIdx === levelIdx ? resume : null}
           best={best}
           bestTime={records[LEVELS[levelIdx].id]?.t ?? null}
           muted={muted}
@@ -75,7 +81,7 @@ export default function Game({ onExit }: GameProps) {
           onExit={onExit}
           onCleared={onCleared}
           onNext={() => (levelIdx + 1 < LEVELS.length ? startLevel(levelIdx + 1) : setScreen('done'))}
-          onMenu={() => setScreen('start')}
+          onMenu={() => { setResume(savedRun()); setScreen('start'); }}
         />
         </React.Fragment>
       )}
@@ -90,7 +96,7 @@ export default function Game({ onExit }: GameProps) {
               Best: <b>{best}</b> levels
             </p>
             <div className="gl-row">
-              <button className="gl-btn gl-btn-go" onClick={() => setScreen('start')}>
+              <button className="gl-btn gl-btn-go" onClick={() => { setResume(savedRun()); setScreen('start'); }}>
                 LEVELS
               </button>
               <button className="gl-btn" onClick={onExit}>
@@ -139,7 +145,7 @@ function MiniScene({ mood }: { mood: 'chill' | 'relieved' | 'worried' }) {
   );
 }
 
-function StartScreen({ onExit, unlocked, best, records, onPlay, muted, toggleMute }: { onExit: () => void; unlocked: number; best: number; records: Records; onPlay: (i: number) => void; muted: boolean; toggleMute: () => void }) {
+function StartScreen({ onExit, unlocked, best, records, resumeLevel, onPlay, muted, toggleMute }: { onExit: () => void; unlocked: number; best: number; records: Records; resumeLevel: number | null; onPlay: (i: number) => void; muted: boolean; toggleMute: () => void }) {
   const totalStars = Object.values(records).reduce((a, r) => a + r.stars, 0);
   return (
     <div className="gl-screen">
@@ -151,8 +157,8 @@ function StartScreen({ onExit, unlocked, best, records, onPlay, muted, toggleMut
           Gas is leaking from the kitchen and Bentzi just lit up! The leak starts after a 3-2-1. Tap to place fans, aim them and set their
           power while the gas flows, and blow it out of an open window or door before it reaches him.
         </p>
-        <button className="gl-btn gl-btn-go gl-btn-big" onClick={() => onPlay(unlocked - 1)}>
-          PLAY · LEVEL {unlocked}
+        <button className="gl-btn gl-btn-go gl-btn-big" onClick={() => onPlay(resumeLevel ?? unlocked - 1)}>
+          {resumeLevel === null ? `PLAY · LEVEL ${unlocked}` : `CONTINUE · LEVEL ${resumeLevel + 1}`}
         </button>
         <div className="gl-levels">
           {LEVELS.map((l, i) => (
