@@ -12,6 +12,8 @@ import { WinModal } from '../../components/WinModal';
 import { LevelSelectModal } from '../../components/LevelSelectModal';
 import { AvatarCustomizer } from '../../components/AvatarCustomizer';
 import { sound } from '../../utils/audio';
+import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
+import { meta } from './meta';
 
 const STORAGE_PROFILES_KEY = 'bedtime_puzzle_profiles_v2';
 const STORAGE_COMPLETED_KEY = 'bedtime_puzzle_completed_v2';
@@ -44,33 +46,65 @@ function save(k: string, v: unknown) {
   } catch {}
 }
 
+type Attempt = {
+  mode: 'play'; level: PuzzleLevel; seconds: number; penalty: number; grumpiness: number;
+  pose: Record<PersonId, number>; placed: Partial<Record<PersonId, number>>; selected: PersonId | null;
+};
+type Save = Attempt | { mode: 'checkpoint'; night: number };
+
+const nightInRange = (n: number) => Number.isInteger(n) && n >= 1 && n <= PUZZLE_LEVELS.length;
+function savedNight(): Save | null {
+  const s = readLocalRun(meta.id) as Save | null;
+  if (s?.mode === 'checkpoint') return nightInRange(s.night) ? s : null;
+  if (s?.mode !== 'play' || !s.level || !nightInRange(s.level.id)) return null;
+  if (!Array.isArray(s.level.dogCells) || !Array.isArray(s.level.obstacles) || !Array.isArray(s.level.boyfriendPoses) ||
+      !Array.isArray(s.level.girlfriendPoses) || !s.pose || !s.placed ||
+      ![s.seconds, s.penalty, s.grumpiness].every(n => Number.isInteger(n) && n >= 0) || s.grumpiness > 3 ||
+      (s.selected !== null && !IDS.includes(s.selected))) return null;
+  for (const [id, poses] of [['boyfriend', s.level.boyfriendPoses], ['girlfriend', s.level.girlfriendPoses]] as const) {
+    const i = s.pose[id], c = s.placed[id];
+    if (!Number.isInteger(i) || !Array.isArray(poses[i]?.cells) ||
+        (c !== undefined && (!Number.isInteger(c) || c < 0 || c + poses[i].width > s.level.cols))) return null;
+  }
+  return s;
+}
+
 type Toast = { text: string; tone: 'info' | 'warn' | 'good' } | null;
 
 export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
   const [profiles, setProfiles] = useState<AvatarProfiles>(() => ({ ...DEFAULT_PROFILES, ...load(STORAGE_PROFILES_KEY, {}) }));
-  const [levelIndex, setLevelIndex] = useState(0);
-  // Each time a night is opened it gets a freshly generated layout.
-  const [level, setLevel] = useState<PuzzleLevel>(() => generateLevel(1));
+  const [run] = useState(savedNight);
+  const restored = run?.mode === 'play' ? run : null;
+  const [initialNight] = useState(() => {
+    if (run) return run.mode === 'play' ? run.level.id : run.night;
+    const done = load<number[]>(STORAGE_COMPLETED_KEY, []);
+    const next = Array.isArray(done) ? PUZZLE_LEVELS.findIndex((_, i) => !done.includes(i + 1)) : 0;
+    return next >= 0 ? next + 1 : PUZZLE_LEVELS.length;
+  });
+  const [levelIndex, setLevelIndex] = useState(initialNight - 1);
+  const [level, setLevel] = useState<PuzzleLevel>(() => restored?.level ?? generateLevel(initialNight));
 
   const [completedLevelIds, setCompleted] = useState<number[]>(() => load(STORAGE_COMPLETED_KEY, []));
   const [cuddleBonusLevelIds, setCuddles] = useState<number[]>(() => load(STORAGE_CUDDLE_KEY, []));
   const [highScores, setHighScores] = useState<Record<number, number>>(() => load(STORAGE_SCORES_KEY, {}));
 
-  const [seconds, setSeconds] = useState(0);
-  const [penalty, setPenalty] = useState(0);
-  const [grumpiness, setGrumpiness] = useState(0);
+  const [seconds, setSeconds] = useState(restored?.seconds ?? 0);
+  const [penalty, setPenalty] = useState(restored?.penalty ?? 0);
+  const [grumpiness, setGrumpiness] = useState(restored?.grumpiness ?? 0);
   const [shakeKey, setShakeKey] = useState(0);
   const [fart, setFart] = useState<{ key: number; cells: { r: number; c: number }[] } | null>(null);
   const [growling, setGrowling] = useState(false);
   const grumpRef = useRef(0);
   grumpRef.current = grumpiness;
   const timers = useRef<number[]>([]);
+  const pending = useRef({ anger: 0, penalty: 0 });
+  const solved = useRef(false);
 
-  const [poseIdx, setPoseIdx] = useState<Record<PersonId, number>>({ boyfriend: 0, girlfriend: 0 });
+  const [poseIdx, setPoseIdx] = useState<Record<PersonId, number>>(restored?.pose ?? { boyfriend: 0, girlfriend: 0 });
   const [drag, setDrag] = useState<{ id: PersonId; grab: { r: number; c: number }; x: number; y: number } | null>(null);
   const gridRef = useRef<SVGRectElement>(null);
-  const [placedCol, setPlacedCol] = useState<Partial<Record<PersonId, number>>>({});
-  const [selected, setSelected] = useState<PersonId | null>('boyfriend');
+  const [placedCol, setPlacedCol] = useState<Partial<Record<PersonId, number>>>(restored?.placed ?? {});
+  const [selected, setSelected] = useState<PersonId | null>(restored ? restored.selected : 'boyfriend');
 
   const [toast, setToast] = useState<Toast>(null);
   // Arcade extras: floating score pop-ups and a READY? / GO! intro each night.
@@ -82,9 +116,10 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
     setPops((p) => [...p, { id, text, cls, x }]);
     window.setTimeout(() => setPops((p) => p.filter((q) => q.id !== id)), 1150);
   };
-  const [introKey, setIntroKey] = useState(1);
-  const [intro, setIntro] = useState<'ready' | 'go' | null>('ready');
+  const [introKey, setIntroKey] = useState(restored ? 0 : 1);
+  const [intro, setIntro] = useState<'ready' | 'go' | null>(restored ? null : 'ready');
   useEffect(() => {
+    if (!introKey) return;
     setIntro('ready');
     const a = window.setTimeout(() => setIntro('go'), 1500);
     const b = window.setTimeout(() => setIntro(null), 2100);
@@ -94,7 +129,7 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
     };
   }, [introKey]);
   const toastTimer = useRef<number | undefined>(undefined);
-  const [warningModal, setWarningModal] = useState<'grumble' | 'growl' | 'bite' | null>(null);
+  const [warningModal, setWarningModal] = useState<'grumble' | 'growl' | 'bite' | null>(restored?.grumpiness === 3 ? 'bite' : null);
   const [isWinModalOpen, setIsWinModalOpen] = useState(false);
   const [isCuddleBonus, setIsCuddleBonus] = useState(false);
   const [lastWinScore, setLastWinScore] = useState<LevelScore>({
@@ -171,14 +206,34 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
   const liveScore = Math.max(0, 1000 + speedBonus - penalty);
 
   useEffect(() => {
-    if (isWinModalOpen) return;
-    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    if (isWinModalOpen || warningModal === 'bite') return;
+    const t = setInterval(() => { if (!document.hidden && !solved.current) setSeconds((s) => s + 1); }, 1000);
     return () => clearInterval(t);
-  }, [isWinModalOpen, levelIndex]);
+  }, [isWinModalOpen, levelIndex, warningModal]);
+
+  const flush = useRef(() => {});
+  flush.current = () => {
+    if (solved.current) return;
+    writeLocalRun(meta.id, {
+      mode: 'play', level, seconds, penalty: penalty + pending.current.penalty,
+      grumpiness: Math.min(3, grumpiness + pending.current.anger), pose: poseIdx, placed: placedCol, selected,
+    } satisfies Save);
+  };
+  useEffect(() => {
+    const stop = watchLocalRun(() => flush.current());
+    return () => {
+      stop();
+      timers.current.forEach(id => window.clearTimeout(id));
+      window.clearTimeout(toastTimer.current);
+      sound.stopSnoring();
+    };
+  }, []);
 
   /** fresh=false keeps the current layout (Restart); otherwise a new one is generated. */
   const loadLevel = useCallback((index: number, fresh = true) => {
     const safe = Math.max(0, Math.min(PUZZLE_LEVELS.length - 1, index));
+    solved.current = false;
+    pending.current = { anger: 0, penalty: 0 };
     if (fresh) setLevel((prev) => generateLevel(safe + 1, undefined, prev.id === safe + 1 ? layoutKey(prev) : undefined));
     setLevelIndex(safe);
     setSeconds(0);
@@ -255,11 +310,13 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
       setCuddles(c);
       save(STORAGE_CUDDLE_KEY, c);
     }
+    solved.current = true;
+    writeLocalRun(meta.id, { mode: 'checkpoint', night: Math.min(PUZZLE_LEVELS.length, level.id + 1) } satisfies Save);
     // Calm 'lights out' bell, then the two of them snore until the next night starts.
     pop('PERFECT FIT!', 'neon-yellow');
     sound.playBedtimeBell();
     sound.startSnoring(2.6);
-    setTimeout(() => setIsWinModalOpen(true), 900);
+    timers.current.push(window.setTimeout(() => setIsWinModalOpen(true), 900));
   };
 
   /** Third strike: Rosie wakes up barking and the night is lost. */
@@ -271,7 +328,7 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
   };
 
   const tuckIn = (id: PersonId, col: number) => {
-    if (placed[id]) return;
+    if (placed[id] || solved.current || grumpiness >= 3) return;
     const pose = currentPose(id);
     const cells = poseCellsAt(pose, col).map((c) => key(c.r, c.c));
     const others = otherSet(id);
@@ -285,7 +342,11 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
       pop('-50 PFFRT!', 'neon-green');
       setFart({ key: Date.now(), cells: squished.map((k) => ({ r: +k.split(',')[0], c: +k.split(',')[1] })) });
       showToast(`Pfffrt! ${names[farter]} farted.`, 'warn');
+      pending.current.anger++;
+      pending.current.penalty += 100;
       const t1 = window.setTimeout(() => {
+        pending.current.anger--;
+        pending.current.penalty -= 100;
         const g = Math.min(3, grumpRef.current + 1);
         setGrumpiness(g);
         setShakeKey((k) => k + 1);
@@ -335,7 +396,9 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
       if (hit.type === 'phone') {
         sound.playPhoneBuzz();
         showToast(`Bzzzt! ${who} rolled onto a phone and it buzzed. ${profiles.dogName} stirs.`, 'warn');
+        pending.current.anger++;
         const t = window.setTimeout(() => {
+          pending.current.anger--;
           const g = Math.min(3, grumpRef.current + 1);
           setGrumpiness(g);
           if (g >= 3) {
