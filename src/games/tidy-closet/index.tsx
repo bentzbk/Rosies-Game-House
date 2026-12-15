@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import type { GameProps } from '../../shared/types';
 import { ExitButton } from '../../shared/ExitButton';
 import { getHighScore, load, save, submitScore } from '../../shared/storage';
-import { Engine, type Hud } from './engine';
+import { Engine, readRunSave, type Hud, type RunSave } from './engine';
+import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { levelDef } from './sim';
 import { meta } from './meta';
 
@@ -24,6 +25,7 @@ export default function Game({ onExit }: GameProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
+  const [resume] = useState(() => readRunSave(readLocalRun(meta.id)));
   const [screen, setScreen] = useState<Screen>('start');
   const screenRef = useRef<Screen>('start');
   const [hud, setHud] = useState<Hud>({ score: 0, level: 0, dropIn: 8, dropEvery: 8 });
@@ -65,12 +67,14 @@ export default function Game({ onExit }: GameProps) {
         setResult({ stars, bonus });
         setNewBest(submitScore(meta.id, eng.st.score));
         setBest(getHighScore(meta.id));
+        writeLocalRun(meta.id, { mode: 'checkpoint', level: lv + 1, score: eng.st.score } satisfies RunSave);
         eng.stop();
         go('clear');
       },
       onOver: () => {
         setNewBest(submitScore(meta.id, eng.st.score));
         setBest(getHighScore(meta.id));
+        writeLocalRun(meta.id, { mode: 'checkpoint', level: eng.st.levelIndex, score: eng.st.startScore } satisfies RunSave);
         eng.stop();
         go('over');
       },
@@ -84,7 +88,9 @@ export default function Game({ onExit }: GameProps) {
     ro.observe(wrapRef.current!);
     // redraw once the cartoon font has loaded
     void document.fonts?.ready.then(() => eng.render());
+    const stopSave = watchLocalRun(() => { if (screenRef.current === 'play') writeLocalRun(meta.id, eng.snapshot()); });
     return () => {
+      stopSave();
       ro.disconnect();
       eng.stop();
       eng.sfx.suspend();
@@ -110,7 +116,20 @@ export default function Game({ onExit }: GameProps) {
     setPaused(false);
     eng.startLevel(level, score);
     go('play');
+    writeLocalRun(meta.id, eng.snapshot());
   }, []);
+
+  const continueRun = () => {
+    const s = readRunSave(readLocalRun(meta.id)) ?? resume;
+    if (!s) { begin(unlocked, 0); return; }
+    const eng = engineRef.current!;
+    eng.sfx.unlock();
+    eng.restore(s);
+    go('play');
+    writeLocalRun(meta.id, eng.snapshot());
+  };
+  const savedLevel = resume?.mode === 'play' ? resume.state.levelIndex : resume?.level ?? unlocked;
+  const hasProgress = !!resume || unlocked > 0;
 
   const toggleMute = () => {
     const m = !muted;
@@ -209,16 +228,16 @@ export default function Game({ onExit }: GameProps) {
               <div className="text-[15px] mt-3">
                 Best: <b>{best}</b>
               </div>
-              {unlocked > 0 && (
-                <button className="tc-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={() => begin(unlocked, 0)}>
-                  CONTINUE · LEVEL {unlocked + 1}
+              {hasProgress && (
+                <button className="tc-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={continueRun}>
+                  CONTINUE · LEVEL {savedLevel + 1}
                 </button>
               )}
               <button
-                className={`tc-btn w-full ${unlocked > 0 ? 'mt-3 py-2 text-[17px] bg-[#e9e0ff]' : 'mt-4 py-3 text-[22px] bg-[#ffd23f]'}`}
+                className={`tc-btn w-full ${hasProgress ? 'mt-3 py-2 text-[17px] bg-[#e9e0ff]' : 'mt-4 py-3 text-[22px] bg-[#ffd23f]'}`}
                 onClick={() => begin(0, 0)}
               >
-                {unlocked > 0 ? 'START FROM LEVEL 1' : 'PLAY'}
+                {hasProgress ? 'START FROM LEVEL 1' : 'PLAY'}
               </button>
               <button className="tc-btn mt-3 w-full py-2 text-[16px] bg-[#fff9ef]" onClick={onExit}>
                 MAP
