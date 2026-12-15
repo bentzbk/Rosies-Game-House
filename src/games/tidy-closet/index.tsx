@@ -6,6 +6,8 @@ import { Engine, readRunSave, type Hud, type RunSave } from './engine';
 import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { levelDef } from './sim';
 import { meta } from './meta';
+import { PlayLimitGate } from '../../shared/PlayLimitGate';
+import { roundEnded } from '../../shared/playLimit';
 
 type Screen = 'start' | 'play' | 'clear' | 'over';
 
@@ -21,7 +23,7 @@ const CSS = `
 .g-tidy-closet .tc-star { display: inline-block; animation: tc-star .4s ease-out both; }
 `;
 
-export default function Game({ onExit }: GameProps) {
+function TidyCloset({ onExit }: GameProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -70,6 +72,7 @@ export default function Game({ onExit }: GameProps) {
         writeLocalRun(meta.id, { mode: 'checkpoint', level: lv + 1, score: eng.st.score } satisfies RunSave);
         eng.stop();
         go('clear');
+        roundEnded();
       },
       onOver: () => {
         setNewBest(submitScore(meta.id, eng.st.score));
@@ -77,6 +80,7 @@ export default function Game({ onExit }: GameProps) {
         writeLocalRun(meta.id, { mode: 'checkpoint', level: eng.st.levelIndex, score: eng.st.startScore } satisfies RunSave);
         eng.stop();
         go('over');
+        roundEnded();
       },
     });
     eng.sfx.muted = muted;
@@ -311,5 +315,14 @@ function Stats({ score, best, newBest, extra }: { score: number; best: number; n
       </div>
       {extra && <div className="col-span-2 text-[14px] font-semibold text-[#7a5cb0]">{extra}</div>}
     </div>
+  );
+}
+
+/** The play-time limit wraps the game: past 3 minutes, a round's end brings a trivia question. */
+export default function Game({ onExit }: GameProps) {
+  return (
+    <PlayLimitGate onExit={onExit}>
+      <TidyCloset onExit={onExit} />
+    </PlayLimitGate>
   );
 }
