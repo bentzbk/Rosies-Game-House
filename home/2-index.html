@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0f1115">
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#262b36;--tx:#e8eaf0;--mu:#8b93a5;--ac:#6ea8fe;--ok:#4ade80;--wa:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+a{color:var(--ac)}header{padding:14px 16px 6px;display:flex;justify-content:space-between;align-items:center}h1{font-size:20px;margin:0}
+small,.mu{color:var(--mu)}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav button{background:none;border:1px solid var(--line);color:var(--mu);padding:8px 14px;border-radius:20px;white-space:nowrap;font-size:15px}
+nav button.on{background:var(--ac);color:#0b1020;border-color:var(--ac);font-weight:600}
+main{padding:12px;max-width:820px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row input[type=checkbox]{width:22px;height:22px}.t{flex:1;word-break:break-word}.done .t{text-decoration:line-through;color:var(--mu)}
+.add{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+input[type=text],input[type=date],input[type=time],select,textarea{background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:10px;font:inherit}
+.add input[type=text]{flex:1;min-width:120px}
+button.b,.add button{background:var(--ac);color:#0b1020;border:0;border-radius:10px;padding:10px 14px;font-weight:600}
+button.g{background:none;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 12px}
+.pill{font-size:12px;padding:3px 9px;border-radius:12px;border:1px solid var(--line);color:var(--mu);white-space:nowrap}
+.ok{color:var(--ok);border-color:var(--ok)}.wa{color:var(--wa);border-color:var(--wa)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.big{font-size:26px;font-weight:700}
+.x{background:none;border:0;color:var(--mu);font-size:20px;padding:4px 8px}.lock{opacity:.55}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.idea img{width:100%;aspect-ratio:1;object-fit:cover;background:#000}.idea .in{padding:10px;flex:1}.idea .ph{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:34px;background:#12151b}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.tag{cursor:pointer}.tag.on{background:var(--ac);color:#0b1020;border-color:var(--ac)}
+#gate{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+.err{color:#f87171}
+.plans{display:grid;gap:10px}.plan{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--tx);font:inherit;cursor:pointer}.plan b{font-size:17px}textarea{width:100%;margin-top:8px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+.plan.top{border-color:var(--ac)}
+</style></head><body>
+<div id="app"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,addDoc,updateDoc,deleteDoc,doc,onSnapshot,query,serverTimestamp,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const cfg={apiKey:"AIzaSyCxmdLLeqDdj48nEWqJGEEulSTbgZKlWcs",authDomain:"home-dashboard-bs.firebaseapp.com",projectId:"home-dashboard-bs",storageBucket:"home-dashboard-bs.firebasestorage.app",messagingSenderId:"238787107763",appId:"1:238787107763:web:081f92260b53788ab209c6"};
+const fb=initializeApp(cfg),auth=getAuth(fb),db=getFirestore(fb),items=collection(db,"items");
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TABS=["Overview","Lists","Packages","Ideas","Plans","Money","Calendar","Games","Home"];
+let cur=(localStorage.getItem("tab")||"Overview").replace("Today","Overview"),D=[],me=null,unsub=null,err="",tagF="",planF="",listF="";
+const LISTS=["Shopping","Home","Errands & planning"];
+const T=t=>D.filter(x=>x.type===t);
+const who=()=>(me?.displayName||me?.email||"").split(" ")[0];
+function gate(msg){app.innerHTML=`<div id=gate><h1>🏠 Home</h1><p class=mu>Private. Sign in with an approved Google account.</p><button class=b id=si>Sign in with Google</button><p class=err>${esc(msg||"")}</p></div>`;$("#si").onclick=async()=>{try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){gate(e.message)}}}
+onAuthStateChanged(auth,u=>{me=u;if(unsub){unsub();unsub=null}D=[];if(!u){gate();return}
+ unsub=onSnapshot(query(items),s=>{err="";D=s.docs.map(d=>({id:d.id,...d.data()}));draw()},e=>{err=e.code==="permission-denied"?"This Google account isn't on the access list.":e.message;D=[];if(err.startsWith("This")){gate(err+" ("+u.email+")");}else draw()});draw()});
+async function add(o){await addDoc(items,{...o,by:me.email,ts:serverTimestamp()})}
+const upd=(id,o)=>updateDoc(doc(db,"items",id),o),del=id=>deleteDoc(doc(db,"items",id));
+window.H={
+ addItem:(type,extra={})=>{const el=$("#in-"+type);const v=el.value.trim();if(!v)return;add({type,text:v,done:false,...extra});el.value=""},
+ addList:()=>{const v=$("#in-list").value.trim();if(v){add({type:"list",list:listF,text:v,done:false,who:who()});$("#in-list").value=""}},
+ tog:(id,d)=>upd(id,{done:!d}),del:id=>{if(confirm("Delete?"))del(id)},setList:l=>{listF=l;draw();scrollTo(0,0)},newList:()=>{const v=$("#nl-n").value.trim();if(v){listF=v;draw()}},moveList:(id,l)=>upd(id,{list:l}),
+ tab:t=>{cur=t;localStorage.setItem("tab",t);draw();scrollTo(0,0)},
+ pkg:()=>{const n=$("#p-n").value.trim();if(!n)return;add({type:"pkg",text:n,carrier:$("#p-c").value,eta:$("#p-e").value,status:"On the way",who:who()});$("#p-n").value=""},
+ pkgSt:(id,s)=>upd(id,{status:s}),
+ ev:()=>{const n=$("#e-n").value.trim(),d=$("#e-d").value;if(!n||!d)return;add({type:"ev",text:n,date:d,time:$("#e-t").value,who:$("#e-w").value});$("#e-n").value=""},
+ bill:()=>{const n=$("#b-n").value.trim();if(!n)return;add({type:"bill",text:n,due:$("#b-d").value,done:false});$("#b-n").value=""},
+ openPlan:id=>{planF=id;draw();scrollTo(0,0)},plan:()=>{const n=$("#pl-n").value.trim();if(!n)return;add({type:"plan",text:n,when:$("#pl-w").value.trim(),details:"",url:"",who:who()});$("#pl-n").value="";$("#pl-w").value=""},planSave:id=>{upd(id,{when:$("#pd-w").value.trim(),details:$("#pd-d").value,url:$("#pd-u").value.trim()})},planIdea:id=>{const t=$("#pi-t").value.trim(),u=$("#pi-u").value.trim();if(!t&&!u)return;add({type:"idea",plan:id,text:t,url:u,tags:[],img:"",who:who()});$("#pi-t").value="";$("#pi-u").value=""},
+ setTag:t=>{tagF=tagF===t?"":t;draw()},
+ idea:async()=>{const f=$("#i-f").files[0];let img="";if(f)img=await shrink(f);const t=$("#i-t").value.trim(),u=$("#i-u").value.trim(),tg=$("#i-g").value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);if(!t&&!u&&!img)return;await add({type:"idea",text:t,url:u,tags:tg,img,who:who()});["i-t","i-u","i-g","i-f"].forEach(i=>$("#"+i).value="")},
+ exp:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D.map(({id,...r})=>({...r,ts:undefined})),null,1)],{type:"application/json"}));a.download="data.json";a.click()},
+ out:()=>signOut(auth)};
+function shrink(file){return new Promise(r=>{const im=new Image();im.onload=()=>{const m=900,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.72))};im.src=URL.createObjectURL(file)})}
+const today=()=>new Date().toISOString().slice(0,10);
+const addBox=(t,ph)=>`<div class=add><input type=text id="in-${t}" placeholder="${ph}"><button onclick="H.addItem('${t}')">Add</button></div>`;
+const rowChk=x=>`<div class="row ${x.done?'done':''}"><input type=checkbox ${x.done?'checked':''} onchange="H.tog('${x.id}',${!!x.done})"><span class=t>${esc(x.text)}</span>${x.who?`<span class=pill>${esc(x.who)}</span>`:""}<button class=x onclick="H.del('${x.id}')">×</button></div>`;
+const V={
+Overview:()=>{const ev=T("ev").filter(e=>e.date>=today()).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))).slice(0,4);const open=T("list").filter(x=>!x.done).length;const pk=T("pkg").filter(p=>p.status!=="Delivered").length;
+ return `<div class=grid><div class=card><h2>Open list items</h2><div class=big>${open}</div></div><div class=card><h2>Packages coming</h2><div class=big>${pk}</div></div></div>
+ <div class=card><h2>Next up</h2>${ev.map(e=>`<div class=row><b>${esc(e.date.slice(5))} ${esc(e.time||"all day")}</b><span class=t>${esc(e.text)}</span><span class=pill>${esc(e.who||"")}</span></div>`).join("")||"<span class=mu>Nothing coming up</span>"}</div>
+ <div class=card><h2>Bills due</h2>${T("bill").filter(b=>!b.done).map(b=>`<div class=row><span class=t>${esc(b.text)}</span><span class="pill wa">${esc(b.due||"")}</span></div>`).join("")||"<span class=mu>All paid</span>"}</div>`},
+Lists:()=>{const A=T("list");const names=[...LISTS,...[...new Set(A.map(x=>x.list))].filter(n=>n&&!LISTS.includes(n)).sort()];
+ if(listF){const L=A.filter(x=>x.list===listF).sort((a,b)=>(a.done-b.done));return `<button class=g onclick="H.setList('')">&larr; All lists</button><div class=card><h2>${esc(listF)}</h2>${L.map(rowChk).join("")||"<span class=mu>Empty</span>"}<div class=add><input type=text id=in-list placeholder="Add to ${esc(listF)}"><button onclick="H.addList()">Add</button></div></div>`}
+ return `<div class=plans>${names.map((n,i)=>{const o=A.filter(x=>x.list===n&&!x.done);return `<button class="plan ${i?"":"top"}" onclick="H.setList(decodeURIComponent('${encodeURIComponent(n).replace(/'/g,"%27")}'))"><b>${i?"":"\u{1F6D2} "}${esc(n)}</b><small>${o.length} open</small>${o.slice(0,3).map(x=>`<small class=mu>${esc(x.text)}</small>`).join("")}</button>`}).join("")}</div><div class=card><div class=add><input type=text id=nl-n placeholder="New list"><button onclick="H.newList()">Add</button></div></div>`},
+Packages:()=>`<div class=card><h2>Packages</h2>${T("pkg").map(p=>`<div class=row><span class=t>${esc(p.text)}<br><small>${esc(p.carrier||"")} ${p.eta?"· ETA "+esc(p.eta):""} · ${esc(p.who||"")}</small></span><select onchange="H.pkgSt('${p.id}',this.value)">${["On the way","Out for delivery","Delivered"].map(s=>`<option ${s===p.status?"selected":""}>${s}</option>`).join("")}</select><button class=x onclick="H.del('${p.id}')">×</button></div>`).join("")||"<span class=mu>No packages</span>"}
+ <div class=add><input type=text id=p-n placeholder="What"><input type=text id=p-c placeholder="Carrier"><input type=date id=p-e><button onclick="H.pkg()">Add</button></div></div>`,
+Ideas:()=>{const all=T("idea").filter(i=>!i.plan);const tags=[...new Set(all.flatMap(i=>i.tags||[]))];const L=all.filter(i=>!tagF||(i.tags||[]).includes(tagF));
+ return `<div class=tags>${["ceramics","trips","together"].concat(tags.filter(t=>!["ceramics","trips","together"].includes(t))).map(t=>`<button class="pill tag ${t===tagF?'on':''}" onclick="H.setTag('${esc(t)}')">${esc(t)}</button>`).join("")}</div>
+ <div class=card><h2>New idea</h2><div class=add><input type=text id=i-t placeholder="Note or title"><input type=text id=i-u placeholder="Link (Instagram, site)"><input type=text id=i-g placeholder="tags, comma separated (ceramics, trips)"><input type=file id=i-f accept="image/*"><button onclick="H.idea()">Save</button></div><small>Pictures are shrunk before saving. Instagram links open in Instagram; preview pictures need a screenshot.</small></div>
+ <div class=ideas>${L.map(i=>`<div class=idea>${i.img?`<img src="${i.img}">`:`<div class=ph>${i.url?"🔗":"💡"}</div>`}<div class=in><div>${esc(i.text)}</div>${i.url?`<a href="${esc(i.url)}" target=_blank rel=noopener>${esc(i.url.replace(/^https?:\/\/(www\.)?/,"").slice(0,32))}</a>`:""}<div class=tags>${(i.tags||[]).map(t=>`<span class=pill>${esc(t)}</span>`).join("")}</div><small>${esc(i.who||"")}</small> <button class=x onclick="H.del('${i.id}')">×</button></div></div>`).join("")||"<span class=mu>No ideas yet</span>"}</div>`},
+Plans:()=>{const P=T("plan");const p=P.find(x=>x.id===planF);
+ if(p){const L=T("idea").filter(i=>i.plan===p.id);return `<button class=g onclick="H.openPlan('')">&larr; All plans</button><div class=card><h2>${esc(p.text)}</h2><div class=add><input type=text id=pd-w placeholder="When" value="${esc(p.when||"")}"><input type=text id=pd-u placeholder="Link (trip dashboard, doc)" value="${esc(p.url||"")}"></div>${p.url?`<p><a class=b style="display:inline-block;text-decoration:none;border-radius:10px;padding:10px 14px;background:var(--ac);color:#0b1020;font-weight:600" href="${esc(p.url)}" target=_blank rel=noopener>Open full plan</a></p>`:""}<textarea id=pd-d rows=7 placeholder="Details both of you can see (no booking codes, addresses or personal info)">${esc(p.details||"")}</textarea><div class=add><button onclick="H.planSave('${p.id}')">Save details</button></div></div><div class=card><h2>Ideas for this plan</h2>${L.map(i=>`<div class=row><span class=t>${esc(i.text)}${i.url?`<br><a href="${esc(i.url)}" target=_blank rel=noopener>${esc(i.url.replace(/^https?:\/\/(www\.)?/,"").slice(0,40))}</a>`:""}</span><small>${esc(i.who||"")}</small><button class=x onclick="H.del('${i.id}')">×</button></div>`).join("")||"<span class=mu>No ideas yet</span>"}<div class=add><input type=text id=pi-t placeholder="Idea"><input type=text id=pi-u placeholder="Link"><button onclick="H.planIdea('${p.id}')">Add</button></div></div>`}
+ return `<div class=card><h2>Plans</h2><div class=plans>${P.map(x=>`<button class=plan onclick="H.openPlan('${x.id}')"><b>${esc(x.text)}</b><small>${esc(x.when||"")}</small><small class=mu>${T("idea").filter(i=>i.plan===x.id).length} ideas</small></button>`).join("")||"<span class=mu>No plans yet</span>"}</div><div class=add><input type=text id=pl-n placeholder="New plan (trip, event)"><input type=text id=pl-w placeholder="When"><button onclick="H.plan()">Add</button></div></div>`},
+Money:()=>`<div class=card><h2>Shared finances</h2><p class=mu>The shared financial dashboard goes here. Not connected yet.</p></div><div class=card><h2>Bills</h2>${T("bill").map(b=>`<div class="row ${b.done?'done':''}"><input type=checkbox ${b.done?'checked':''} onchange="H.tog('${b.id}',${!!b.done})"><span class=t>${esc(b.text)}</span><span class=pill>${esc(b.due||"")}</span><button class=x onclick="H.del('${b.id}')">×</button></div>`).join("")}<div class=add><input type=text id=b-n placeholder="Bill"><input type=date id=b-d><button onclick="H.bill()">Add</button></div></div>`,
+Calendar:()=>`<div class=card><h2>Shared schedule</h2><p class=mu>Only events added here show up. Neither full calendar is shown.</p>${T("ev").sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))).filter(e=>e.date>=today()).map(e=>`<div class=row><b>${esc(e.date.slice(5))} ${esc(e.time||"")}</b><span class=t>${esc(e.text)}</span><span class=pill>${esc(e.who||"")}</span><button class=x onclick="H.del('${e.id}')">×</button></div>`).join("")||"<span class=mu>Nothing coming up</span>"}
+ <div class=add><input type=text id=e-n placeholder="Event"><input type=date id=e-d><input type=time id=e-t><select id=e-w><option>Both</option><option>Ben</option><option>Shay</option></select><button onclick="H.ev()">Add</button></div></div>`,
+Games:()=>`<div class=card><h2>Rosie's Game House</h2><p class=mu>The mini-games stay on their own page.</p><a class=b style="display:inline-block;text-decoration:none;border-radius:10px;padding:10px 14px;background:var(--ac);color:#0b1020;font-weight:600" href="../">Open the games</a></div>`,
+Home:()=>`<div class="card lock"><h2>Smart home (later)</h2><p class=mu>Lights and AC controls will live here. Not connected yet.</p></div><div class=card><h2>Data</h2><button class=g onclick="H.exp()">Export data.json</button></div>`};
+function draw(){if(!me)return;const keep={};document.querySelectorAll('main input[id]:not([type=file]),main select[id],main textarea[id]').forEach(e=>keep[e.id]=e.value);const af=document.activeElement?.id;draw2();for(const k in keep){const e=document.getElementById(k);if(e&&keep[k])e.value=keep[k]}if(af){const e=document.getElementById(af);if(e&&e.focus)e.focus()}}
+function draw2(){app.innerHTML=`<header><h1>🏠 Home</h1><span><small>${esc(who())}</small> <button class=g onclick="H.out()">Sign out</button></span></header><nav>${TABS.map(t=>`<button class="${t===cur?'on':''}" onclick="H.tab('${t}')">${t}</button>`).join("")}</nav><main>${err?`<p class=err>${esc(err)}</p>`:""}${V[cur]()}</main>`}
+</script></body></html>
