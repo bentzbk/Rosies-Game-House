@@ -1,6 +1,6 @@
 /** Roomba Fling runtime: canvas rendering, input and the game loop around the pure sim. */
 import {
-  W, H, R, MAX_DRAG, CLEAN_RADIUS, generateLevel, makeCleanGrid, cleanAt, cleanPct, step, atDock, flingVelocity,
+  W, H, R, MAX_DRAG, CLEAN_RADIUS, CLEAN_CELL, generateLevel, makeCleanGrid, cleanAt, cleanPct, step, atDock, flingVelocity,
   predict, levelScore, ROSIE_PENALTY, ROSIE_COOLDOWN, type Level, type Body, type Hit, type CleanGrid, type LevelScore, moverPos,
 } from './sim';
 import {
@@ -11,6 +11,32 @@ import { Sfx } from './audio';
 export interface HudState { level: number; flings: number; budget: number; pct: number; run: number; bumps: number }
 export interface ClearInfo { level: number; flings: number; score: LevelScore; run: number }
 interface Callbacks { onHud: (h: HudState) => void; onClear: (c: ClearInfo) => void; onOver: (c: ClearInfo) => void }
+
+type Motion = 'aim' | 'moving' | 'docking' | 'done';
+export interface RunSave {
+  mode: 'play' | 'next' | 'retry';
+  level: number; seed: number; run: number; before: number;
+  scene?: {
+    body: Body; clean: string; motion: Motion; flings: number; t: number; heading: number;
+    dockT: number; dockFrom: { x: number; y: number }; overT: number;
+    rosieWake: number; rosieCool: number; bumps: number;
+  };
+}
+
+export function readRunSave(value: unknown): RunSave | null {
+  const s = value as RunSave | null;
+  if (!s || !['play', 'next', 'retry'].includes(s.mode) || !Number.isSafeInteger(s.level) || s.level < 1 ||
+      !Number.isInteger(s.seed) || !Number.isFinite(s.run) || !Number.isFinite(s.before)) return null;
+  if (s.mode !== 'play') return s;
+  const a = s.scene;
+  if (!a?.body || !a.dockFrom || typeof a.clean !== 'string' ||
+      a.clean.length !== Math.ceil(W / CLEAN_CELL) * Math.ceil(H / CLEAN_CELL) || /[^01]/.test(a.clean) ||
+      !['aim', 'moving', 'docking', 'done'].includes(a.motion) || (a.motion === 'done' && !(a.overT > 0)) ||
+      ![a.body.x, a.body.y, a.body.vx, a.body.vy, a.dockFrom.x, a.dockFrom.y, a.t, a.heading,
+        a.dockT, a.overT, a.rosieWake, a.rosieCool, a.bumps].every(Number.isFinite) ||
+      !Number.isInteger(a.flings) || a.flings < 0) return null;
+  return s;
+}
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; star?: boolean }
 interface Popup { x: number; y: number; text: string; life: number; color: string; big?: boolean }
@@ -45,7 +71,7 @@ export class Engine {
   private paused = false;
   private raf = 0;
   private last = 0;
-  private state: 'aim' | 'moving' | 'docking' | 'done' = 'aim';
+  private state: Motion = 'aim';
   private dockT = 0;
   private dockFrom = { x: 0, y: 0 };
   private overT = 0;
@@ -121,6 +147,44 @@ export class Engine {
     this.loadLevel(this.level);
   }
 
+  snapshot(mode: RunSave['mode']): RunSave {
+    const s: RunSave = { mode, level: this.level.level, seed: this.level.seed, run: this.run, before: this.runBeforeLevel };
+    if (mode === 'play') s.scene = {
+      body: { ...this.body }, clean: this.grid.cells.reduce((str, cell) => str + (cell === 2 ? '1' : '0'), ''),
+      motion: this.state, flings: this.flings, t: this.t, heading: this.heading,
+      dockT: this.dockT, dockFrom: { ...this.dockFrom }, overT: this.overT,
+      rosieWake: this.rosieWake, rosieCool: this.rosieCool, bumps: this.bumps,
+    };
+    return s;
+  }
+
+  restore(s: RunSave) {
+    this.run = s.mode === 'next' ? s.run : s.before;
+    this.runBeforeLevel = this.run;
+    this.loadLevel(s.mode === 'next' ? generateLevel(s.level + 1) : generateLevel(s.level, s.seed));
+    const a = s.mode === 'play' ? s.scene : undefined;
+    if (a) {
+      this.body = { ...a.body };
+      this.t = a.t; this.heading = a.heading; this.flings = a.flings; this.state = a.motion;
+      this.dockT = a.dockT; this.dockFrom = { ...a.dockFrom }; this.overT = a.overT;
+      this.rosieWake = a.rosieWake; this.rosieCool = a.rosieCool; this.bumps = a.bumps;
+      this.grid.cleaned = 0;
+      const d = this.dirtCtx;
+      d.globalCompositeOperation = 'destination-out';
+      d.fillStyle = '#000';
+      for (let i = 0; i < this.grid.cells.length; i++) {
+        if (!this.grid.cells[i]) continue;
+        const clean = a.clean[i] === '1';
+        this.grid.cells[i] = clean ? 2 : 1;
+        if (!clean) continue;
+        this.grid.cleaned++;
+        d.fillRect(i % this.grid.cols * CLEAN_CELL, Math.floor(i / this.grid.cols) * CLEAN_CELL, CLEAN_CELL, CLEAN_CELL);
+      }
+      d.globalCompositeOperation = 'source-over';
+    }
+    this.pushHud(true);
+  }
+
   private loadLevel(l: Level) {
     this.level = l;
     this.grid = makeCleanGrid(l);
@@ -128,6 +192,8 @@ export class Engine {
     this.heading = -Math.PI / 2;
     this.flings = 0;
     this.state = 'aim';
+    this.t = this.dockT = this.overT = 0;
+    this.aim = null;
     this.rosieWake = 0;
     this.rosieCool = 0;
     this.bumps = 0;

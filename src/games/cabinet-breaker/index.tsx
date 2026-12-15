@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import type { GameProps } from '../../shared/types';
 import { ExitButton } from '../../shared/ExitButton';
 import { getHighScore, load, save, submitScore } from '../../shared/storage';
-import { Engine, type Hud } from './engine';
+import { Engine, readRunSave, type Hud } from './engine';
+import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { levelDef } from './levels';
 import { meta } from './meta';
 
@@ -42,6 +43,7 @@ export default function Game({ onExit }: GameProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
+  const [resume] = useState(() => readRunSave(readLocalRun(meta.id)));
   const [screen, setScreen] = useState<Screen>('start');
   const screenRef = useRef<Screen>('start');
   const [hud, setHud] = useState<Hud>({ score: 0, lives: 3, level: 0 });
@@ -71,6 +73,7 @@ export default function Game({ onExit }: GameProps) {
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current!;
+    let finishTimer: number | undefined;
     const eng = new Engine(canvas, {
       onHud: (h) => setHud(h),
       onClear: (b) => {
@@ -78,13 +81,15 @@ export default function Game({ onExit }: GameProps) {
         const nb = submitScore(meta.id, eng.sim.score);
         setNewBest(nb);
         setBest(getHighScore(meta.id));
-        window.setTimeout(() => go('clear'), 700);
+        writeLocalRun(meta.id, eng.snapshot());
+        finishTimer = window.setTimeout(() => go('clear'), 700);
       },
       onOver: () => {
         const nb = submitScore(meta.id, eng.sim.score);
         setNewBest(nb);
         setBest(getHighScore(meta.id));
-        window.setTimeout(() => go('over'), 900);
+        writeLocalRun(meta.id, eng.snapshot());
+        finishTimer = window.setTimeout(() => go('over'), 900);
       },
     });
     eng.sfx.muted = muted;
@@ -100,7 +105,12 @@ export default function Game({ onExit }: GameProps) {
     ro.observe(wrapRef.current!);
     // Draw the idle scene behind the start card.
     eng.render();
+    const stopSave = watchLocalRun(() => {
+      if (screenRef.current === 'play') writeLocalRun(meta.id, eng.snapshot());
+    });
     return () => {
+      stopSave();
+      window.clearTimeout(finishTimer);
       ro.disconnect();
       eng.stop();
       eng.sfx.suspend();
@@ -124,8 +134,19 @@ export default function Game({ onExit }: GameProps) {
     const eng = engineRef.current!;
     eng.sfx.unlock();
     setNewBest(false);
-    eng.newGame();
+    if (resume) eng.restore(readRunSave(readLocalRun(meta.id)) ?? resume);
+    else eng.newGame();
     go('play');
+    writeLocalRun(meta.id, eng.snapshot());
+  }, [resume]);
+
+  const retry = useCallback(() => {
+    const eng = engineRef.current!;
+    eng.sfx.unlock();
+    setNewBest(false);
+    eng.retryLevel();
+    go('play');
+    writeLocalRun(meta.id, eng.snapshot());
   }, []);
 
   const next = useCallback(() => {
@@ -134,6 +155,7 @@ export default function Game({ onExit }: GameProps) {
     setNewBest(false);
     eng.nextLevel();
     go('play');
+    writeLocalRun(meta.id, eng.snapshot());
   }, []);
 
   const toggleMute = () => {
@@ -143,23 +165,31 @@ export default function Game({ onExit }: GameProps) {
     if (engineRef.current) engineRef.current.sfx.muted = m;
   };
 
+  const pause = () => {
+    const eng = engineRef.current;
+    if (!eng || eng.sim.over || eng.sim.cleared || screenRef.current !== 'play') return;
+    eng.pause();
+    setPaused(true);
+    writeLocalRun(meta.id, eng.snapshot());
+  };
+  const unpause = () => {
+    engineRef.current?.resume();
+    setPaused(false);
+  };
+
   const onDown = (e: React.PointerEvent) => {
     if (screenRef.current !== 'play') return;
     const eng = engineRef.current!;
-    if (paused) {
-      eng.resume();
-      setPaused(false);
-      return;
-    }
+    if (eng.paused || eng.sim.over || eng.sim.cleared) return;
     eng.sfx.unlock();
     eng.pointer(e.clientX);
   };
   const onMove = (e: React.PointerEvent) => {
-    if (screenRef.current !== 'play' || paused) return;
+    if (screenRef.current !== 'play' || engineRef.current?.paused) return;
     if (e.pointerType === 'mouse' || e.buttons || e.pressure > 0) engineRef.current!.pointer(e.clientX);
   };
   const onUp = () => {
-    if (screenRef.current !== 'play' || paused) return;
+    if (screenRef.current !== 'play' || engineRef.current?.paused) return;
     engineRef.current!.release();
   };
 
@@ -181,13 +211,12 @@ export default function Game({ onExit }: GameProps) {
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
-        onPointerCancel={onUp}
         onContextMenu={(e) => e.preventDefault()}
       >
         <div className="relative" style={{ width: board.w, height: board.h }}>
           <canvas ref={canvasRef} className="block" />
           {/* HUD on the crown moulding */}
-          <div className="cb-hud absolute left-0 right-0 top-0 flex items-center justify-between px-2 text-white" style={{ height: hudH }}>
+          <div className="cb-hud absolute left-0 right-0 top-0 flex items-center justify-between px-2 text-white" style={{ height: Math.max(hudH, 48) }} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
               <ExitButton
                 onExit={onExit}
@@ -200,14 +229,19 @@ export default function Game({ onExit }: GameProps) {
                 BEST {Math.max(best, hud.score)} · LV {hud.level + 1}
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <div className="flex gap-0.5" aria-label={`${hud.lives} lives`}>
                 {[0, 1, 2].map((i) => (
                   <Lemon key={i} dim={i >= hud.lives} />
                 ))}
               </div>
+              {screen === 'play' && !paused && (
+                <button onClick={pause} aria-label="Pause game" title="Pause game"
+                  className="h-11 w-11 rounded-lg bg-[#fff8ea] text-[#2b1d14] border-2 border-[#2b1d14] font-bold text-[17px] shadow-[0_3px_0_#1d1410]">
+                  <span aria-hidden="true">Ⅱ</span>
+                </button>
+              )}
               <button
-                onPointerDown={(e) => e.stopPropagation()}
                 onClick={toggleMute}
                 aria-label={muted ? 'Sound on' : 'Mute'}
                 className="w-8 h-8 rounded-lg bg-[#fff8ea] text-[#2b1d14] border-2 border-[#2b1d14] flex items-center justify-center text-[15px] shadow-[0_3px_0_#1d1410]"
@@ -218,12 +252,11 @@ export default function Game({ onExit }: GameProps) {
           </div>
 
           {paused && screen === 'play' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/35">
-              <div className="cb-card cb-pop px-8 py-6 text-center">
-                <div className="text-[26px] font-bold">Paused</div>
-                <div className="text-[15px] mt-1">Tap anywhere to keep smashing</div>
-              </div>
-            </div>
+            <Overlay>
+              <h2 className="text-[26px] font-bold">Paused</h2>
+              <button className="cb-btn mt-4 min-h-11 w-full bg-[#ffd23f] text-[18px]" onClick={unpause} autoFocus>RESUME</button>
+              <button className="cb-btn mt-3 min-h-11 w-full bg-[#fff8ea] text-[16px]" onClick={onExit}>MAP</button>
+            </Overlay>
           )}
 
           {screen === 'start' && (
@@ -238,7 +271,7 @@ export default function Game({ onExit }: GameProps) {
                 Best: <b>{best}</b>
               </div>
               <button className="cb-btn mt-4 w-full py-3 text-[22px] bg-[#ffd23f]" onClick={play}>
-                PLAY
+                {resume ? `CONTINUE LEVEL ${1 + (resume.mode === 'play' ? resume.sim.level : resume.level)}` : 'PLAY'}
               </button>
               <button className="cb-btn mt-3 w-full py-2 text-[16px] bg-[#fff8ea]" onClick={onExit}>
                 MAP
@@ -267,7 +300,7 @@ export default function Game({ onExit }: GameProps) {
               <h2 className="text-[30px] font-bold leading-none mt-1">Game over</h2>
               <div className="text-[15px] mt-2 opacity-80">You reached level {hud.level + 1}.</div>
               <Stats score={hud.score} best={best} newBest={newBest} />
-              <button className="cb-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={play}>
+              <button className="cb-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={retry}>
                 RETRY
               </button>
               <button className="cb-btn mt-3 w-full py-2 text-[16px] bg-[#fff8ea]" onClick={onExit}>
@@ -283,7 +316,7 @@ export default function Game({ onExit }: GameProps) {
 
 function Overlay({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-[rgba(30,20,10,0.35)] px-5" onPointerDown={(e) => e.stopPropagation()}>
+    <div className="absolute inset-0 flex items-center justify-center bg-[rgba(30,20,10,0.35)] px-5" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}>
       <div className="cb-card cb-pop w-full max-w-[330px] px-6 py-6 text-center">{children}</div>
     </div>
   );

@@ -16,6 +16,7 @@ import {
   type PickupKind,
   resize as resizeSim,
   startLevel,
+  START_LIVES,
   step,
   type Sim,
   type SimEvent,
@@ -33,6 +34,29 @@ export interface EngineCallbacks {
   onHud: (h: Hud) => void;
   onClear: (bonus: number) => void;
   onOver: () => void;
+}
+
+export type RunSave =
+  | { mode: 'play'; startScore: number; sim: Omit<Sim, 'rng'> }
+  | { mode: 'checkpoint'; level: number; score: number; lives: number };
+
+export function readRunSave(value: unknown): RunSave | null {
+  const s = value as RunSave | null;
+  if (!s) return null;
+  const validLevel = (n: number) => Number.isSafeInteger(n) && n >= 0;
+  const validScore = (n: number) => Number.isFinite(n) && n >= 0;
+  const validLives = (n: number) => Number.isInteger(n) && n > 0 && n <= START_LIVES;
+  if (s.mode === 'checkpoint') return validLevel(s.level) && validScore(s.score) && validLives(s.lives) ? s : null;
+  if (s.mode !== 'play' || !validScore(s.startScore)) return null;
+  const a = s.sim;
+  if (!a || !validLevel(a.level) || !validScore(a.score) || !validLives(a.lives) || a.cleared || a.over ||
+      ![a.H, a.speed, a.maxSpeed, a.time, a.nextId, a.critterTimer].every(Number.isFinite) ||
+      !a.effects || ![a.effects.slow, a.effects.fast, a.effects.fire].every(Number.isFinite) ||
+      !a.paddle || ![a.paddle.x, a.paddle.y, a.paddle.w, a.paddle.h, a.paddle.vx].every(Number.isFinite) ||
+      !Array.isArray(a.bricks) || !a.bricks.every(b => b?.def && Number.isFinite(b.hitsLeft)) ||
+      !Array.isArray(a.balls) || !a.balls.length || !a.balls.every(b => b && [b.x, b.y, b.vx, b.vy].every(Number.isFinite)) ||
+      !Array.isArray(a.pickups) || (a.bonus && !Array.isArray(a.bonus.eggs))) return null;
+  return s;
 }
 
 interface Particle {
@@ -99,6 +123,7 @@ export class Engine {
   paused = false;
   private target: number | null = null;
   private time = 0;
+  private startScore = 0;
   private hud: Hud = { score: -1, lives: -1, level: -1 };
 
   constructor(canvas: HTMLCanvasElement, cb: EngineCallbacks) {
@@ -163,8 +188,32 @@ export class Engine {
 
   /* ---------------------------------------------------------------- control */
 
-  newGame() {
+  snapshot(): RunSave {
+    if (this.sim.cleared) return { mode: 'checkpoint', level: this.sim.level + 1, score: this.sim.score, lives: this.sim.lives };
+    if (this.sim.over) return { mode: 'checkpoint', level: this.sim.level, score: this.startScore, lives: START_LIVES };
+    const { rng: _rng, ...sim } = this.sim;
+    return { mode: 'play', startScore: this.startScore, sim };
+  }
+
+  restore(s: RunSave) {
+    if (s.mode === 'checkpoint') { this.newGame(s.level, s.score, s.lives); return; }
+    this.startScore = s.startScore;
+    this.sim = { ...s.sim, rng: Math.random };
+    resizeSim(this.sim, this.H);
+    this.target = this.sim.paddle.x;
+    this.pushHud();
+    this.start();
+  }
+
+  retryLevel() { this.newGame(this.sim.level, this.startScore); }
+
+  newGame(level = 0, score = 0, lives = START_LIVES) {
     this.sim = createSim(this.H);
+    if (level > 0) startLevel(this.sim, level);
+    this.sim.score = this.startScore = score;
+    this.sim.lives = lives;
+    this.acc = this.hitStop = this.shake = 0;
+    this.paused = false;
     this.particles = [];
     this.popups = [];
     this.trails.clear();
@@ -177,6 +226,8 @@ export class Engine {
   }
 
   nextLevel() {
+    this.paused = false;
+    this.startScore = this.sim.score;
     startLevel(this.sim, this.sim.level + 1);
     this.particles = this.particles.filter((p) => p.shape !== 'item');
     this.slimeStart = null;
@@ -210,6 +261,7 @@ export class Engine {
 
   pause() {
     this.paused = true;
+    this.target = this.sim.paddle.x;
     this.sfx.suspend();
   }
 

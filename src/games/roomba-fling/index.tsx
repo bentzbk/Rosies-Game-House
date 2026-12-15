@@ -3,7 +3,8 @@ import type { GameProps } from '../../shared/types';
 import { ExitButton } from '../../shared/ExitButton';
 import { getHighScore, submitScore, load, save } from '../../shared/storage';
 import { meta } from './meta';
-import { Engine, type HudState, type ClearInfo } from './engine';
+import { Engine, readRunSave, type HudState, type ClearInfo } from './engine';
+import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { ROSIE_PENALTY } from './sim';
 
 const ID = meta.id;
@@ -42,6 +43,9 @@ export default function Game({ onExit }: GameProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const [screen, setScreen] = useState<Screen>('start');
+  const screenRef = useRef<Screen>('start');
+  const go = (value: Screen) => { screenRef.current = value; setScreen(value); };
+  const [resume] = useState(() => readRunSave(readLocalRun(ID)));
   const [hud, setHud] = useState<HudState>({ level: 1, flings: 0, budget: 8, pct: 0, run: 0, bumps: 0 });
   const [clear, setClear] = useState<ClearInfo | null>(null);
   const [best, setBest] = useState(() => getHighScore(ID));
@@ -58,14 +62,16 @@ export default function Game({ onExit }: GameProps) {
         setNewBest(nb);
         setBest(getHighScore(ID));
         setClear(info);
-        setScreen('clear');
+        go('clear');
+        writeLocalRun(ID, eng.snapshot('next'));
       },
       onOver: (info) => {
         const nb = submitScore(ID, info.run);
         setNewBest(nb);
         setBest(getHighScore(ID));
         setClear(info);
-        setScreen('over');
+        go('over');
+        writeLocalRun(ID, eng.snapshot('retry'));
       },
     });
     eng.sfx.setMuted(load<boolean>(ID, 'muted', false));
@@ -75,9 +81,13 @@ export default function Game({ onExit }: GameProps) {
     eng.resize(wrap.clientWidth, wrap.clientHeight);
     eng.newRun();
     eng.start();
+    const stopSave = watchLocalRun(() => {
+      if (screenRef.current === 'play') writeLocalRun(ID, eng.snapshot('play'));
+    });
     const vis = () => eng.setPaused(document.hidden);
     document.addEventListener('visibilitychange', vis);
     return () => {
+      stopSave();
       document.removeEventListener('visibilitychange', vis);
       ro.disconnect();
       eng.destroy();
@@ -89,28 +99,30 @@ export default function Game({ onExit }: GameProps) {
     e.sfx.unlock();
     e.sfx.click();
     setNewBest(false);
-    if (screen === 'over') e.newRun();
+    if (resume) e.restore(readRunSave(readLocalRun(ID)) ?? resume);
     e.setActive(true);
-    setScreen('play');
-  }, [screen]);
+    go('play');
+    writeLocalRun(ID, e.snapshot('play'));
+  }, [resume]);
 
   const next = useCallback(() => {
     const e = engineRef.current!;
     e.sfx.unlock();
     e.sfx.click();
     e.nextLevel();
-    setScreen('play');
+    go('play');
+    writeLocalRun(ID, e.snapshot('play'));
   }, []);
 
   const retry = useCallback(() => {
     const e = engineRef.current!;
     e.sfx.unlock();
     e.sfx.click();
-    if (screen === 'clear') e.retryLevel();
-    else e.newRun();
+    e.retryLevel();
     e.setActive(true);
-    setScreen('play');
-  }, [screen]);
+    go('play');
+    writeLocalRun(ID, e.snapshot('play'));
+  }, []);
 
   const toggleMute = useCallback(() => {
     const m = !muted;
@@ -160,7 +172,7 @@ export default function Game({ onExit }: GameProps) {
                 Drag back from the Roomba and let go to fling it. Clean as much floor as you can and reach the dock in as few flings as possible.
               </div>
               <div className="mt-2 text-[14px] font-semibold text-[#c0453a]">Don’t bump Rosie, she’s napping! Each bump costs {ROSIE_PENALTY}.</div>
-              <button onClick={play} className="rf-btn mt-5 w-full bg-[#3fbf74] text-white">PLAY</button>
+              <button onClick={play} className="rf-btn mt-5 w-full bg-[#3fbf74] text-white">{resume ? `CONTINUE LEVEL ${resume.level + (resume.mode === 'next' ? 1 : 0)}` : 'PLAY'}</button>
               <div className="mt-3 text-[13px] text-[#8a7f72]">Best: <b className="text-[#3a332c]">{best}</b></div>
             </div>
           </div>
