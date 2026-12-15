@@ -3,7 +3,7 @@
  * A walk is a short list of stops, one at a time: follow the biscuit trail to the next one, then home.
  * Garbage and kids along the way start a "moment": the world stops and there is one thing to do.
  */
-import { DISTRICTS, DX, H, RAILS, W, blocked, distances, idx, lanes, mulberry32, route, type Lane, type Pt } from './world';
+import { DISTRICTS, DX, H, RAILS, W, blocked, distances, idx, lanes, mulberry32, previousWalk, route, type Lane, type Pt } from './world';
 import { DOGS } from './dogs';
 
 export const WALKS = 30;
@@ -155,7 +155,7 @@ export function newWalk(i: number, seed: number): Walk {
 export const stop = (w: Walk): Stop => w.stops[Math.min(w.leg, w.stops.length - 1)];
 export function taskText(w: Walk): string {
   const s = stop(w);
-  return s.kind === 'treasure' ? 'Follow the trail to a treasure' : s.kind === 'friend' ? `Say hi to ${FRIENDS[s.id].name}` : s.kind === 'dog' ? `Find ${DOGS[s.id].name} and play` : DISTRICTS[w.def.district].home ? 'Take Rosie home' : 'Back to the car';
+  return s.kind === 'treasure' ? 'Follow the trail to a treasure' : s.kind === 'friend' ? `Say hi to ${FRIENDS[s.id].name}` : s.kind === 'dog' ? `Find ${DOGS[s.id].name} and play` : DISTRICTS[w.def.district].home ? (previousWalk ? 'Take Rosie home' : 'Return to the meeting point') : 'Back to the car';
 }
 export const starsFor = (w: Walk) => 1 + (w.paws >= 3 ? 1 : 0) + (w.biscuits >= w.allBiscuits * 0.8 ? 1 : 0);
 
