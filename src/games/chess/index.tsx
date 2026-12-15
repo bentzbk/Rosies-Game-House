@@ -35,7 +35,7 @@ const CSS = `
 .g-chess .cx-cap::after { width: 90%; height: 90%; background: none; border: 4px solid rgba(20, 140, 70, .95); box-shadow: 0 0 0 2px rgba(255,255,255,.85); box-sizing: border-box; border-radius: 50%; }
 .g-chess .cx-w { color: #fffdf6; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 1px #000; }
 .g-chess .cx-b { color: #1a1410; text-shadow: 0 0 1px #e8d4aa; }
-.g-chess button.cx-btn { font-weight: 600; border-radius: 12px; padding: 10px 18px; background: #f3ead8; color: #2a2118; touch-action: manipulation; }
+.g-chess button.cx-btn, .g-chess a.cx-btn { font-weight: 600; border-radius: 12px; padding: 10px 18px; background: #f3ead8; color: #2a2118; touch-action: manipulation; }
 `;
 
 export default function Chess({ onExit }: GameProps) {
@@ -193,8 +193,9 @@ export default function Chess({ onExit }: GameProps) {
       return (
         <div className="mt-10 text-center px-6">
           <p className="opacity-80">The shared online board lives on the household site.</p>
-          <a href="https://home-dashboard-bs.web.app/#/play/chess" className="cx-btn inline-block mt-4 no-underline">Open online chess</a>
-          <p className="mt-4 text-sm opacity-60">Sign in there with the usual Google account. The local demo below previews the board.</p>
+          <a href="https://home-dashboard-bs.web.app/#/play/chess" className="cx-btn inline-flex min-h-11 items-center mt-4 no-underline">Open online chess</a>
+          <p className="mt-4 text-sm opacity-80">Use your usual Google account to open the shared game.</p>
+          <a href="?chess-demo#/play/chess" className="inline-flex min-h-11 items-center mt-2 px-3 underline">Try the local demo</a>
         </div>
       );
     if (me === null)
