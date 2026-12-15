@@ -1,5 +1,7 @@
 /**
- * Bicycle levels in a fictional game world. Pure data and terrain maths, no DOM.
+ * Levels for Shay's Bike Errands. Each level is one destination Shay bikes to from the house. The house's
+ * location is deliberately not shown anywhere: levels start at "Home" and use only public landmarks
+ * between Jaffa and the destination. Pure data and terrain maths, no DOM.
  */
 
 export type Theme = 'work' | 'pilates' | 'pool' | 'ceramics' | 'beach' | 'museum' | 'market';
@@ -13,7 +15,7 @@ export interface LevelDef {
   dest: string;
   /** one line about the route */
   route: string;
-  realM: number; // game design distance in metres
+  realM: number; // real bike-route distance in metres
   roughness: number; // 0..1, how big the hills are
   seed: number;
   sky: [string, string];
@@ -26,35 +28,35 @@ export interface LevelDef {
   starCount: number;
 }
 
-/** Game metres per real metre is 1:10 (a 6 km ride is a 631 m level). Distances are rounded game design distances. */
+/** Game metres per real metre is 1:10 (a 6 km ride is a 631 m level). Distances are rounded real bike-route distances. */
 export const REAL_PER_GAME = 10;
 
 export const LEVELS: LevelDef[] = [
-  { id: 'market', theme: 'market', title: 'Supermarket run', dest: 'The Corner Store', route: 'A ride through the game world', realM: 2000, roughness: 0.3, seed: 23, par: 22,
+  { id: 'market', theme: 'market', title: 'Supermarket run', dest: 'The supermarket on the boulevard', route: 'Shops, ficus trees and the light rail', realM: 2000, roughness: 0.3, seed: 23, par: 22,
     sky: ['#a8dcf5', '#fff3d8'], landmarks: [['shops', 0.15], ['lightrail', 0.5], ['shops', 0.8]], ben: 0.45, rosie: 0.2, starCount: 8 },
-  { id: 'pool', theme: 'pool', title: 'Swimming pool', dest: 'The Pool', route: 'A ride through the game world', realM: 2200, roughness: 0.4, seed: 53, par: 25,
+  { id: 'pool', theme: 'pool', title: 'Swimming pool', dest: 'Goldstein Goren pool', route: 'Shops, palms, then the stadium quarter', realM: 2200, roughness: 0.4, seed: 53, par: 25,
     sky: ['#7cc4ee', '#e9f7ff'], landmarks: [['shops', 0.2], ['palms', 0.55], ['stadium', 0.85]], ben: 0.5, rosie: 0.8, starCount: 9 },
-  { id: 'ceramics', theme: 'ceramics', title: 'Ceramics class', dest: 'Pottery Workshop', route: 'A ride through the game world', realM: 2300, roughness: 0.45, seed: 41, par: 26,
+  { id: 'ceramics', theme: 'ceramics', title: 'Ceramics class', dest: 'Gal Ceramics', route: 'Past the flea market quarter', realM: 2300, roughness: 0.45, seed: 41, par: 26,
     sky: ['#e8c3e0', '#ffe9cf'], landmarks: [['arches', 0.2], ['clocktower', 0.5], ['trees', 0.85]], ben: 0.35, rosie: 0.7, starCount: 9 },
-  { id: 'port', theme: 'beach', title: 'Harbor ride', dest: 'The Harbor', route: 'A ride through the game world', realM: 2700, roughness: 0.5, seed: 61, par: 29,
+  { id: 'port', theme: 'beach', title: 'Jaffa Port', dest: 'Jaffa Port', route: 'Clock tower, old Jaffa, down to the quay', realM: 2700, roughness: 0.5, seed: 61, par: 29,
     sky: ['#ffc79a', '#ffeccb'], landmarks: [['clocktower', 0.15], ['oldjaffa', 0.55], ['port', 0.9]], ben: 0.6, rosie: 0.3, starCount: 10 },
-  { id: 'dance', theme: 'museum', title: 'Dance class', dest: 'Dance Center', route: 'A ride through the game world', realM: 2700, roughness: 0.5, seed: 83, par: 29,
+  { id: 'dance', theme: 'museum', title: 'Dance at Suzanne Dellal', dest: 'Suzanne Dellal Centre', route: 'Into Neve Tzedek', realM: 2700, roughness: 0.5, seed: 83, par: 29,
     sky: ['#f2b6c6', '#ffe9d6'], landmarks: [['arches', 0.2], ['suzanne', 0.6], ['palms', 0.9]], ben: 0.4, rosie: 0.75, starCount: 10 },
-  { id: 'beach', theme: 'beach', title: 'The beach', dest: 'The Beach', route: 'A ride through the game world', realM: 2800, roughness: 0.6, seed: 67, par: 30,
+  { id: 'beach', theme: 'beach', title: 'The beach', dest: 'Charles Clore beach', route: 'The old port, then the promenade', realM: 2800, roughness: 0.6, seed: 67, par: 30,
     sky: ['#ffb98c', '#ffe6b8'], landmarks: [['clocktower', 0.1], ['oldjaffa', 0.35], ['park', 0.7], ['palms', 0.9]], ben: 0.62, rosie: 0.4, starCount: 10 },
-  { id: 'college', theme: 'work', title: 'College ride', dest: 'The College', route: 'A ride through the game world', realM: 5500, roughness: 0.55, seed: 97, par: 56,
+  { id: 'college', theme: 'work', title: 'Holon Institute of Technology', dest: 'Holon Institute of Technology', route: 'South along the light rail to Holon', realM: 5500, roughness: 0.55, seed: 97, par: 56,
     sky: ['#9fd3f0', '#fbeed2'], landmarks: [['lightrail', 0.2], ['ribbons', 0.7], ['towers', 0.95]], ben: 0.5, rosie: 0.25, starCount: 14 },
-  { id: 'citypark', theme: 'work', title: 'City park', dest: 'City Park', route: 'A ride through the game world', realM: 5600, roughness: 0.65, seed: 71, par: 58,
+  { id: 'citypark', theme: 'work', title: 'Sarona Park', dest: 'Sarona Park', route: 'North through the city, the Kirya towers ahead', realM: 5600, roughness: 0.65, seed: 71, par: 58,
     sky: ['#9bb7f0', '#f6e3f2'], landmarks: [['palms', 0.15], ['templer', 0.55], ['towers', 0.9]], ben: 0.4, rosie: 0.7, starCount: 14 },
-  { id: 'museum', theme: 'museum', title: 'Museum ride', dest: 'The Museum', route: 'A ride through the game world', realM: 6300, roughness: 0.7, seed: 79, par: 66,
+  { id: 'museum', theme: 'museum', title: 'Tel Aviv Museum of Art', dest: 'Tel Aviv Museum of Art', route: 'North through the city, towers ahead', realM: 6300, roughness: 0.7, seed: 79, par: 66,
     sky: ['#9bb7f0', '#f6e3f2'], landmarks: [['palms', 0.15], ['amir', 0.6], ['towers', 0.9]], ben: 0.4, rosie: 0.85, starCount: 15 },
-  { id: 'parkclass', theme: 'pilates', title: 'Fitness class', dest: 'The Fitness Class', route: 'A ride through the game world', realM: 3000, roughness: 0.45, seed: 37, par: 32,
+  { id: 'parkclass', theme: 'pilates', title: 'Pilates in the park', dest: 'The pilates studio by the park', route: 'Through Jaffa and up to the old rail line park', realM: 3000, roughness: 0.45, seed: 37, par: 32,
     sky: ['#f6c6b8', '#fff0d6'], landmarks: [['arches', 0.15], ['railpark', 0.55], ['palms', 0.9]], ben: 0.5, rosie: 0.3, starCount: 11 },
-  { id: 'garden', theme: 'museum', title: 'The community centre', dest: 'Community Center', route: 'A ride through the game world', realM: 4900, roughness: 0.6, seed: 47, par: 52,
+  { id: 'garden', theme: 'museum', title: 'The community centre', dest: 'The community centre in the garden', route: 'North to the shady old garden in the middle of the city', realM: 4900, roughness: 0.6, seed: 47, par: 52,
     sky: ['#c9b6f0', '#ffe9f4'], landmarks: [['palms', 0.15], ['gardenpool', 0.55], ['towers', 0.9]], ben: 0.45, rosie: 0.8, starCount: 13 },
-  { id: 'night', theme: 'museum', title: 'Sauna night', dest: 'The Sauna', route: 'A ride through the game world', realM: 5000, roughness: 0.6, seed: 89, par: 53,
+  { id: 'night', theme: 'museum', title: 'Sauna night', dest: 'The sauna', route: 'North at dusk, white Bauhaus streets', realM: 5000, roughness: 0.6, seed: 89, par: 53,
     sky: ['#3d3a7a', '#f2a6a0'], landmarks: [['palms', 0.12], ['bauhaus', 0.55], ['towers', 0.92]], ben: 0.55, rosie: 0.3, starCount: 13 },
-  { id: 'office', theme: 'work', title: 'Work', dest: 'The Office', route: 'A ride through the game world', realM: 7500, roughness: 0.7, seed: 73, par: 79,
+  { id: 'office', theme: 'work', title: 'Work', dest: "Shay's office, Ramat Gan", route: 'Out east through the city to the Diamond Exchange towers', realM: 7500, roughness: 0.7, seed: 73, par: 79,
     sky: ['#8fc7f0', '#eaf6ff'], landmarks: [['lightrail', 0.15], ['glass', 0.6], ['towers', 0.9]], ben: 0.4, rosie: 0.75, starCount: 17 },
 ];
 
