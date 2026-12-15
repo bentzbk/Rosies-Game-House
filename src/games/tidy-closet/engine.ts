@@ -1,6 +1,6 @@
 /** Tidy the Closet engine: canvas loop, animations and input on top of the rules in sim.ts. */
 import {
-  COLS, DANGER_ROWS, DANGER_Y, K, LAUNCH, RH, THONG, cellX, cellY, clampAngle, copyGrid, forEachItem, lowestRow, newLevel, shoot,
+  COLS, DANGER_ROWS, DANGER_Y, K, LAUNCH, RH, THONG, cellX, cellY, clampAngle, copyGrid, forEachItem, lowestRow, levelDef, mulberry32, newLevel, shoot,
   stars, swap, trace, type Grid, type ShotResult, type State, type Pt,
 } from './sim';
 import {
@@ -32,6 +32,24 @@ type Particle =
 
 interface Flight { type: number; points: Pt[]; lens: number[]; total: number; d: number; result: ShotResult }
 
+type End = { kind: 'won' | 'lost'; at: number };
+export type RunSave =
+  | { mode: 'checkpoint'; level: number; score: number }
+  | { mode: 'play'; state: Omit<State, 'rng' | 'def'>; rng: number; score: number; shown: Grid;
+      shownDrop: number; targetDrop: number; rodDelay: number; flight: Flight | null; ending: End | null; lastBonus: number };
+
+export function readRunSave(value: unknown): RunSave | null {
+  const s = value as RunSave | null;
+  const n = (x: number) => Number.isSafeInteger(x) && x >= 0;
+  if (!s || !n(s.score)) return null;
+  if (s.mode === 'checkpoint') return n(s.level) ? s : null;
+  if (s.mode !== 'play' || !s.state || !n(s.state.levelIndex) || !n(s.rng) ||
+      !Array.isArray(s.state.grid) || !s.state.grid.every(Array.isArray) || !Array.isArray(s.shown) ||
+      (s.flight && (!Array.isArray(s.flight.points) || !Array.isArray(s.flight.lens) || !s.flight.result)) ||
+      ![s.state.throws, s.state.throwsSinceDrop, s.state.drop, s.state.startScore, s.shownDrop, s.targetDrop, s.rodDelay, s.lastBonus].every(Number.isFinite)) return null;
+  return s;
+}
+
 export class Engine {
   readonly sfx = new Sfx();
   st: State;
@@ -57,7 +75,7 @@ export class Engine {
   private lastWoof = 0;
   private shake = 0;
   private score = 0;
-  private ending: { kind: 'won' | 'lost'; at: number } | null = null;
+  private ending: End | null = null;
   private seed = Date.now() % 100000;
   private lastBonus = 0;
 
@@ -93,6 +111,28 @@ export class Engine {
     this.aim = null;
     this.ending = null;
     this.rosieHold = null;
+    this.hud();
+    this.start();
+  }
+
+  snapshot(): RunSave {
+    const { rng, def: _def, ...state } = this.st;
+    return { mode: 'play', state, rng: rng.state(), score: this.score, shown: this.shown, shownDrop: this.shownDrop,
+      targetDrop: this.targetDrop, rodDelay: this.rodDelay, flight: this.flight,
+      ending: this.ending ? { kind: this.ending.kind, at: Math.max(0, this.ending.at - this.time) } : null, lastBonus: this.lastBonus };
+  }
+
+  restore(s: RunSave) {
+    if (s.mode === 'checkpoint') { this.startLevel(s.level, s.score); return; }
+    this.st = { ...s.state, def: levelDef(s.state.levelIndex), rng: mulberry32(s.rng) };
+    this.score = s.score;
+    this.shown = s.shown;
+    this.shownDrop = s.shownDrop; this.targetDrop = s.targetDrop; this.rodDelay = s.rodDelay;
+    this.flight = s.flight;
+    this.ending = s.ending ? { kind: s.ending.kind, at: this.time + s.ending.at } : null;
+    this.lastBonus = s.lastBonus;
+    this.parts = [];
+    this.cancelAim();
     this.hud();
     this.start();
   }

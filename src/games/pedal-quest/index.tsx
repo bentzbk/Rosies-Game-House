@@ -74,7 +74,7 @@ export default function Game({ onExit }: GameProps) {
     writeLocalRun(meta.id, { mode: 'checkpoint', id: lv.id } satisfies Save);
   }, []);
 
-  useEffect(() => watchLocalRun(() => {
+  const flushRun = useCallback(() => {
     let r = run.current;
     if (screenRef.current !== 'play' || !r || r.won) return;
       if (r.dead) {
@@ -83,7 +83,15 @@ export default function Game({ onExit }: GameProps) {
         r.checkpoint = dead.checkpoint;
       }
     writeLocalRun(meta.id, { mode: 'play', id: r.lv.id, motion: motionOf(r), got: [...r.got], eggs: { benSeen: eggs.current.benSeen, rosieSeen: eggs.current.rosieSeen } } satisfies Save);
-  }), []);
+  }, []);
+  useEffect(() => watchLocalRun(flushRun), [flushRun]);
+
+  const menu = () => {
+    flushRun();
+    setResume(savedRun());
+    screenRef.current = 'menu';
+    setScreen('menu');
+  };
 
   const continueRun = () => {
     const s = savedRun() ?? resume;
@@ -214,7 +222,7 @@ export default function Game({ onExit }: GameProps) {
       <div ref={wrapRef} className="absolute inset-0"><canvas ref={canvasRef} className="w-full h-full block" /></div>
       <div className="absolute left-2 top-2 flex gap-2 items-center" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <ExitButton onExit={onExit} />
-        {screen === 'play' && <button className="font-black text-[12px] px-2 py-1.5 rounded bg-[#fbf3df] border-2 border-[#1f2f46] text-[#1f2f46]" onClick={() => { screenRef.current = 'menu'; setScreen('menu'); }}>LEVELS</button>}
+        {screen === 'play' && <button className="font-black text-[12px] px-2 py-1.5 rounded bg-[#fbf3df] border-2 border-[#1f2f46] text-[#1f2f46]" onClick={menu}>LEVELS</button>}
       </div>
       {screen === 'play' && (
         <>
@@ -285,7 +293,7 @@ export default function Game({ onExit }: GameProps) {
             <div className="flex gap-2 mt-4">
               <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#9be29b] font-black py-2" onClick={() => startLevel(li)}>AGAIN</button>
               {li + 1 < LEVELS.length && <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#ffd23f] font-black py-2" onClick={() => startLevel(li + 1)}>NEXT</button>}
-              <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-white font-black py-2" onClick={() => { screenRef.current = 'menu'; setScreen('menu'); }}>LEVELS</button>
+              <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-white font-black py-2" onClick={menu}>LEVELS</button>
             </div>
           </div>
         </div>

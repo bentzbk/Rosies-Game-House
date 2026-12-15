@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import type { GameProps } from '../../shared/types';
 import { ExitButton } from '../../shared/ExitButton';
 import { getHighScore, load, save, submitScore } from '../../shared/storage';
-import { Engine, type Hud } from './engine';
+import { Engine, readRunSave, type Hud, type RunSave } from './engine';
+import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { DOGS, type DogDef } from './dogs';
 import { drawBone, drawDog } from './art';
 import { newPlay } from './bones';
@@ -37,6 +38,7 @@ export default function Game({ onExit }: GameProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engRef = useRef<Engine | null>(null);
+  const [resume, setResume] = useState(() => readRunSave(readLocalRun(meta.id)));
   const [screen, setScreen] = useState<Screen>('start');
   const screenRef = useRef<Screen>('start');
   const [hud, setHud] = useState<Hud>(NO_HUD);
@@ -107,6 +109,9 @@ export default function Game({ onExit }: GameProps) {
           save(meta.id, 'unlocked', un);
           setUnlocked(un);
         }
+        const next = { mode: 'checkpoint', level: ok ? i + 1 : i } satisfies RunSave;
+        writeLocalRun(meta.id, next);
+        setResume(next);
         go(ok ? 'clear' : 'over');
       },
       onSay: (who, what) => {
@@ -123,7 +128,14 @@ export default function Game({ onExit }: GameProps) {
     const ro = new ResizeObserver(fit);
     ro.observe(wrapRef.current!);
     eng.idle();
+    const saveRun = watchLocalRun(() => {
+      const screen = screenRef.current;
+      if (screen === 'play' || screen === 'coach' || screen === 'meet' || screen === 'played' || screen === 'place') {
+        writeLocalRun(meta.id, eng.snapshot(screen === 'place' ? 'play' : screen));
+      }
+    });
     return () => {
+      saveRun();
       ro.disconnect();
       eng.stop();
       eng.sfx.suspend();
@@ -166,7 +178,25 @@ export default function Game({ onExit }: GameProps) {
     setSay(null);
     eng.startWalk(i);
     go('play');
+    writeLocalRun(meta.id, eng.snapshot('play'));
   }, []);
+  const continueRun = () => {
+    const s = readRunSave(readLocalRun(meta.id)) ?? resume;
+    if (!s) { brief(unlocked); return; }
+    if (s.mode === 'checkpoint') { brief(s.level); return; }
+    const eng = engRef.current!;
+    eng.sfx.unlock();
+    setLv(s.level);
+    setPaused(false);
+    setNewBest(false);
+    setSay(null);
+    eng.restore(s);
+    setDog(eng.play?.id ?? eng.walk.meet?.id ?? 0);
+    setWon(eng.play?.won ?? false);
+    if (eng.walk.moment) setCoach(eng.walk.moment.kind);
+    go(s.scene);
+  };
+
   const toggleMute = () => {
     const m = !muted;
     setMuted(m);
@@ -257,7 +287,7 @@ export default function Game({ onExit }: GameProps) {
             <p className="mt-2 text-[16px] leading-snug">Walk with the joystick and follow the biscuits from stop to stop. Find treasure, see friends, race dogs for bones. Keep Rosie off garbage and kids!</p>
             <div className="mt-2 text-[14px]">Best score <b>{best}</b></div>
             <div className="text-[11px] opacity-60">Streets after © OpenStreetMap contributors</div>
-            <Big onClick={() => brief(unlocked)}>{unlocked ? `CONTINUE: WALK ${unlocked + 1}` : 'GO FOR A WALK'}</Big>
+            <Big onClick={continueRun}>{resume || unlocked ? `CONTINUE: WALK ${(resume?.level ?? unlocked) + 1}` : 'GO FOR A WALK'}</Big>
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               <Small onClick={() => go('pick')}>WALKS</Small>
               <Small onClick={() => go('album')}>DOGS {pals.length}/{DOGS.length}</Small>

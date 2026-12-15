@@ -15,7 +15,7 @@ export const COUNT = 2.4;
 export interface Bone { x: number; y: number; gold: boolean; age: number }
 export interface Pup { x: number; y: number; tx: number; ty: number; fx: number; fy: number; moving: boolean; stun: number; safe: number; bones: number; bark: number; wait: number; pop: number }
 export interface Play {
-  id: number; dog: DogDef; rnd: () => number; lvl: number; grid: string[]; gw: number; gh: number; theme: Theme; memo: Map<number, number[]>;
+  id: number; dog: DogDef; rnd: ReturnType<typeof mulberry32>; lvl: number; grid: string[]; gw: number; gh: number; theme: Theme; memo: Map<number, number[]>;
   phase: 'intro' | 'count' | 'go' | 'end'; won: boolean; t: number; count: number; need: number;
   p: Pup; o: Pup; bones: Bone[]; next: number; made: number;
   /** The other dog is taking a breath to bark (seconds left), or sniffing about. */
