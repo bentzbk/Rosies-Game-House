@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExitButton } from '../../shared/ExitButton';
 import { LEVELS } from './levels';
+import { meta } from './meta';
+import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import {
   COLS,
   COUNTDOWN_S,
@@ -30,6 +32,30 @@ import { Bentzi, Boom, CELL, CeilingFan, Defs, DirIcon, ExitWhoosh, FanSprite, F
 import { sfx, startHiss, stopHiss } from './sound';
 
 type Phase = 'countdown' | 'flowing' | 'pooling' | 'won' | 'boom';
+type Attempt = {
+  mode: 'play'; levelIdx: number; phase: 'countdown' | 'flowing';
+  fans: Fan[]; sel: number | null; live: LiveState;
+  clock: { cd: number; acc: number; elapsed: number };
+};
+type Save = Attempt | { mode: 'checkpoint'; levelIdx: number };
+
+export function savedRun(): Save | null {
+  const s = readLocalRun(meta.id) as Save | null;
+  if (!s || !Number.isInteger(s.levelIdx) || !LEVELS[s.levelIdx]) return null;
+  if (s.mode === 'checkpoint') return s;
+  if (s.mode !== 'play' || !['countdown', 'flowing'].includes(s.phase) || !s.clock ||
+      ![s.clock.cd, s.clock.acc, s.clock.elapsed].every(Number.isFinite) || !s.live?.head ||
+      !Array.isArray(s.live.trail) || s.live.outcome !== 'flowing' || !Array.isArray(s.fans) ||
+      (s.sel !== null && (!Number.isInteger(s.sel) || !s.fans[s.sel]))) return null;
+  const cell = (c: Cell) => c && Number.isInteger(c.r) && Number.isInteger(c.c) && c.r >= 0 && c.r < ROWS && c.c >= 0 && c.c < COLS;
+  if (!cell(s.live.head) || !s.live.trail.every(cell) ||
+      !s.fans.every(f => cell(f) && [0, 1, 2, 3].includes(f.dir) && [1, 2, 3].includes(f.s))) return null;
+  return s;
+}
+export function saveCheckpoint(levelIdx: number) {
+  writeLocalRun(meta.id, { mode: 'checkpoint', levelIdx } satisfies Save);
+}
+
 const POOL_MS = 85;
 /** How many recent trail cells stay visible as lingering gas. */
 const TRAIL_SHOWN = 40;
@@ -43,6 +69,7 @@ export function starsFor(seconds: number, par: number): number {
 
 export interface PlayProps {
   levelIdx: number;
+  resume: Attempt | null;
   best: number;
   bestTime: number | null;
   muted: boolean;
@@ -53,17 +80,17 @@ export interface PlayProps {
   onMenu: () => void;
 }
 
-export function Play({ levelIdx, best, bestTime, muted, toggleMute, onExit, onCleared, onNext, onMenu }: PlayProps) {
+export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onExit, onCleared, onNext, onMenu }: PlayProps) {
   const level = LEVELS[levelIdx];
   const solid = useMemo(() => solidGrid(level), [level]);
   const danger = useMemo(() => dangerCells(level, solid), [level, solid]);
   const par = useMemo(() => parSeconds(level), [level]);
-  const [fans, setFans] = useState<Fan[]>([]);
-  const [sel, setSel] = useState<number | null>(null);
-  const [phase, setPhase] = useState<Phase>('countdown');
-  const [live, setLive] = useState<LiveState>(() => startLive(level));
-  const [count, setCount] = useState(COUNTDOWN_S);
-  const [elapsed, setElapsed] = useState(0);
+  const [fans, setFans] = useState<Fan[]>(resume?.fans ?? []);
+  const [sel, setSel] = useState<number | null>(resume?.sel ?? null);
+  const [phase, setPhase] = useState<Phase>(resume?.phase ?? 'countdown');
+  const [live, setLive] = useState<LiveState>(() => resume?.live ?? startLive(level));
+  const [count, setCount] = useState(resume ? Math.max(0, Math.ceil(resume.clock.cd / 1000)) : COUNTDOWN_S);
+  const [elapsed, setElapsed] = useState((resume?.clock.elapsed ?? 0) / 1000);
   const [pool, setPool] = useState<Cell[][]>([]);
   const [poolStep, setPoolStep] = useState(0);
   const [result, setResult] = useState<{ seconds: number; stars: number; newBest: boolean } | null>(null);
@@ -78,7 +105,15 @@ export function Play({ levelIdx, best, bestTime, muted, toggleMute, onExit, onCl
   const fansRef = useRef(fans);
   fansRef.current = fans;
   const liveRef = useRef(live);
-  const clock = useRef({ last: 0, cd: COUNTDOWN_S * 1000, acc: 0, elapsed: 0, pool: 0, shown: -1 });
+  const clock = useRef({ last: 0, cd: COUNTDOWN_S * 1000, acc: 0, elapsed: 0, ...resume?.clock, pool: 0, shown: -1 });
+  const active = useRef(true);
+  const flush = useRef(() => {});
+  flush.current = () => {
+    if (!active.current || (phase !== 'countdown' && phase !== 'flowing') || liveRef.current.outcome !== 'flowing') return;
+    const { cd, acc, elapsed } = clock.current;
+    writeLocalRun(meta.id, { mode: 'play', levelIdx, phase, fans: fansRef.current, sel, live: liveRef.current, clock: { cd, acc, elapsed } } satisfies Save);
+  };
+  useEffect(() => watchLocalRun(() => flush.current()), []);
 
   const wind = useMemo(() => windField(level, fans, solid), [level, fans, solid]);
   const spots = useMemo(() => {
@@ -92,7 +127,10 @@ export function Play({ levelIdx, best, bestTime, muted, toggleMute, onExit, onCl
     return () => window.clearTimeout(id);
   }, [blocked]);
 
-  useEffect(() => () => stopHiss(), []);
+  useEffect(() => {
+    if (resume?.phase === 'flowing' && !document.hidden) startHiss();
+    return () => stopHiss();
+  }, []);
   useEffect(() => {
     const onVis = () => {
       if (document.hidden) stopHiss();
@@ -143,11 +181,15 @@ export function Play({ levelIdx, best, bestTime, muted, toggleMute, onExit, onCl
               const stars = starsFor(seconds, par);
               const prev = cb.current.bestTime;
               setResult({ seconds, stars, newBest: prev === null || seconds < prev });
+              active.current = false;
+              saveCheckpoint(Math.min(levelIdx + 1, LEVELS.length - 1));
               cb.current.onCleared(level.id, seconds, stars);
               setPhase('won');
               return;
             }
             if (ns.outcome === 'boom') {
+              active.current = false;
+              saveCheckpoint(levelIdx);
               setHit(ns.hit ?? null);
               stopHiss();
               sfx.boom();
@@ -156,6 +198,8 @@ export function Play({ levelIdx, best, bestTime, muted, toggleMute, onExit, onCl
               return;
             }
             if (ns.outcome === 'burst') {
+              active.current = false;
+              saveCheckpoint(levelIdx);
               const rings = poolRings(ns.trail, solid, danger);
               const last = rings[rings.length - 1] ?? [];
               setHit(last.map((p) => flameAt(level, p.r, p.c, solid)).find((f) => f) ?? flames(level)[0]?.who ?? null);
@@ -181,7 +225,7 @@ export function Play({ levelIdx, best, bestTime, muted, toggleMute, onExit, onCl
       clock.current.last = 0;
     };
     // run: restart the loop after a retry
-  }, [phase, run, level, solid, danger, par]);
+  }, [phase, run, level, levelIdx, solid, danger, par]);
 
   useEffect(() => {
     if (phase === 'pooling' && poolStep >= pool.length) {
@@ -263,6 +307,8 @@ export function Play({ levelIdx, best, bestTime, muted, toggleMute, onExit, onCl
 
   const retry = () => {
     stopHiss();
+    active.current = true;
+    saveCheckpoint(levelIdx);
     const st = startLive(level);
     liveRef.current = st;
     clock.current = { last: 0, cd: COUNTDOWN_S * 1000, acc: 0, elapsed: 0, pool: 0, shown: -1 };
