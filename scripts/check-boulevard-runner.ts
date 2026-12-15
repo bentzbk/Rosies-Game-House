@@ -242,7 +242,7 @@ if (springFails) fail(`spring booties made ${springFails} run(s) impassable`);
 // no trams beyond the end of the track, and street numbers counting down as Rosie walks north.
 {
   const order = ROUTE_STATIONS.map((x) => x.en).join(',');
-  if (order !== 'South Gate,Maple Stop,Market Stop,Arena Stop,North Gate') fail(`station order ${order}`);
+  if (order !== 'HaBesht,Isakov,Ehrlich,Bloomfield Stadium,Shalma') fail(`station order ${order}`);
   for (let i = 1; i < ROUTE_STATIONS.length; i++) if (!(ROUTE_STATIONS[i].at > ROUTE_STATIONS[i - 1].at)) fail('stations out of order');
   if (!(ROUTE_STATIONS[4].at < TRACKS_END && TRACKS_END < NORTH_END && NORTH_END < PARK_START && PARK_START < LAP)) fail('route segments out of order');
   if (!(speedAt(LAP + 300) > speedAt(300) + 1)) fail('second lap should be a faster tier');
