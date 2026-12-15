@@ -190,7 +190,13 @@ export default function Chess({ onExit }: GameProps) {
   const body = () => {
     if (me === undefined) return <p className="mt-10 text-center opacity-70">{msg || 'Loading…'}</p>;
     if (me === null && (!firebaseConfig || !chessPlayers))
-      return <p className="mt-10 text-center opacity-80">Online chess is not configured. Use the local demo to preview the board.</p>;
+      return (
+        <div className="mt-10 text-center px-6">
+          <p className="opacity-80">The shared online board lives on the household site.</p>
+          <a href="https://home-dashboard-bs.web.app/#/play/chess" className="cx-btn inline-block mt-4 no-underline">Open online chess</a>
+          <p className="mt-4 text-sm opacity-60">Sign in there with the usual Google account. The local demo below previews the board.</p>
+        </div>
+      );
     if (me === null)
       return (
         <div className="mt-10 text-center px-6">
