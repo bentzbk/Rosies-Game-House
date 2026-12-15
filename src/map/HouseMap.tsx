@@ -306,7 +306,7 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
       ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right',
     };
     const down = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLAnchorElement) return;
       const d = keyDir[e.key];
       if (d) { e.preventDefault(); if (!e.repeat) press(d); }
       else if (e.key === 'Enter' || e.key === ' ' || e.key === 'z') { e.preventDefault(); if (!e.repeat) confirm(); }
@@ -353,8 +353,12 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
   return (
     <div className="gb-screen h-[100dvh] w-full flex justify-center overflow-hidden select-none" style={{ touchAction: 'manipulation' }}>
       <div className="w-full max-w-[460px] h-full flex flex-col px-3 pt-2 pb-3 gap-2">
-        <header className="text-center shrink-0">
-          <h1 className="font-arcade text-[13px] leading-relaxed tracking-wide">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
+        <header className="flex items-center gap-2 text-center shrink-0">
+          <h1 className="flex-1 font-arcade text-[13px] leading-relaxed tracking-wide">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
+          <a href="https://home-dashboard-bs.web.app/home/" aria-label="Home dashboard"
+            className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+            Home
+          </a>
         </header>
 
         <div className="gb-bezel p-1.5 flex-1 min-h-[220px] flex flex-col">
