@@ -32,13 +32,14 @@ export const HOME: Pt = at(74.5, 64.5);
 /** The light rail runs up and down the middle of the boulevard, on two tracks. */
 export const RAILS = [DX + 45.5, DX + 46.5];
 
-export function mulberry32(a: number): () => number {
-  return () => {
+export function mulberry32(a: number) {
+  const next = () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  return Object.assign(next, { state: () => a >>> 0 });
 }
 
 export const ground = new Uint8Array(W * H).fill(G.YARD);
