@@ -597,7 +597,7 @@ function drawStadium2(g: CanvasRenderingContext2D) {
     }
   }
 }
-
+/** A small stone minaret (Siksik Mosque, 1880s) seen over the rooftops. */
 function drawSiksik(g: CanvasRenderingContext2D) {
   rrect(g, -0.5, -12, 1.0, 12, 0.05, '#dccfb4');
   rrect(g, -0.7, -9.6, 1.4, 0.35, 0.05, '#c7b896');
