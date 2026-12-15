@@ -56,7 +56,7 @@ export const FRIENDS = [
 export const TREASURES = ['an old coin', 'a lost earring', 'a tennis ball', 'a door key', 'a brass button', 'a tiny boat', 'a love letter', 'half a sandal', 'a blue marble', 'a silver spoon'];
 
 export interface Walk {
-  def: WalkDef; seed: number; rnd: () => number;
+  def: WalkDef; seed: number; rnd: ReturnType<typeof mulberry32>;
   /** Walking from tile to tile: (tx, ty) is the tile being stepped to; `buf` remembers a quick tap for a moment. */
   b: { x: number; y: number; fx: number; fy: number; moving: boolean; tx: number; ty: number; bx: number; by: number; buf: number };
   r: { x: number; y: number; fx: number; speed: number };
