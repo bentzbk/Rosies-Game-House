@@ -821,7 +821,7 @@ export class Scene {
         if (a2ok(g0)) this.facadeWord(g, X, side, g0 + 3, g0 + 9, 'דואר', fg);
       }
       if (lm?.kind === 'gesher' && a2ok(g0)) this.shopSign(g, X, side, g0 + 2, g0 + 11, { he: 'תיאטרון גשר', en: 'Gesher Theatre', no: 5 }, fg);
-      if (lm?.kind === 'alhambra' && g0 + CAM_BACK > NEAR_Z + 1) this.verticalSign(g, X - side * 0.15, X - side * 1.2, g0 + 6.5, 'CINEMA', fg);
+      if (lm?.kind === 'alhambra' && g0 + CAM_BACK > NEAR_Z + 1) this.verticalSign(g, X - side * 0.15, X - side * 1.2, g0 + 6.5, 'ALHAMBRA', fg);
       if (lm?.kind === 'carriage' && g0 + CAM_BACK > NEAR_Z + 1) {
         // the little observation tower on the old carriage station
         const za = g0 + 5, zb = g0 + 8;
@@ -895,7 +895,7 @@ export class Scene {
     function a2ok(g0: number) { return g0 + CAM_BACK > NEAR_Z + 1 && g0 + CAM_BACK < 80; }
   }
 
-  
+  /** No building here: the Davidoff Garden / tennis courts (HaBesht), or a side street (Shalma junction). */
   private openBlock(g: CanvasRenderingContext2D, kind: string, X: number, side: number, g0: number, g1: number) {
     const n0 = Math.max(g0, NEAR_Z - CAM_BACK + 0.05);
     if (g1 <= n0) return;
@@ -906,6 +906,7 @@ export class Scene {
       for (let i = 0; i < 6; i++) { const z = n0 + 1 + i * 1.6; if (z < g1 - 2) this.quad(g, this.P(X, 0.01, z), this.P(X + side * 4, 0.01, z), this.P(X + side * 4, 0.01, z + 0.8), this.P(X, 0.01, z + 0.8), fogc('#ece8e0', fg)); }
       return;
     }
+    // Davidoff Garden lawn and the Jaffa Tennis Center courts behind a green fence
     this.quad(g, this.P(X, 0, n0), this.P(xs, 0, n0), this.P(xs, 0, g1), this.P(X, 0, g1), fogc('#7fae55', fg));
     const cx0 = X + side * 3, cx1 = X + side * 11;
     this.quad(g, this.P(cx0, 0.01, n0 + 1), this.P(cx1, 0.01, n0 + 1), this.P(cx1, 0.01, g1 - 1), this.P(cx0, 0.01, g1 - 1), fogc('#3f7f6a', fg));
@@ -1272,6 +1273,7 @@ export class Scene {
         }
       }
     }
+    // Easter egg: Shai on the Isakov platform, waving at Rosie as she comes by
     for (let lap = Math.max(0, lapOf(d - CAM_BACK)); lap <= lapOf(d + FAR); lap++) {
       const gap = lap * LAP + SHAI_U - d;
       if (gap + CAM_BACK < NEAR_Z + 0.5 || gap + CAM_BACK > FAR) continue;
@@ -1614,4 +1616,4 @@ export class Scene {
     g.closePath(); g.fill();
     g.restore();
   }
-}
+                              }
