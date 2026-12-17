@@ -1,4 +1,5 @@
 /** Tiny Web Audio synth for Tidy the Closet (no sound files). */
+import { isKidsMode } from '../../shared/kidsMode';
 export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -96,8 +97,12 @@ export class Sfx {
     this.tone(140, 0.4, 0.22, 'sawtooth', 90);
     this.hiss(1200, 8, 0.35, 0.1, 700);
   }
-  /** The thong arrives: a cheeky wolf whistle. */
+  /** The bonus item arrives: a cheeky wolf whistle — or, in kids mode, a happy chime for the golden bone. */
   whistle(): void {
+    if (isKidsMode()) {
+      [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.18, 0.16, 'triangle', undefined, i * 0.09));
+      return;
+    }
     this.tone(900, 0.22, 0.2, 'sine', 2300);
     this.tone(1300, 0.45, 0.2, 'sine', 700, 0.3);
   }

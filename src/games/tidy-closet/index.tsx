@@ -8,6 +8,7 @@ import { levelDef } from './sim';
 import { meta } from './meta';
 import { PlayLimitGate } from '../../shared/PlayLimitGate';
 import { roundEnded } from '../../shared/playLimit';
+import { isKidsMode } from '../../shared/kidsMode';
 
 type Screen = 'start' | 'play' | 'clear' | 'over';
 
@@ -226,7 +227,7 @@ function TidyCloset({ onExit }: GameProps) {
               <h1 className="text-[34px] font-bold leading-none mt-1">Tidy the Closet</h1>
               <p className="text-[16px] mt-3 leading-snug">
                 Point where you want to throw and let go. Three or more of the same thing touching fold away, and anything left
-                hanging from nothing falls to Rosie. Tap the basket to swap. Clear 6 in one throw to earn the bonus thong!
+                hanging from nothing falls to Rosie. Tap the basket to swap. Clear 6 in one throw to earn {isKidsMode() ? 'a golden bone for Rosie' : 'the bonus thong'}!
               </p>
               <p className="text-[14px] mt-2 opacity-80">The rod drops every few throws. Don't let the pile pass the red line.</p>
               <div className="text-[15px] mt-3">

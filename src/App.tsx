@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { HouseMap } from './map/HouseMap';
 import { GAME_COMPONENTS, gameById } from './games/registry';
 import type { RoomId } from './shared/types';
+import { isKidsGame, isKidsMode } from './shared/kidsMode';
 
 /**
  * Rosie's Game House shell. Hash routes:
@@ -13,7 +14,9 @@ type Route = { kind: 'map'; room: RoomId | null } | { kind: 'play'; gameId: stri
 
 function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/');
-  if (parts[0] === 'play' && parts[1] && gameById(parts[1])) return { kind: 'play', gameId: parts[1] };
+  // In kids mode (?kids=1) only the kids' games can be opened, even by direct link.
+  if (parts[0] === 'play' && parts[1] && gameById(parts[1]) && (!isKidsMode() || isKidsGame(parts[1])))
+    return { kind: 'play', gameId: parts[1] };
   if (parts[0] === 'room' && parts[1]) return { kind: 'map', room: parts[1] as RoomId };
   return { kind: 'map', room: null };
 }
@@ -42,5 +45,5 @@ export default function App() {
       </Suspense>
     );
   }
-  return <HouseMap room={route.room} onSelectRoom={(r) => go(r ? `#/room/${r}` : '#/')} onPlay={(id) => go(`#/play/${id}`)} />;
+  return <HouseMap kids={isKidsMode()} room={route.room} onSelectRoom={(r) => go(r ? `#/room/${r}` : '#/')} onPlay={(id) => go(`#/play/${id}`)} />;
 }
