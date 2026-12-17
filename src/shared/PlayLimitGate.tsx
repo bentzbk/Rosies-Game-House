@@ -3,7 +3,8 @@ import {
   ROUND_END_EVENT, addPlay, answeredRight, answeredWrong, onBreak, pickQuestion, readState, shouldAsk, writeState,
   type PlayLimitState,
 } from './playLimit';
-import { TRIVIA, type TriviaQuestion } from './trivia';
+import { KIDS_TRIVIA, TRIVIA, type TriviaQuestion } from './trivia';
+import { isKidsMode } from './kidsMode';
 
 type View = { kind: 'question'; q: TriviaQuestion; order: number[] } | { kind: 'right' } | { kind: 'wrong'; answer: string };
 
@@ -38,9 +39,10 @@ export function PlayLimitGate({ onExit, children }: { onExit: () => void; childr
 
   const ask = useCallback(() => {
     if (viewRef.current) return;
-    const { id, state } = pickQuestion(stRef.current, TRIVIA.map((t) => t.id));
+    const pool = isKidsMode() ? KIDS_TRIVIA : TRIVIA;
+    const { id, state } = pickQuestion(stRef.current, pool.map((t) => t.id));
     update(() => state);
-    setView({ kind: 'question', q: TRIVIA.find((t) => t.id === id)!, order: shuffle(3) });
+    setView({ kind: 'question', q: pool.find((t) => t.id === id)!, order: shuffle(3) });
   }, [update]);
 
   // Count play once a second while the game is visible and nothing covers it.

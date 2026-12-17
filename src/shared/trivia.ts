@@ -28,3 +28,19 @@ export const TRIVIA: TriviaQuestion[] = [
   { id: 'taint', q: 'Where is the taint?', answers: ['The skin between the balls and the ass', 'A stain on the sheets', 'Behind the ear'] },
   { id: 'prep', q: 'What is PrEP?', answers: ['A pill (or shot) that protects against HIV', 'A pre-workout drink', 'Meal prep for the week'] },
 ];
+
+/** Kids mode (?kids=1) questions: friendly animal / house trivia, nothing rude. */
+export const KIDS_TRIVIA: TriviaQuestion[] = [
+  { id: 'kids-dog-sound', q: 'What sound does a dog make?', answers: ['Woof!', 'Meow!', 'Moo!'] },
+  { id: 'kids-rabbit-food', q: 'What do rabbits love to eat?', answers: ['Carrots', 'Pizza', 'Ice cream'] },
+  { id: 'kids-turtle', q: 'What does a turtle carry on its back?', answers: ['A shell', 'A backpack', 'A hat'] },
+  { id: 'kids-legs', q: 'How many legs does a dog have?', answers: ['Four', 'Two', 'Six'] },
+  { id: 'kids-sun', q: 'What color is the sun in the sky?', answers: ['Yellow', 'Purple', 'Green'] },
+  { id: 'kids-closet', q: 'Where do shirts go when you tidy up?', answers: ['In the closet', 'In the fridge', 'Under the bed'] },
+  { id: 'kids-rain', q: 'What falls from clouds when it rains?', answers: ['Water drops', 'Bananas', 'Socks'] },
+  { id: 'kids-cat', q: 'What sound does a cat make?', answers: ['Meow!', 'Woof!', 'Quack!'] },
+  { id: 'kids-duck', q: 'What sound does a duck make?', answers: ['Quack!', 'Roar!', 'Baa!'] },
+  { id: 'kids-apple', q: 'What color can an apple be?', answers: ['Red', 'Blue', 'Black'] },
+  { id: 'kids-moon', q: 'What do we see in the sky at night?', answers: ['The moon', 'The sun', 'A rainbow kite'] },
+  { id: 'kids-bone', q: 'What treat does Rosie the dog love?', answers: ['A bone', 'A shoe', 'A sock'] },
+];
