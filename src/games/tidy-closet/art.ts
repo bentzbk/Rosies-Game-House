@@ -3,6 +3,7 @@
  * Look: a cosy pastel cartoon bedroom with thick ink outlines.
  */
 import { THONG } from './sim';
+import { isKidsMode } from '../../shared/kidsMode';
 
 export const INK = '#2b2140';
 
@@ -46,6 +47,21 @@ const boxerBody = P('M7.5 11 H32.5 L35 31 Q28 33.5 22 31.5 L20 23 L18 31.5 Q12 3
 const boxerBand = P('M7 6.5 H33 Q34 6.5 34 7.5 V11.5 H6 V7.5 Q6 6.5 7 6.5Z');
 const thongBand = P('M3 10 Q20 15.5 37 10 L37 13.2 Q20 18.8 3 13.2 Z');
 const thongPouch = P('M12.5 13.5 Q20 17 27.5 13.5 Q27.5 23 20 32 Q12.5 23 12.5 13.5Z');
+
+
+/** Kids mode bonus item: a golden bone for Rosie (replaces the thong). */
+const boneBody = P('M11 9 a4.5 4.5 0 1 1 4.8 5.6 L25.4 24 a4.5 4.5 0 1 1 5.6 4.8 a4.5 4.5 0 1 1 -5.6 -4.8 L15.8 14.4 A4.5 4.5 0 1 1 11 9Z');
+const paintBone: Painter = (c) => {
+  fillStroke(c, boneBody, '#ffd34d', 2);
+  line(c, 'M16 15 L24 23', '#fff3c4', 2.4);
+  c.fillStyle = '#fff';
+  for (const [x, y] of [[13, 12], [28, 27]] as const) {
+    c.beginPath();
+    c.moveTo(x, y - 2.2); c.lineTo(x + 0.8, y - 0.8); c.lineTo(x + 2.2, y); c.lineTo(x + 0.8, y + 0.8);
+    c.lineTo(x, y + 2.2); c.lineTo(x - 0.8, y + 0.8); c.lineTo(x - 2.2, y); c.lineTo(x - 0.8, y - 0.8);
+    c.closePath(); c.fill();
+  }
+};
 
 const ITEM_PAINT: Record<number, Painter> = {
   0: (c) => {
@@ -149,7 +165,7 @@ export function drawItem(c: CanvasRenderingContext2D, t: number, x: number, y: n
   }
   c.scale((size / 40) * 1.02, (size / 40) * 1.02 * (1 - fold));
   c.translate(-20, -20);
-  ITEM_PAINT[t]?.(c);
+  (t === THONG && isKidsMode() ? paintBone : ITEM_PAINT[t])?.(c);
   c.restore();
 }
 

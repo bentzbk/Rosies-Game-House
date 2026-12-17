@@ -8,6 +8,7 @@ import {
   drawRoom, drawRosie,
 } from './art';
 import { Sfx } from './audio';
+import { isKidsMode } from '../../shared/kidsMode';
 
 export interface Hud { score: number; level: number; dropIn: number; dropEvery: number }
 export interface Callbacks {
@@ -243,7 +244,7 @@ export class Engine {
     const drop = this.shownDrop;
     const thong = r.type === THONG;
     if (thong) {
-      this.text(hit.x, hit.y - 0.4, 'OOH LA LA!', '#ff4f9a', 0.55);
+      this.text(hit.x, hit.y - 0.4, isKidsMode() ? 'WOOF! YUM!' : 'OOH LA LA!', '#ff4f9a', 0.55);
       for (let i = 0; i < 18; i++) this.spark(hit.x, hit.y, ['#ff4f9a', '#ffd34d', '#e9a640'][i % 3], 5);
     }
     if (r.popped.length && !thong) {
@@ -264,7 +265,7 @@ export class Engine {
       });
     });
     if (r.points >= 0) this.score += r.points;
-    if (r.popped.length + r.dropped.length >= 6) this.text(WORLD_W / 2, 7, r.earnedThong ? 'COMBO! A BONUS THONG!' : 'COMBO! +50', '#c0386a', 0.5);
+    if (r.popped.length + r.dropped.length >= 6) this.text(WORLD_W / 2, 7, r.earnedThong ? (isKidsMode() ? 'COMBO! A GOLDEN BONE!' : 'COMBO! A BONUS THONG!') : 'COMBO! +50', '#c0386a', 0.5);
     if (r.earnedThong) window.setTimeout(() => this.sfx.whistle(), 350);
     if (r.rodDropped) {
       this.rodDelay = 0.35;
