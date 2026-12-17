@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { GAMES, ROOMS, gamesIn } from '../games/registry';
+import { GAMES, ROOMS } from '../games/registry';
+import { isKidsGame } from '../shared/kidsMode';
 import type { GameMeta, RoomId, SpotId } from '../shared/types';
 import { load, save } from '../shared/storage';
 import {
@@ -12,6 +13,8 @@ import {
 import { DPad, ABButton } from './Controls';
 
 interface Props {
+  /** Kids mode (?kids=1): only the kids' games show, and no dashboard link. */
+  kids?: boolean;
   room: RoomId | null;
   onSelectRoom: (room: RoomId | null) => void;
   onPlay: (gameId: string) => void;
@@ -25,8 +28,7 @@ interface Walker { x: number; y: number; dir: Dir; from: Pt | null; steps: numbe
 interface Dialog { spot: SpotId; games: GameMeta[]; sel: number }
 
 const roomName = (id: RoomId | null) => ROOMS.find((r) => r.id === id)?.name ?? '';
-const gamesAt = (spot: SpotId) => GAMES.filter((g) => g.spot === spot);
-const SPOT_IDS = (Object.keys(SPOTS) as SpotId[]).filter((s) => gamesAt(s).length > 0);
+const visibleGames = (kids: boolean) => (kids ? GAMES.filter((g) => isKidsGame(g.id)) : GAMES);
 
 function loadStart(): { x: number; y: number; dir: Dir } {
   const s = load<{ x: number; y: number; dir: Dir } | null>(STORE, 'pos', null);
@@ -45,7 +47,10 @@ const dirTo = (a: Pt, b: Pt): Dir => (b.x > a.x ? 'right' : b.x < a.x ? 'left' :
  * Game Boy style house map: Bentzi walks the plan with Rosie one tile behind. D-pad or tap to walk;
  * stepping onto a game spot opens a dialog. The room list below keeps every game two taps away.
  */
-export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
+export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
+  const games = visibleGames(kids);
+  const gamesAt = (spot: SpotId) => games.filter((g) => g.spot === spot);
+  const spotIds = (Object.keys(SPOTS) as SpotId[]).filter((s) => gamesAt(s).length > 0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [dialog, setDialogState] = useState<Dialog | null>(null);
@@ -231,7 +236,7 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
     drawCanopy(p, cx, cy, now);
     // spot arrows bob over every game spot
     const bob = Math.floor(now / 350) % 2;
-    for (const id of SPOT_IDS) {
+    for (const id of spotIds) {
       const sp = SPOTS[id];
       const d = DIRS[sp.face];
       const ox = sp.trigger.x + d.x, oy = sp.trigger.y + d.y;
@@ -355,10 +360,12 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
       <div className="w-full max-w-[460px] h-full flex flex-col px-3 pt-2 pb-3 gap-2">
         <header className="flex items-center gap-2 text-center shrink-0">
           <h1 className="flex-1 font-arcade text-[13px] leading-relaxed tracking-wide">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
-          <a href="https://home-dashboard-bs.web.app/home/" aria-label="Home dashboard"
-            className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-            Home
-          </a>
+          {!kids && (
+            <a href="https://home-dashboard-bs.web.app/home/" aria-label="Home dashboard"
+              className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              Home
+            </a>
+          )}
         </header>
 
         <div className="gb-bezel p-1.5 flex-1 min-h-[220px] flex flex-col">
@@ -379,7 +386,7 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
           </div>
         </div>
 
-        <RoomBar selected={selected?.id ?? null} onSelectRoom={onSelectRoom} onPlay={(id) => { savePos(); onPlay(id); }} />
+        <RoomBar games={games} selected={selected?.id ?? null} onSelectRoom={onSelectRoom} onPlay={(id) => { savePos(); onPlay(id); }} />
 
         <div className="shrink-0 flex items-center justify-between px-2 pt-1">
           <DPad onDir={press} />
@@ -443,7 +450,7 @@ function DialogBox({ d, onPick }: { d: Dialog; onPick: (i: number) => void }) {
   );
 }
 
-function RoomBar({ selected, onSelectRoom, onPlay }: { selected: RoomId | null; onSelectRoom: (r: RoomId | null) => void; onPlay: (id: string) => void }) {
+function RoomBar({ games, selected, onSelectRoom, onPlay }: { games: GameMeta[]; selected: RoomId | null; onSelectRoom: (r: RoomId | null) => void; onPlay: (id: string) => void }) {
   const short: Record<RoomId, string> = { 'living-room': 'LIVING', bedroom: 'BED', kitchen: 'KITCHEN', bathroom: 'BATH', yard: 'YARD' };
   return (
     <section className="gb-panel shrink-0 p-1.5">
@@ -461,7 +468,7 @@ function RoomBar({ selected, onSelectRoom, onPlay }: { selected: RoomId | null; 
       </div>
       {selected && (
         <ul className="flex flex-col gap-1 mt-1.5">
-          {gamesIn(selected).map((g) => (
+          {games.filter((g) => g.room === selected).map((g) => (
             <li key={g.id}>
               <button onClick={() => onPlay(g.id)} className="gb-btn w-full text-left px-2 py-1.5 font-arcade text-[9px] flex justify-between gap-2">
                 <span>▶ {g.title.toUpperCase()}</span>
