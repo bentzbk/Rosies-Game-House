@@ -2,7 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { HouseMap } from './map/HouseMap';
 import { GAME_COMPONENTS, gameById } from './games/registry';
 import type { RoomId } from './shared/types';
-import { isKidsGame, isKidsMode } from './shared/kidsMode';
+import { isKidsGame, isKidsMode, t } from './shared/kidsMode';
 
 /**
  * Rosie's Game House shell. Hash routes:
@@ -36,14 +36,24 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [route]);
   useEffect(() => {
-    document.title = isKidsMode() ? "Rosie's Game House — Kids" : "Rosie's Game House";
+    const kids = isKidsMode();
+    document.title = kids ? 'בית המשחקים של רוזי — ילדים' : "Rosie's Game House";
+    document.documentElement.lang = kids ? 'he' : 'en';
+    document.documentElement.dir = kids ? 'rtl' : 'ltr';
+    if (kids) {
+      // Hebrew-capable font for kids mode (pixel fonts have no Hebrew glyphs).
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap';
+      document.head.appendChild(l);
+    }
   }, []);
 
   if (route.kind === 'play') {
     const Game = GAME_COMPONENTS[route.gameId];
     const meta = gameById(route.gameId)!;
     return (
-      <Suspense fallback={<div className="gb-screen min-h-[100dvh] flex items-center justify-center font-arcade text-[11px]">LOADING…</div>}>
+      <Suspense fallback={<div className="gb-screen min-h-[100dvh] flex items-center justify-center font-arcade text-[11px]">{t('LOADING…', 'טוען…')}</div>}>
         <Game key={route.gameId} onExit={() => go(`#/room/${meta.room}`)} />
       </Suspense>
     );
