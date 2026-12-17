@@ -359,7 +359,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     <div className="gb-screen h-[100dvh] w-full flex justify-center overflow-hidden select-none" style={{ touchAction: 'manipulation' }}>
       <div className="w-full max-w-[460px] h-full flex flex-col px-3 pt-2 pb-3 gap-2">
         <header className="flex items-center gap-2 text-center shrink-0">
-          <h1 className="flex-1 font-arcade text-[13px] leading-relaxed tracking-wide">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
+          <h1 className="flex-1 font-arcade text-[13px] leading-relaxed tracking-wide">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE{kids && <> — <span className="text-[#7ee787]">KIDS</span></>}</h1>
           {!kids && (
             <a href="https://home-dashboard-bs.web.app/home/" aria-label="Home dashboard"
               className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
