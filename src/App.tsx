@@ -35,6 +35,9 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [route]);
+  useEffect(() => {
+    document.title = isKidsMode() ? "Rosie's Game House — Kids" : "Rosie's Game House";
+  }, []);
 
   if (route.kind === 'play') {
     const Game = GAME_COMPONENTS[route.gameId];
