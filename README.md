@@ -27,3 +27,13 @@ Use `npm run dev` for development. The output is in `dist/`. The `#/` hash route
 The game map uses the original hand-drawn floor-plan layout. No other real-world household data (addresses, routes, venues, accounts) belongs in this repo.
 
 The `/home/` route forwards to the existing household dashboard at https://home-dashboard-bs.web.app/home/, which keeps its own Google sign-in. The dashboard app itself is not part of this public build.
+
+## Kids mode (example)
+
+Add `?kids=1` to the URL (e.g. `/?kids=1#/`) for a kids' version: the house
+map shows only Cabinet Breaker, Roomba Fling, Tidy the Closet, Turtle vs
+Bunny Race, Rosie's Big Walk, Garden Defense, Jerusalem Boulevard Runner and
+Squeegee Survival; other games cannot be opened even by direct link; the
+home-dashboard link is hidden; and Tidy the Closet's bonus thong becomes a
+golden bone (art, sound and text). Without the parameter the regular version
+is unchanged. See `src/shared/kidsMode.ts`.
