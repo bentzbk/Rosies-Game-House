@@ -4,6 +4,7 @@
  */
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import type { GameMeta, GameProps, RoomId } from '../shared/types';
+import { t } from '../shared/kidsMode';
 import { meta as m0 } from './bed-puzzle/meta';
 import { meta as m1 } from './roomba-fling/meta';
 import { meta as m2 } from './gas-leak/meta';
@@ -41,11 +42,11 @@ export const GAME_COMPONENTS: Record<string, LazyExoticComponent<ComponentType<G
 };
 
 export const ROOMS: { id: RoomId; name: string }[] = [
-  { id: 'living-room', name: 'Living Room' },
-  { id: 'bedroom', name: 'Bedroom' },
-  { id: 'kitchen', name: 'Kitchen' },
-  { id: 'bathroom', name: 'Bathroom' },
-  { id: 'yard', name: 'Yard' },
+  { id: 'living-room', name: t('Living Room', 'סלון') },
+  { id: 'bedroom', name: t('Bedroom', 'חדר שינה') },
+  { id: 'kitchen', name: t('Kitchen', 'מטבח') },
+  { id: 'bathroom', name: t('Bathroom', 'אמבטיה') },
+  { id: 'yard', name: t('Yard', 'חצר') },
 ];
 
 export const gamesIn = (room: RoomId) => GAMES.filter((g) => g.room === room);
