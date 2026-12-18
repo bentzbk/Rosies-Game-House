@@ -12,6 +12,7 @@ import { DISTRICTS, previousWalk } from './world';
 import { Movable, Stick, type Spot } from './Stick';
 import { WALKS, starsFor, walkDef, type MKind, type StopKind } from './walk';
 import { meta } from './meta';
+import { t } from '../../shared/kidsMode';
 
 const WALK_SAVE = previousWalk ? meta.id : 'rosie-walk-jaffa';
 const switchWalk = (previous: boolean) => {
@@ -230,17 +231,17 @@ export default function Game({ onExit }: GameProps) {
             <div className="flex items-center justify-between gap-2">
               <div className="pointer-events-auto flex gap-1.5">
                 <ExitButton onExit={onExit} className="!rounded-lg !border-[#1f2f46] !bg-[#fbf3df] !text-[#1f2f46]" />
-                <button onClick={toggleMute} aria-label={muted ? 'Sound on' : 'Mute'} className="h-[30px] w-[34px] rounded-lg border-2 border-[#1f2f46] bg-[#fbf3df] text-[14px]">{muted ? '🔇' : '🔊'}</button>
-                <button onClick={() => { if (screenRef.current !== 'play') return; engRef.current!.pause(); go('place'); }} aria-label="Move the joystick" className="flex h-[30px] w-[34px] items-center justify-center rounded-lg border-2 border-[#1f2f46] bg-[#fbf3df]">
+                <button onClick={toggleMute} aria-label={muted ? t('Sound on', 'להפעיל צליל') : t('Mute', 'להשתיק')} className="h-[30px] w-[34px] rounded-lg border-2 border-[#1f2f46] bg-[#fbf3df] text-[14px]">{muted ? '🔇' : '🔊'}</button>
+                <button onClick={() => { if (screenRef.current !== 'play') return; engRef.current!.pause(); go('place'); }} aria-label={t('Move the joystick', 'להזיז את הג׳ויסטיק')} className="flex h-[30px] w-[34px] items-center justify-center rounded-lg border-2 border-[#1f2f46] bg-[#fbf3df]">
                   <svg width="18" height="18" viewBox="0 0 20 20" fill="#1f2f46"><path d="M10 0l3 4h-2v5h5V7l4 3-4 3v-2h-5v5h2l-3 4-3-4h2v-5H4v2L0 10l4-3v2h5V4H7z" /></svg>
                 </button>
               </div>
               {!playing && (
-                <div className={`rw-h rw-out text-[26px] leading-none tabular-nums ${hud.clock < 12 ? 'text-[#c2402a]' : ''}`} aria-label="Time left">
+                <div className={`rw-h rw-out text-[26px] leading-none tabular-nums ${hud.clock < 12 ? 'text-[#c2402a]' : ''}`} aria-label={t('Time left', 'זמן שנשאר')}>
                   {Math.floor(hud.clock / 60)}:{String(Math.floor(hud.clock % 60)).padStart(2, '0')}
                 </div>
               )}
-              <div className="rw-chip !px-2" aria-label={`${hud.paws} paws left`}>{[0, 1, 2].map((i) => <Paw key={i} on={i < hud.paws} />)}</div>
+              <div className="rw-chip !px-2" aria-label={t(`${hud.paws} paws left`, `נשארו ${hud.paws} כפות`)}>{[0, 1, 2].map((i) => <Paw key={i} on={i < hud.paws} />)}</div>
             </div>
             {!playing && !hud.moment && (
               <div className="mr-[104px] mt-2">
@@ -265,10 +266,10 @@ export default function Game({ onExit }: GameProps) {
             {screen === 'place' && (
               <div className="pointer-events-auto absolute inset-0 bg-[#1f2f46]/55">
                 <div className="rw-card mx-auto mt-[140px] w-[270px] px-5 py-4 text-center">
-                  <div className="rw-h text-[21px] leading-tight">Drag the joystick and A</div>
-                  <p className="mt-1 text-[15px]">Put them where your thumb likes them.</p>
-                  <Big onClick={() => { save(meta.id, 'spots', spots); engRef.current!.resume(); go('play'); }}>DONE</Big>
-                  <Small wide onClick={() => setSpots(SPOTS)}>PUT THEM BACK</Small>
+                  <div className="rw-h text-[21px] leading-tight">{t('Drag the joystick and A', 'גוררים את הג׳ויסטיק ואת A')}</div>
+                  <p className="mt-1 text-[15px]">{t('Put them where your thumb likes them.', 'שמים אותם איפה שנוח לאגודל.')}</p>
+                  <Big onClick={() => { save(meta.id, 'spots', spots); engRef.current!.resume(); go('play'); }}>{t('DONE', 'סיימנו')}</Big>
+                  <Small wide onClick={() => setSpots(SPOTS)}>{t('PUT THEM BACK', 'להחזיר למקום')}</Small>
                 </div>
               </div>
             )}
@@ -284,31 +285,31 @@ export default function Game({ onExit }: GameProps) {
 
         {paused && screen === 'play' && (
           <button className="absolute inset-0 flex items-center justify-center bg-[#1f2f46]/50" onClick={unpause}>
-            <span className="rw-card px-8 py-6"><span className="rw-h block text-[28px]">Paused</span>Tap to keep walking</span>
+            <span className="rw-card px-8 py-6"><span className="rw-h block text-[28px]">{t('Paused', 'הפסקה')}</span>{t('Tap to keep walking', 'נוגעים וממשיכים לטייל')}</span>
           </button>
         )}
 
         {screen === 'start' && (
           <Overlay low>
-            <div className="text-[13px] font-semibold text-[#c2553a]">Out of the yard, into Yafo</div>
-            <h1 className="rw-h mt-0.5 text-[36px] leading-[1]">Rosie's Big Walk</h1>
-            <p className="mt-2 text-[16px] leading-snug">Walk with the joystick and follow the biscuits from stop to stop. Find treasure, see friends, race dogs for bones. Keep Rosie off garbage and kids!</p>
-            <div className="mt-2 text-[14px]">Best score <b>{best}</b></div>
-            <div className="text-[11px] opacity-60">Streets after © OpenStreetMap contributors</div>
-            <Big onClick={continueRun}>{resume || unlocked ? `CONTINUE: WALK ${(resume?.level ?? unlocked) + 1}` : 'GO FOR A WALK'}</Big>
-            {oldRun && <Small wide onClick={() => switchWalk(true)}>CONTINUE PREVIOUS MAP</Small>}
-            {previousWalk && <Small wide onClick={() => switchWalk(false)}>RETURN TO YAFO MAP</Small>}
+            <div className="text-[13px] font-semibold text-[#c2553a]">{t('Out of the yard, into Yafo', 'יוצאים מהחצר, ליפו')}</div>
+            <h1 className="rw-h mt-0.5 text-[36px] leading-[1]">{t("Rosie's Big Walk", 'הטיול הגדול של רוזי')}</h1>
+            <p className="mt-2 text-[16px] leading-snug">{t('Walk with the joystick and follow the biscuits from stop to stop. Find treasure, see friends, race dogs for bones. Keep Rosie off garbage and kids!', 'מטיילים עם הג׳ויסטיק ועוקבים אחרי הביסקוויטים מתחנה לתחנה. מוצאים אוצר, פוגשים חברים ומתחרים עם כלבים על עצמות. שומרים את רוזי רחוק מזבל ומילדים!')}</p>
+            <div className="mt-2 text-[14px]">{t('Best score', 'הניקוד הכי טוב')} <b>{best}</b></div>
+            <div className="text-[11px] opacity-60">{t('Streets after © OpenStreetMap contributors', 'הרחובות לפי © OpenStreetMap')}</div>
+            <Big onClick={continueRun}>{resume || unlocked ? t(`CONTINUE: WALK ${(resume?.level ?? unlocked) + 1}`, `ממשיכים: טיול ${(resume?.level ?? unlocked) + 1}`) : t('GO FOR A WALK', 'יוצאים לטיול')}</Big>
+            {oldRun && <Small wide onClick={() => switchWalk(true)}>{t('CONTINUE PREVIOUS MAP', 'ממשיכים במפה הקודמת')}</Small>}
+            {previousWalk && <Small wide onClick={() => switchWalk(false)}>{t('RETURN TO YAFO MAP', 'חוזרים למפת יפו')}</Small>}
             <div className="mt-2.5 grid grid-cols-3 gap-2">
-              <Small onClick={() => go('pick')}>WALKS</Small>
-              <Small onClick={() => go('album')}>DOGS {pals.length}/{DOGS.length}</Small>
-              <Small onClick={onExit}>MAP</Small>
+              <Small onClick={() => go('pick')}>{t('WALKS', 'טיולים')}</Small>
+              <Small onClick={() => go('album')}>{t(`DOGS ${pals.length}/${DOGS.length}`, `כלבים ${pals.length}/${DOGS.length}`)}</Small>
+              <Small onClick={onExit}>{t('MAP', 'מפה')}</Small>
             </div>
           </Overlay>
         )}
 
         {screen === 'pick' && (
           <Overlay>
-            <h2 className="rw-h text-[26px] leading-none">Choose a walk</h2>
+            <h2 className="rw-h text-[26px] leading-none">{t('Choose a walk', 'בוחרים טיול')}</h2>
             <div className="mt-3 space-y-2 overflow-y-auto" style={{ maxHeight: '58dvh', touchAction: 'pan-y' }}>
               {DISTRICTS.map((d, k) => (
                 <div key={d.name} className="flex items-center gap-2 text-left">
@@ -316,7 +317,7 @@ export default function Game({ onExit }: GameProps) {
                   {[0, 1, 2].map((j) => {
                     const i = k * 3 + j;
                     return (
-                      <button key={i} disabled={i > unlocked} onClick={() => brief(i)} aria-label={`Walk ${i + 1}, ${stars[i] ?? 0} stars`}
+                      <button key={i} disabled={i > unlocked} onClick={() => brief(i)} aria-label={t(`Walk ${i + 1}, ${stars[i] ?? 0} stars`, `טיול ${i + 1}, ${stars[i] ?? 0} כוכבים`)}
                         className="h-[46px] w-[56px] rounded-lg border-2 border-[#1f2f46] text-[15px] font-bold disabled:opacity-30"
                         style={{ background: ['#f9dd9c', '#f2b48c', '#9db4d6'][j] }}>
                         {i + 1}
@@ -327,14 +328,14 @@ export default function Game({ onExit }: GameProps) {
                 </div>
               ))}
             </div>
-            {unlocked >= WALKS && <Small wide onClick={() => brief(unlocked)}>ENDLESS WALK {unlocked + 1}</Small>}
-            <Small wide onClick={home}>BACK</Small>
+            {unlocked >= WALKS && <Small wide onClick={() => brief(unlocked)}>{t(`ENDLESS WALK ${unlocked + 1}`, `טיול בלי סוף ${unlocked + 1}`)}</Small>}
+            <Small wide onClick={home}>{t('BACK', 'חזרה')}</Small>
           </Overlay>
         )}
 
         {screen === 'album' && (
           <Overlay>
-            <h2 className="rw-h text-[26px] leading-none">Rosie's friends</h2>
+            <h2 className="rw-h text-[26px] leading-none">{t("Rosie's friends", 'החברים של רוזי')}</h2>
             <div className="mt-3 grid grid-cols-4 gap-1.5">
               {DOGS.map((d, i) => (
                 <div key={d.name} className="rounded-lg border-2 border-[#1f2f46] bg-[#f3e2b5] pb-1">
@@ -343,86 +344,86 @@ export default function Game({ onExit }: GameProps) {
                 </div>
               ))}
             </div>
-            <Small wide onClick={home}>BACK</Small>
+            <Small wide onClick={home}>{t('BACK', 'חזרה')}</Small>
           </Overlay>
         )}
 
         {screen === 'brief' && (
           <Overlay>
-            <div className="text-[14px] font-semibold text-[#c2553a]">Walk {lv + 1}</div>
+            <div className="text-[14px] font-semibold text-[#c2553a]">{t(`Walk ${lv + 1}`, `טיול ${lv + 1}`)}</div>
             <h2 className="rw-h text-[27px] leading-[1.05]">{def.name}</h2>
             <ol className="mt-3 space-y-2 text-left text-[16px]">
               {def.stops.map((k, i) => (
                 <li key={i} className="flex items-center gap-2.5"><StopPip kind={k} state={1} /><span>{stopName(k, k === 'dog' ? def.dogs[def.stops.slice(0, i).filter((q) => q === 'dog').length] : 0)}</span></li>
               ))}
             </ol>
-            <p className="mt-3 text-left text-[15px] leading-snug">Follow the <b>biscuits</b> and the <b>arrow</b>. Walk around the <b className="text-[#c2402a]">red circles</b>: inside one, Rosie goes for it.</p>
-            <Big onClick={() => begin(lv)}>LET'S GO</Big>
-            <Small wide onClick={home}>BACK</Small>
+            <p className="mt-3 text-left text-[15px] leading-snug">{t('Follow the ', 'עוקבים אחרי ה')}<b>{t('biscuits', 'ביסקוויטים')}</b>{t(' and the ', ' וה')}<b>{t('arrow', 'חץ')}</b>{t('. Walk around the ', '. מתרחקים מה')}<b className="text-[#c2402a]">{t('red circles', 'עיגולים האדומים')}</b>{t(': inside one, Rosie goes for it.', ': בתוך עיגול כזה רוזי רצה לשם.')}</p>
+            <Big onClick={() => begin(lv)}>{t("LET'S GO", 'קדימה')}</Big>
+            <Small wide onClick={home}>{t('BACK', 'חזרה')}</Small>
           </Overlay>
         )}
 
         {screen === 'coach' && (
           <Overlay high>
-            <h2 className="rw-h text-[27px] leading-[1.05]">{coach === 'trash' ? 'Rosie smells garbage!' : 'Rosie sees a kid!'}</h2>
+            <h2 className="rw-h text-[27px] leading-[1.05]">{coach === 'trash' ? t('Rosie smells garbage!', 'רוזי מריחה זבל!') : t('Rosie sees a kid!', 'רוזי רואה ילדים!')}</h2>
             <p className="mt-2 text-[17px] leading-snug">
-              {coach === 'trash' ? <>A marker slides along the bar. Press <b>A</b> when it is on the <b className="text-[#2f8a4c]">green</b> to pull her back.</>
-                : <><b>Hold A</b> to calm her. <b>Let go</b> when the bar reaches the <b className="text-[#2f8a4c]">green</b>.</>}
+              {coach === 'trash' ? <>{t('A marker slides along the bar. Press ', 'סמן זז על הפס. לוחצים ')}<b>A</b>{t(' when it is on the ', ' כשהוא על ה')}<b className="text-[#2f8a4c]">{t('green', 'ירוק')}</b>{t(' to pull her back.', ' כדי למשוך אותה בחזרה.')}</>
+                : <><b>{t('Hold A', 'מחזיקים A')}</b>{t(' to calm her. ', ' כדי להרגיע אותה. ')}<b>{t('Let go', 'משחררים')}</b>{t(' when the bar reaches the ', ' כשהפס מגיע ל')}<b className="text-[#2f8a4c]">{t('green', 'ירוק')}</b>.</>}
             </p>
-            <p className="mt-2 text-[15px] opacity-80">{coach === 'trash' ? 'If she gets there first she eats it, and you lose a paw.' : 'If she gets too excited she barks, and you lose a paw.'}</p>
-            <Big onClick={() => { engRef.current!.thaw(); go('play'); }}>GOT IT</Big>
+            <p className="mt-2 text-[15px] opacity-80">{coach === 'trash' ? t('If she gets there first she eats it, and you lose a paw.', 'אם היא מגיעה קודם היא אוכלת את זה, ומאבדים כפה.') : t('If she gets too excited she barks, and you lose a paw.', 'אם היא מתרגשת יותר מדי היא נובחת, ומאבדים כפה.')}</p>
+            <Big onClick={() => { engRef.current!.thaw(); go('play'); }}>{t('GOT IT', 'הבנתי')}</Big>
           </Overlay>
         )}
 
         {screen === 'meet' && (
           <Overlay>
             <DogPic dog={DOGS[dog]} h={100} />
-            <h2 className="rw-h text-[29px] leading-none">{DOGS[dog].name} wants to play!</h2>
+            <h2 className="rw-h text-[29px] leading-none">{t(`${DOGS[dog].name} wants to play!`, `${DOGS[dog].name} רוצה לשחק!`)}</h2>
             <p className="mt-2 text-[16px]">{DOGS[dog].line}</p>
             <ul className="mt-3 space-y-2 text-left text-[16px] leading-snug">
-              <Rule icon={<BonePic />}>Grab bones. <b>First to {newPlay(dog, 1).need} wins.</b> Gold counts as 2.</Rule>
-              <Rule icon={<b className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#c0386a] text-[#faf6e6]">A</b>}><b>Bark</b> when they are in your circle: they drop a bone.</Rule>
-              {GARDENS[dog].join("").includes("o") && <Rule icon={<span className="block h-[20px] w-[30px] rounded-[50%] border-[4px] border-[#8f6238] bg-[#2a1b12]" />}><b>Burrow:</b> jump in, come out the other side.</Rule>}
-              {GARDENS[dog].join("").includes("~") && <Rule icon={<span className="block h-[20px] w-[30px] rounded-[50%] bg-[#8a6238]" />}><b>Mud</b> slows you down.</Rule>}
-              {DOGS[dog].loud > 0 && <Rule icon={<span className="block h-[28px] w-[28px] rounded-full border-[3px] border-[#c83c28] bg-[#c83c28]/25" />}><b className="text-[#c2402a]">Red circle:</b> {DOGS[dog].name} will bark. Get out of it!</Rule>}
+              <Rule icon={<BonePic />}>{t('Grab bones. ', 'אוספים עצמות. ')}<b>{t(`First to ${newPlay(dog, 1).need} wins.`, `מי שמגיע ראשון ל-${newPlay(dog, 1).need} מנצח.`)}</b>{t(' Gold counts as 2.', ' עצם זהב שווה 2.')}</Rule>
+              <Rule icon={<b className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#c0386a] text-[#faf6e6]">A</b>}><b>{t('Bark', 'נובחים')}</b>{t(' when they are in your circle: they drop a bone.', ' כשהם בתוך העיגול שלכם: הם מפילים עצם.')}</Rule>
+              {GARDENS[dog].join("").includes("o") && <Rule icon={<span className="block h-[20px] w-[30px] rounded-[50%] border-[4px] border-[#8f6238] bg-[#2a1b12]" />}><b>{t('Burrow:', 'מחילה:')}</b>{t(' jump in, come out the other side.', ' קופצים פנימה ויוצאים מהצד השני.')}</Rule>}
+              {GARDENS[dog].join("").includes("~") && <Rule icon={<span className="block h-[20px] w-[30px] rounded-[50%] bg-[#8a6238]" />}><b>{t('Mud', 'בוץ')}</b>{t(' slows you down.', ' מאט אתכם.')}</Rule>}
+              {DOGS[dog].loud > 0 && <Rule icon={<span className="block h-[28px] w-[28px] rounded-full border-[3px] border-[#c83c28] bg-[#c83c28]/25" />}><b className="text-[#c2402a]">{t('Red circle:', 'עיגול אדום:')}</b>{t(` ${DOGS[dog].name} will bark. Get out of it!`, ` ${DOGS[dog].name} ינבח. יוצאים מהעיגול!`)}</Rule>}
             </ul>
-            <Big onClick={() => { engRef.current!.startPlay(); engRef.current!.ready(); go('play'); }}>PLAY!</Big>
-            <Small wide onClick={() => { engRef.current!.resumeWalk('skip'); go('play'); }}>NOT NOW</Small>
+            <Big onClick={() => { engRef.current!.startPlay(); engRef.current!.ready(); go('play'); }}>{t('PLAY!', 'משחקים!')}</Big>
+            <Small wide onClick={() => { engRef.current!.resumeWalk('skip'); go('play'); }}>{t('NOT NOW', 'לא עכשיו')}</Small>
           </Overlay>
         )}
 
         {screen === 'played' && (
           <Overlay>
             <DogPic dog={DOGS[dog]} h={130} />
-            <h2 className="rw-h text-[29px] leading-none">{won ? `${DOGS[dog].name} is a friend!` : `${DOGS[dog].name} got there first`}</h2>
-            <p className="rw-h mt-2 text-[22px]">Rosie {hud.me} : {hud.them} {DOGS[dog].name}</p>
-            <p className="mt-1 text-[16px]">{won ? '+250 points' : 'That costs a paw.'}</p>
-            {won || hud.paws < 2 ? <Big onClick={() => { go('play'); engRef.current!.resumeWalk(won ? 'won' : 'lost'); }}>KEEP WALKING</Big>
-              : <><Big onClick={() => { engRef.current!.again(); go('play'); }}>PLAY AGAIN</Big><Small wide onClick={() => { go('play'); engRef.current!.resumeWalk('lost'); }}>KEEP WALKING</Small></>}
+            <h2 className="rw-h text-[29px] leading-none">{won ? t(`${DOGS[dog].name} is a friend!`, `${DOGS[dog].name} חבר!`) : t(`${DOGS[dog].name} got there first`, `${DOGS[dog].name} הגיע קודם`)}</h2>
+            <p className="rw-h mt-2 text-[22px]">{t(`Rosie ${hud.me} : ${hud.them} ${DOGS[dog].name}`, `רוזי ${hud.me} : ${hud.them} ${DOGS[dog].name}`)}</p>
+            <p className="mt-1 text-[16px]">{won ? t('+250 points', '+250 נקודות') : t('That costs a paw.', 'זה עולה כפה.')}</p>
+            {won || hud.paws < 2 ? <Big onClick={() => { go('play'); engRef.current!.resumeWalk(won ? 'won' : 'lost'); }}>{t('KEEP WALKING', 'ממשיכים לטייל')}</Big>
+              : <><Big onClick={() => { engRef.current!.again(); go('play'); }}>{t('PLAY AGAIN', 'משחקים שוב')}</Big><Small wide onClick={() => { go('play'); engRef.current!.resumeWalk('lost'); }}>{t('KEEP WALKING', 'ממשיכים לטייל')}</Small></>}
           </Overlay>
         )}
 
         {(screen === 'clear' || screen === 'over') && (
           <Overlay>
-            <div className="text-[14px] font-semibold text-[#c2553a]">Walk {lv + 1}: {def.name}</div>
-            <h2 className="rw-h text-[30px] leading-none">{screen === 'clear' ? 'What a good girl!' : engRef.current!.walk.why}</h2>
+            <div className="text-[14px] font-semibold text-[#c2553a]">{t(`Walk ${lv + 1}: ${def.name}`, `טיול ${lv + 1}: ${def.name}`)}</div>
+            <h2 className="rw-h text-[30px] leading-none">{screen === 'clear' ? t('What a good girl!', 'איזו כלבה טובה!') : engRef.current!.walk.why}</h2>
             {screen === 'clear' ? (
               <ul className="mx-auto mt-3 w-fit space-y-0.5 text-left text-[17px]">
-                {['Finished the walk', 'Kept all 3 paws', 'Got the biscuits'].map((s, i) => (
+                {[t('Finished the walk', 'סיימנו את הטיול'), t('Kept all 3 paws', 'שמרנו על כל 3 הכפות'), t('Got the biscuits', 'אספנו את הביסקוויטים')].map((s, i) => (
                   <li key={s} className="flex items-center gap-2"><span className="text-[28px] leading-none" style={{ color: got[i] ? '#e3a83c' : '#dccfae', WebkitTextStroke: '1.2px #1f2f46' }}>★</span><span className={got[i] ? '' : 'opacity-50'}>{s}</span></li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-[16px]">Stops done: {hud.leg} of {def.stops.length}</p>
+              <p className="mt-2 text-[16px]">{t(`Stops done: ${hud.leg} of ${def.stops.length}`, `תחנות שעברנו: ${hud.leg} מתוך ${def.stops.length}`)}</p>
             )}
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Stat label="Score" n={hud.score} />
-              <Stat label={newBest ? 'New best!' : 'Best'} n={best} />
+              <Stat label={t('Score', 'ניקוד')} n={hud.score} />
+              <Stat label={newBest ? t('New best!', 'שיא חדש!') : t('Best', 'הכי טוב')} n={best} />
             </div>
-            {screen === 'clear' ? <Big onClick={() => brief(lv + 1)}>NEXT WALK</Big> : <Big onClick={() => begin(lv)}>RETRY</Big>}
+            {screen === 'clear' ? <Big onClick={() => brief(lv + 1)}>{t('NEXT WALK', 'הטיול הבא')}</Big> : <Big onClick={() => begin(lv)}>{t('RETRY', 'שוב')}</Big>}
             <div className="mt-2.5 grid grid-cols-2 gap-2">
-              <Small onClick={home}>MENU</Small>
-              <Small onClick={onExit}>MAP</Small>
+              <Small onClick={home}>{t('MENU', 'תפריט')}</Small>
+              <Small onClick={onExit}>{t('MAP', 'מפה')}</Small>
             </div>
           </Overlay>
         )}
@@ -431,7 +432,7 @@ export default function Game({ onExit }: GameProps) {
   );
 }
 
-const stopName = (k: StopKind, dog: number) => (k === 'treasure' ? 'Dig up a treasure' : k === 'friend' ? 'Say hi to a friend' : k === 'dog' ? `Play with ${DOGS[dog].name}` : previousWalk ? 'Back home' : 'Back to start');
+const stopName = (k: StopKind, dog: number) => (k === 'treasure' ? t('Dig up a treasure', 'חופרים אוצר') : k === 'friend' ? t('Say hi to a friend', 'אומרים שלום לחבר') : k === 'dog' ? t(`Play with ${DOGS[dog].name}`, `משחקים עם ${DOGS[dog].name}`) : previousWalk ? t('Back home', 'חוזרים הביתה') : t('Back to start', 'חוזרים להתחלה'));
 /** Two rows of bones filling up: whoever fills theirs first wins. */
 function BoneHud({ h, name }: { h: Hud; name: string }) {
   const row = (n: string, k: number, col: string) => (
@@ -443,7 +444,7 @@ function BoneHud({ h, name }: { h: Hud; name: string }) {
   );
   return (
     <div className="mx-auto mt-2 max-w-[360px] space-y-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#fbf3df] px-3 py-1.5">
-      {row('Rosie', h.me, '#1f7f78')}
+      {row(t('Rosie', 'רוזי'), h.me, '#1f7f78')}
       {row(name, h.them, '#c2553a')}
     </div>
   );
@@ -467,7 +468,7 @@ function AButton({ h, onDown, onUp }: { h: Hud; onDown: () => void; onUp: () => 
   return (
     <div className="pointer-events-auto flex flex-col items-center gap-1" style={{ opacity: h.a ? 1 : 0.6 }}>
       <button
-        aria-label={h.a ? `A: ${h.a.toLowerCase()}` : 'A'}
+        aria-label={h.a ? t(`A: ${h.a.toLowerCase()}`, `A: ${h.a}`) : 'A'}
         className="relative h-[58px] w-[58px] touch-none overflow-hidden rounded-full border-[3px] border-[#1c1a30] bg-[#8a3357] shadow-[0_4px_0_#2e2462] active:translate-y-[3px] active:shadow-none"
         onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); onDown(); }}
         onPointerUp={onUp}

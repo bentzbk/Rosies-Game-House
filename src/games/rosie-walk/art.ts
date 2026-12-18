@@ -1,6 +1,7 @@
 /** Rosie's Big Walk drawing: flat, warm, vintage travel-poster Yafo. One unit = one tile. */
 import { G, H, W, blocked, ground, idx, type Building, type Prop, type Sign } from './world';
 import type { Look } from './dogs';
+import { isKidsMode } from '../../shared/kidsMode';
 
 type Ctx = CanvasRenderingContext2D;
 export const C = {
@@ -577,11 +578,12 @@ export function drawScooter(c: Ctx, x: number, y: number, vertical: boolean, dir
 /** A street sign on a post: blue for streets, green for gardens. */
 export function drawSign(c: Ctx, s: Sign): void {
   const { x, y } = s, font = (z: number) => `700 ${z}px "Rubik", system-ui, sans-serif`;
+  const kids = isKidsMode(); // kids mode: Hebrew line only, like the Hebrew UI around it
   c.font = font(0.36);
   let w = c.measureText(s.he).width;
-  c.font = font(0.25);
-  w = Math.max(w, c.measureText(s.en).width) + 0.3;
-  const t = y - 1.75, h = 0.82;
+  if (!kids) { c.font = font(0.25); w = Math.max(w, c.measureText(s.en).width); }
+  w += 0.3;
+  const t = y - 1.75, h = kids ? 0.55 : 0.82;
   c.fillStyle = C.shadow;
   ell(c, x, y, 0.2, 0.08); c.fill();
   c.fillStyle = '#6a6f78';
@@ -595,8 +597,7 @@ export function drawSign(c: Ctx, s: Sign): void {
   c.textBaseline = 'middle';
   c.font = font(0.36);
   c.fillText(s.he, x, t + 0.28);
-  c.font = font(0.25);
-  c.fillText(s.en, x, t + 0.62);
+  if (!kids) { c.font = font(0.25); c.fillText(s.en, x, t + 0.62); }
 }
 
 /** The light rail: a long red-and-white car seen from above. */

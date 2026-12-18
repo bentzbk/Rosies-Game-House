@@ -1,6 +1,7 @@
 /** Public Yafo landmarks and hand-drawn game terrain, not a navigable real-world map.
  * Street layout after OpenStreetMap (© OpenStreetMap contributors, ODbL).
  */
+import { t } from '../../shared/kidsMode';
 export const W = 220;
 export const H = 212;
 /** Tile offset used by the terrain designer. */
@@ -25,16 +26,16 @@ const near = (name: string, x: number, y: number, r: number): District => ({ nam
 /** Other districts: Bentzi parks the car there, and the walk starts and ends at it. */
 const far = (name: string, x: number, y: number, r: number, sx: number, sy: number): District => ({ name, ...at(x, y), r, start: at(sx, sy), home: false });
 export const DISTRICTS: District[] = [
-  near('Around the park', 110, 86, 24),
-  near('Nuzha Park', 115, 88, 17),
-  near('The Boulevard', 48, 66, 19),
-  near('Nahal Sorek Garden', 105, 122, 18),
-  near('Davidoff Park', 82, 149, 24),
-  near('The Little Lanes', 22, 74, 24),
-  far('Ajami', -26, 66, 24, -13.5, 88.5),
-  far('Bloomfield Stadium', 100, -11, 25, 88.5, -8.5),
-  far('Flea Market', 14, -24, 24, 31.5, -11.5),
-  far('Beach and Old Port', -51, 40, 40, -44.5, 66.5),
+  near(t('Around the park', 'סביב הפארק'), 110, 86, 24),
+  near(t('Nuzha Park', 'פארק נוזהה'), 115, 88, 17),
+  near(t('The Boulevard', 'השדרה'), 48, 66, 19),
+  near(t('Nahal Sorek Garden', 'גן נחל שורק'), 105, 122, 18),
+  near(t('Davidoff Park', 'פארק דוידוף'), 82, 149, 24),
+  near(t('The Little Lanes', 'הסמטאות הקטנות'), 22, 74, 24),
+  far(t('Ajami', 'עג׳מי'), -26, 66, 24, -13.5, 88.5),
+  far(t('Bloomfield Stadium', 'אצטדיון בלומפילד'), 100, -11, 25, 88.5, -8.5),
+  far(t('Flea Market', 'שוק הפשפשים'), 14, -24, 24, 31.5, -11.5),
+  far(t('Beach and Old Port', 'החוף והנמל הישן'), -51, 40, 40, -44.5, 66.5),
 ];
 /** The light rail runs up and down the middle of the boulevard, on two tracks. */
 export const RAILS = [DX + 45.5, DX + 46.5];

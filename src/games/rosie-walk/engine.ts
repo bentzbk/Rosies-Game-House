@@ -9,12 +9,13 @@ import {
   drawTile, drawTram, drawTrash, kidLook, miniMap, rr, text, type DogPose,
 } from './art';
 import { Sfx } from './audio';
+import { t } from '../../shared/kidsMode';
 
 export interface Hud {
   mode: 'walk' | 'play'; score: number; clock: number; paws: number; leg: number; stops: StopKind[]; task: string; 
   moment: '' | MKind; me: number; them: number; need: number;
   /** The A button: what it does now ('' when nothing) and how charged it is. */
-  a: '' | 'PRESS' | 'HOLD' | 'BARK'; charge: number;
+  a: string; charge: number;
 }
 export interface Callbacks {
   onHud: (h: Hud) => void;
@@ -306,14 +307,14 @@ export class Engine {
       } else if (e.k === 'dig') this.sfx.dig();
       else if (e.k === 'treasure') {
         this.sfx.treasure();
-        this.say1(`Found ${e.what}!`);
+        this.say1(t(`Found ${e.what}!`, `מצאנו ${e.what}!`));
         this.burst('dirt', e.x, e.y, 12, '#a8794a', 3);
         this.burst('star', e.x, e.y - 0.4, 10, C.ochre, 2.6);
       } else if (e.k === 'friend') {
         this.sfx.friend();
         this.cb.onSay(FRIENDS[e.who].name, FRIENDS[e.who].says);
-        this.say(e.gift === 'time' ? '+12 s' : '+1 paw', e.x, e.y - 1.7, C.teal, 0.5);
-      } else if (e.k === 'bump') { this.sfx.bump(); this.shake = 0.4; this.say('-5 s', b.x, b.y - 1.6, C.terra, 0.5); this.burst('star', b.x, b.y - 1, 7, C.cream, 3); }
+        this.say(e.gift === 'time' ? t('+12 s', '+12 שניות') : t('+1 paw', '+1 כפה'), e.x, e.y - 1.7, C.teal, 0.5);
+      } else if (e.k === 'bump') { this.sfx.bump(); this.shake = 0.4; this.say(t('-5 s', '-5 שניות'), b.x, b.y - 1.6, C.terra, 0.5); this.burst('star', b.x, b.y - 1, 7, C.cream, 3); }
       else if (e.k === 'meet') { this.sfx.woof(1 / DOGS[e.stop.id].look.size); this.cb.onMeet(e.stop.id); }
       else if (e.k === 'leg') { if (stop(w).kind === 'home') this.sfx.clear(); }
       else if (e.k === 'won') { this.sfx.clear(); this.ending = 1; this.burst('heart', r.x, r.y - 0.5, 12, C.rose, 3); }
@@ -327,14 +328,14 @@ export class Engine {
     const { p, o } = a;
     for (const { k, ...e } of evs) {
       if (k === 'tick') this.sfx.tick();
-      else if (k === 'go') { this.sfx.open(); this.say1('GO!'); }
+      else if (k === 'go') { this.sfx.open(); this.say1(t('GO!', 'קדימה!')); }
       else if (k === 'bone') { this.sfx.biscuit(); const q = e as { x: number; y: number; gold: boolean }; this.say(q.gold ? '+2' : '+1', q.x, q.y - 0.5, C.teal, 0.5); this.burst('star', q.x, q.y, q.gold ? 10 : 5, C.ochre, 2); }
       else if (k === 'boneThem') { this.sfx.hop(); const q = e as { x: number; y: number; gold: boolean }; this.say(q.gold ? '+2' : '+1', q.x, q.y - 0.5, C.terra, 0.4); }
       else if (k === 'bark') this.sfx.woof(1.1);
       else if (k === 'puff') this.sfx.tele();
       else if (k === 'woof') this.sfx.woof(0.8 / a.dog.look.size);
-      else if (k === 'gotThem') { this.sfx.hit(); this.shake = 0.15; this.say('Dropped it!', o.x, o.y - 0.9, C.teal, 0.42); this.burst('star', o.x, o.y - 0.3, 8, C.ochre, 3); }
-      else if (k === 'gotUs') { this.sfx.bump(); this.shake = 0.35; this.say('Oh no!', p.x, p.y - 0.9, C.terra, 0.5); this.burst('star', p.x, p.y - 0.3, 8, C.terra, 3); }
+      else if (k === 'gotThem') { this.sfx.hit(); this.shake = 0.15; this.say(t('Dropped it!', 'העצם נפלה!'), o.x, o.y - 0.9, C.teal, 0.42); this.burst('star', o.x, o.y - 0.3, 8, C.ochre, 3); }
+      else if (k === 'gotUs') { this.sfx.bump(); this.shake = 0.35; this.say(t('Oh no!', 'אוי לא!'), p.x, p.y - 0.9, C.terra, 0.5); this.burst('star', p.x, p.y - 0.3, 8, C.terra, 3); }
       else if (k === 'won' || k === 'lost') {
         this.ending = 1.7;
         if (k === 'won') { this.sfx.clear(); this.burst('heart', p.x, p.y - 0.5, 16, C.rose, 4); } else this.sfx.over();
@@ -411,7 +412,7 @@ export class Engine {
     this.cb.onHud({
       mode: a ? 'play' : 'walk', score: w.score, clock: w.clock, paws: w.paws, leg: w.leg, stops: w.def.stops, task: taskText(w), moment: w.moment ? w.moment.kind : '',
       me: a?.p.bones ?? 0, them: a?.o.bones ?? 0, need: a?.need ?? 1,
-      a: a ? 'BARK' : w.moment && !w.moment.done ? (w.moment.kind === 'trash' ? 'PRESS' : 'HOLD') : '', charge: a ? 1 - a.p.wait / BARK_WAIT : 1,
+      a: a ? t('BARK', 'נביחה') : w.moment && !w.moment.done ? (w.moment.kind === 'trash' ? t('PRESS', 'לחצו') : t('HOLD', 'החזיקו')) : '', charge: a ? 1 - a.p.wait / BARK_WAIT : 1,
     });
   }
 
@@ -578,11 +579,11 @@ export class Engine {
 
   /** The world stops and there is one big thing to do at the bottom of the screen. */
   private drawMoment(c: CanvasRenderingContext2D, m: Moment): void {
-    const W = this.w, H = this.h, t = this.time, trash = m.kind === 'trash', g = c.createRadialGradient(W / 2, H * 0.45, W * 0.25, W / 2, H * 0.45, H * 0.62);
+    const W = this.w, H = this.h, now = this.time, trash = m.kind === 'trash', g = c.createRadialGradient(W / 2, H * 0.45, W * 0.25, W / 2, H * 0.45, H * 0.62);
     g.addColorStop(0, 'rgba(31,47,70,0)'); g.addColorStop(1, 'rgba(31,47,70,.86)');
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
-    text(c, trash ? 'Rosie wants to eat garbage!' : 'Rosie wants to bark at a kid!', W / 2, H * 0.2, W < 380 ? 21 : 23, C.terra);
+    text(c, trash ? t('Rosie wants to eat garbage!', 'רוזי רוצה לאכול זבל!') : t('Rosie wants to bark at a kid!', 'רוזי רוצה לנבוח על ילדים!'), W / 2, H * 0.2, W < 380 ? 21 : 23, C.terra);
 
     const pw = Math.min(W - 32, 360), px = (W - pw) / 2, ph = 178, py = Math.min(H * 0.62, H - ph - PAD);
     c.fillStyle = C.ink;
@@ -590,7 +591,7 @@ export class Engine {
     c.fillStyle = C.cream;
     rr(c, px, py, pw, ph, 17); c.fill();
     if (m.done) {
-      text(c, m.done === 'good' ? 'Good girl!' : trash ? 'She ate it!' : 'WOOF! WOOF!', W / 2, py + 66, 40, m.done === 'good' ? C.teal : C.terra);
+      text(c, m.done === 'good' ? t('Good girl!', 'כלבה טובה!') : trash ? t('She ate it!', 'היא אכלה את זה!') : t('WOOF! WOOF!', 'הב! הב!'), W / 2, py + 66, 40, m.done === 'good' ? C.teal : C.terra);
       if (m.done === 'bad') { c.fillStyle = C.terra; drawIcon(c, W / 2 - 22, py + 128, 42, 'paw'); text(c, '-1', W / 2 + 22, py + 130, 28, C.terra); }
       return;
     }
@@ -602,7 +603,7 @@ export class Engine {
     c.strokeStyle = C.terra;
     c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + tw * m.p, ty); c.stroke();
     drawIcon(c, tx + tw + 4, ty - 2, 46, trash ? 'trash' : 'kid');
-    drawDog(c, tx + tw * m.p * 0.86, ty + 17, ROSIE_LOOK, 1, trash ? 'sniff' : 'bow', false, t, 0.5, 34);
+    drawDog(c, tx + tw * m.p * 0.86, ty + 17, ROSIE_LOOK, 1, trash ? 'sniff' : 'bow', false, now, 0.5, 34);
 
     // the bar
     const bx = px + 22, bw = pw - 44, by = py + 72, bh = 46;
@@ -625,7 +626,7 @@ export class Engine {
       rr(c, bx, by, Math.max(0, bw * m.needle), bh, 10); c.fill();
     }
     const on = m.needle >= m.a && m.needle <= m.b;
-    text(c, trash ? 'Press A on the green' : m.holding ? (on ? 'LET GO!' : 'keep holding...') : 'Hold A, let go on green', W / 2, py + 150, 25, m.t < BEAT ? '#8a8f98' : on ? '#2f8a4c' : C.ink);
+    text(c, trash ? t('Press A on the green', 'לחצו A על הירוק') : m.holding ? (on ? t('LET GO!', 'שחררו!') : t('keep holding...', 'ממשיכים להחזיק...')) : t('Hold A, let go on green', 'החזיקו A, שחררו בירוק'), W / 2, py + 150, 25, m.t < BEAT ? '#8a8f98' : on ? '#2f8a4c' : C.ink);
     if (this.flash) {
       c.fillStyle = this.flash.good ? `rgba(79,174,106,${this.flash.t * 0.5})` : `rgba(210,74,50,${this.flash.t * 0.6})`;
       c.fillRect(0, 0, W, H);
@@ -695,7 +696,7 @@ export class Engine {
   // ------------------------------------------------------------ play-date
 
   private renderPlay(c: CanvasRenderingContext2D, a: Play): void {
-    const t = this.time, { p, o, gw: GW, gh: GH } = a;
+    const now = this.time, { p, o, gw: GW, gh: GH } = a;
     const T = { grass: ['#8fae62', '#b5cc85', '#a9c278'], sand: ['#dcc088', '#f3e2b5', '#ecd8a4'], stone: ['#b9a888', '#e0d2b6', '#d6c6a6'], dusk: ['#6f7fa3', '#b9c4d8', '#adb9d0'] }[a.theme];
     c.fillStyle = T[0];
     c.fillRect(0, 0, this.w, this.h);
@@ -747,7 +748,7 @@ export class Engine {
       circle(k.x, k.y, R * (0.4 + q * 0.6), 'rgba(255,255,255,.12)', k === p ? C.teal : C.terra);
     }
     for (const b of a.bones) if (b.age > -0.4) {
-      const r = b.age < 0.2 ? Math.max(0.2, (b.age + 0.4) / 0.6) : 1 + Math.sin(t * 5 + b.x) * 0.06;
+      const r = b.age < 0.2 ? Math.max(0.2, (b.age + 0.4) / 0.6) : 1 + Math.sin(now * 5 + b.x) * 0.06;
       c.fillStyle = C.shadow; c.beginPath(); c.ellipse(b.x, b.y + 0.28, 0.28, 0.1, 0, 0, 7); c.fill();
       drawBone(c, b.x, b.y, r * (b.gold ? 1.15 : 1), b.gold);
       if (b.gold) text(c, '2', b.x + 0.34, b.y - 0.3, 0.32, C.terra);
@@ -776,26 +777,26 @@ export class Engine {
     const end = a.phase === 'end';
     list.push({ y: o.y + 0.3, draw: () => {
       const pose: DogPose = end ? (a.won ? 'pant' : 'bow') : o.stun > 0 ? 'dizzy' : o.bark > 0 ? 'bark' : a.puff > 0 ? 'bow' : a.nap > 0 && !o.moving ? 'sniff' : 'run';
-      drawDog(c, o.x, o.y + 0.32, a.dog.look, o.fx < 0 ? -1 : 1, pose, o.moving && !end, t, end ? 1 : 0.5, 0.78 * (1 - o.pop * 2));
+      drawDog(c, o.x, o.y + 0.32, a.dog.look, o.fx < 0 ? -1 : 1, pose, o.moving && !end, now, end ? 1 : 0.5, 0.78 * (1 - o.pop * 2));
       if (a.puff > 0) text(c, '!', o.x, o.y - 0.85, 0.75, C.terra);
     } });
     list.push({ y: p.y + 0.31, draw: () => {
-      if (p.stun <= 0 && p.safe > 0 && Math.floor(t * 12) % 2) c.globalAlpha = 0.6;
+      if (p.stun <= 0 && p.safe > 0 && Math.floor(now * 12) % 2) c.globalAlpha = 0.6;
       c.fillStyle = 'rgba(31,154,166,.5)';
       c.beginPath(); c.ellipse(p.x, p.y + 0.32, 0.46, 0.2, 0, 0, 7); c.fill();
-      drawDog(c, p.x, p.y + 0.32, ROSIE_LOOK, p.fx < 0 ? -1 : 1, end ? (a.won ? 'pant' : 'dizzy') : p.stun > 0 ? 'dizzy' : p.bark > 0 ? 'bark' : 'run', p.moving && !end, t, end && a.won ? 1 : 0.3, 0.78 * (1 - p.pop * 2));
+      drawDog(c, p.x, p.y + 0.32, ROSIE_LOOK, p.fx < 0 ? -1 : 1, end ? (a.won ? 'pant' : 'dizzy') : p.stun > 0 ? 'dizzy' : p.bark > 0 ? 'bark' : 'run', p.moving && !end, now, end && a.won ? 1 : 0.3, 0.78 * (1 - p.pop * 2));
       c.globalAlpha = 1;
     } });
     list.sort((m, n) => m.y - n.y);
     for (const q of list) q.draw();
     if (a.phase === 'count' || a.phase === 'intro') {
-      text(c, 'YOU', p.x, p.y - 0.95, 0.42, C.teal);
+      text(c, t('YOU', 'רוזי'), p.x, p.y - 0.95, 0.42, C.teal);
       text(c, a.dog.name, o.x, o.y + 0.85, 0.42, C.terra);
     }
     this.drawParts(c);
     c.restore();
     if (a.phase === 'count') text(c, String(Math.max(1, Math.ceil((a.count / COUNT) * 3))), this.w / 2, this.h * 0.55, 96, C.ochre);
-    else if (a.phase === 'go' && this.banner && this.banner.age < 0.7) text(c, 'GO!', this.w / 2, this.h * 0.55, 80, C.teal);
-    if (end) text(c, a.won ? 'Rosie wins!' : 'So close!', this.w / 2, this.h * 0.55, 48, a.won ? C.teal : C.terra);
+    else if (a.phase === 'go' && this.banner && this.banner.age < 0.7) text(c, t('GO!', 'קדימה!'), this.w / 2, this.h * 0.55, 80, C.teal);
+    if (end) text(c, a.won ? t('Rosie wins!', 'רוזי ניצחה!') : t('So close!', 'כמעט!'), this.w / 2, this.h * 0.55, 48, a.won ? C.teal : C.terra);
   }
 }
