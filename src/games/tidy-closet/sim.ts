@@ -5,6 +5,7 @@
  * y grows downward from the rod. Items sit in a hex grid hanging from the rod: odd rows are shifted half
  * an item to the right and hold one item fewer. When the rod drops, the whole pile moves down one row.
  */
+import { t } from '../../shared/kidsMode';
 
 export const COLS = 10;
 /** World units per sim unit: the wardrobe is 8 world units wide whatever COLS is. */
@@ -41,12 +42,12 @@ export interface LevelDef {
 }
 
 const LEVELS: LevelDef[] = [
-  { types: 3, rows: 5, dropEvery: 8, clump: 0.3, name: 'Sunday morning' },
-  { types: 3, rows: 6, dropEvery: 8, clump: 0.25, name: 'After the gym' },
-  { types: 3, rows: 7, dropEvery: 8, clump: 0.2, name: 'Laundry day' },
-  { types: 4, rows: 6, dropEvery: 7, clump: 0.3, name: 'Towel avalanche' },
-  { types: 4, rows: 8, dropEvery: 7, clump: 0.25, name: 'Sock mountain' },
-  { types: 4, rows: 9, dropEvery: 7, clump: 0.2, name: 'Guests are coming' },
+  { types: 3, rows: 5, dropEvery: 8, clump: 0.3, name: t('Sunday morning', 'בוקר יום ראשון') },
+  { types: 3, rows: 6, dropEvery: 8, clump: 0.25, name: t('After the gym', 'אחרי האימון') },
+  { types: 3, rows: 7, dropEvery: 8, clump: 0.2, name: t('Laundry day', 'יום כביסה') },
+  { types: 4, rows: 6, dropEvery: 7, clump: 0.3, name: t('Towel avalanche', 'מפולת מגבות') },
+  { types: 4, rows: 8, dropEvery: 7, clump: 0.25, name: t('Sock mountain', 'הר גרביים') },
+  { types: 4, rows: 9, dropEvery: 7, clump: 0.2, name: t('Guests are coming', 'האורחים באים') },
 ];
 
 /** Level i (zero-based). Past the table the pile keeps growing and the rod drops sooner. */
@@ -59,7 +60,7 @@ export function levelDef(i: number): LevelDef {
     dropEvery: Math.max(4, 6 - Math.floor(k / 3)),
    
     clump: 0.2,
-    name: `Closet chaos #${k + 1}`,
+    name: t(`Closet chaos #${k + 1}`, `בלאגן בארון מספר ${k + 1}`),
   };
 }
 
