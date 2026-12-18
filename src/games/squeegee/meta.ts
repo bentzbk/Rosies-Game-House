@@ -1,10 +1,11 @@
 import type { GameMeta } from '../../shared/types';
+import { t } from '../../shared/kidsMode';
 
 export const meta: GameMeta = {
   id: 'squeegee',
-  title: 'Squeegee Survival',
+  title: t('Squeegee Survival', 'מגב ההצלה'),
   room: 'bathroom',
   spot: 'bathroom-floor',
-  blurb: 'Squeegee the flood back to the drain. Keep the shelves dry!',
+  blurb: t('Squeegee the flood back to the drain. Keep the shelves dry!', 'דוחפים את המים עם המגב אל הניקוז. שומרים על המדפים יבשים!'),
   status: 'ready',
 };
