@@ -7,6 +7,14 @@ import { lightAt, type Light } from './daynight';
 import { SHOPS_EVEN, SHOPS_ODD, type Shop } from './street';
 import { pieces, segmentAt, lapU, lapOf, LAP, TRACKS_END, stationsIn, station, platformStart, PLATFORM_LEN, numberToU, LANDMARKS, hasTracks, SHAI_U, fansNear, type Segment } from './route';
 import { type Sprite, type Sprites, buildSprites, drawRosie, drawBentziArm, drawBoardUnder, fogc, shade, HAZE } from './art';
+import { t, isKidsMode } from '../../shared/kidsMode';
+
+/** Hebrew names for the shops whose sign data has English only (street.ts): shown in kids mode instead of the English line. */
+const KIDS_SHOP_HE: Record<string, string> = {
+  'Miko Bicycles': 'אופני מיקו', Zikgar: 'זיקגר', 'Asher Toys': 'צעצועי אשר', "Rami's Bikes": 'אופני רמי',
+  'Kolbo Crystal': 'כלבו קריסטל', Barbara: 'ברברה', "Teva'onela": 'טבעונלה', Alba: 'אלבה',
+  'Tanus Jewellery': 'תכשיטי טאנוס', 'Perach Bar': 'פרח בר', 'Nabil Khoury Spices': 'תבליני נביל חורי',
+};
 
 export const LANE_W = 1.9;
 const CAM_H = 4.0;
@@ -414,8 +422,8 @@ export class Scene {
             g.font = `900 ${Math.round(p.s * 0.42)}px Rubik, system-ui, sans-serif`;
             g.textAlign = 'center';
             g.lineWidth = p.s * 0.08; g.strokeStyle = '#5a2f17'; g.lineJoin = 'round';
-            g.strokeText('BONK!', 0, 0);
-            g.fillStyle = '#ffd23f'; g.fillText('BONK!', 0, 0);
+            g.strokeText(t('BONK!', 'בום!'), 0, 0);
+            g.fillStyle = '#ffd23f'; g.fillText(t('BONK!', 'בום!'), 0, 0);
             g.restore();
           }
         } else {
@@ -821,7 +829,7 @@ export class Scene {
         if (a2ok(g0)) this.facadeWord(g, X, side, g0 + 3, g0 + 9, 'דואר', fg);
       }
       if (lm?.kind === 'gesher' && a2ok(g0)) this.shopSign(g, X, side, g0 + 2, g0 + 11, { he: 'תיאטרון גשר', en: 'Gesher Theatre', no: 5 }, fg);
-      if (lm?.kind === 'alhambra' && g0 + CAM_BACK > NEAR_Z + 1) this.verticalSign(g, X - side * 0.15, X - side * 1.2, g0 + 6.5, 'ALHAMBRA', fg);
+      if (lm?.kind === 'alhambra' && g0 + CAM_BACK > NEAR_Z + 1) this.verticalSign(g, X - side * 0.15, X - side * 1.2, g0 + 6.5, t('ALHAMBRA', 'אלהמברה'), fg);
       if (lm?.kind === 'carriage' && g0 + CAM_BACK > NEAR_Z + 1) {
         // the little observation tower on the old carriage station
         const za = g0 + 5, zb = g0 + 8;
@@ -1000,7 +1008,7 @@ export class Scene {
       // re-letter the signs once Rubik (with Hebrew) has loaded
       void document.fonts.load('800 60px Rubik', 'אבג').then(() => { this.signCache.clear(); this.textW.clear(); this.boards.clear(); }).catch(() => {});
     }
-    const key = shop.en;
+    const key = isKidsMode() ? `${shop.en}·kids` : shop.en;
     let c = this.signCache.get(key);
     if (c) return c;
     c = document.createElement('canvas');
@@ -1013,7 +1021,15 @@ export class Scene {
     g.fillStyle = fgc2;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    if (shop.he) {
+    if (isKidsMode()) {
+      // kids mode: Hebrew name only, no English line
+      const he = shop.he ?? KIDS_SHOP_HE[shop.en] ?? shop.en;
+      g.direction = 'rtl';
+      let size = 64;
+      g.font = `800 ${size}px Rubik, 'Arial Hebrew', Arial, sans-serif`;
+      while (g.measureText(he).width > 470 && size > 30) { size -= 4; g.font = `800 ${size}px Rubik, 'Arial Hebrew', Arial, sans-serif`; }
+      g.fillText(he, 256, 66);
+    } else if (shop.he) {
       g.direction = 'rtl';
       let size = 64;
       g.font = `800 ${size}px Rubik, 'Arial Hebrew', Arial, sans-serif`;
@@ -1140,7 +1156,7 @@ export class Scene {
   /** Station name board (white, red band, Hebrew + English), rendered once per station. */
   private boards = new Map<string, HTMLCanvasElement>();
   private stationBoard(name: { en: string; he: string }): HTMLCanvasElement {
-    let c = this.boards.get(name.en);
+    let c = this.boards.get(isKidsMode() ? `${name.en}·kids` : name.en);
     if (c) return c;
     c = document.createElement('canvas');
     c.width = 360; c.height = 150;
@@ -1154,9 +1170,13 @@ export class Scene {
       const fs = Math.min(maxFs, (324 * 100) / g.measureText(text).width);
       g.font = `${weight} ${fs}px Rubik, Arial, sans-serif`;
     };
-    g.direction = 'rtl'; fit(name.he, 800, 56); g.fillText(name.he, 180, 72);
-    g.direction = 'ltr'; fit(name.en, 600, 32); g.fillText(name.en, 180, 122);
-    this.boards.set(name.en, c);
+    if (isKidsMode()) {
+      g.direction = 'rtl'; fit(name.he, 800, 64); g.fillText(name.he, 180, 92);
+    } else {
+      g.direction = 'rtl'; fit(name.he, 800, 56); g.fillText(name.he, 180, 72);
+      g.direction = 'ltr'; fit(name.en, 600, 32); g.fillText(name.en, 180, 122);
+    }
+    this.boards.set(isKidsMode() ? `${name.en}·kids` : name.en, c);
     return c;
   }
 
@@ -1282,7 +1302,7 @@ export class Scene {
       items.push({ gap, fn: () => {
         const p2 = this.P(0.8, 0.12, gap);
         this.sprite(g, this.sp.shai, p2, gap, frame);
-        if (gap < 12 && gap > -3) { const q = this.P(0.8, 2.5, gap); this.pill(g, q.x, q.y, q.s, '🐶 Puppy!', '#ffffff', '#c0602e'); }
+        if (gap < 12 && gap > -3) { const q = this.P(0.8, 2.5, gap); this.pill(g, q.x, q.y, q.s, t('🐶 Puppy!', '🐶 גור!'), '#ffffff', '#c0602e'); }
       } });
     }
     // Easter egg: football fans in red along the Bloomfield Stadium stretch (tap one: Rosie nips them)
@@ -1298,7 +1318,7 @@ export class Scene {
           const p = this.P(fan.x, 0, gap);
           this.sprite(g, this.sp.fans[fan.variant], p, gap, frame);
           if (bitAt === undefined && gap > -1 && gap < 28) {
-            this.pill(g, p.x, p.y - p.s * 2.45, p.s, '🦷 BITE +200', '#e0a800', '#3b2400', Math.sin(this.t * 6));
+            this.pill(g, p.x, p.y - p.s * 2.45, p.s, t('🦷 BITE +200', '🦷 נשיכה +200'), '#e0a800', '#3b2400', Math.sin(this.t * 6));
           }
           if (bitAt === undefined && gap > -1 && gap < 12) {
             const w = this.sp.fans[0].w * p.s, h = this.sp.fans[0].h * p.s;
@@ -1312,8 +1332,8 @@ export class Scene {
             g.font = `900 ${Math.round(Math.max(14, p.s * 0.5))}px Rubik, system-ui, sans-serif`;
             g.textAlign = 'center';
             g.lineWidth = Math.max(3, p.s * 0.08); g.strokeStyle = '#5a2f17'; g.lineJoin = 'round';
-            g.strokeText('CHOMP!', 0, 0);
-            g.fillStyle = '#ffd23f'; g.fillText('CHOMP!', 0, 0);
+            g.strokeText(t('CHOMP!', 'נשיכה!'), 0, 0);
+            g.fillStyle = '#ffd23f'; g.fillText(t('CHOMP!', 'נשיכה!'), 0, 0);
             g.restore();
           }
         },
