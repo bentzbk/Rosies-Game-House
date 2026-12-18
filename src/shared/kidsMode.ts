@@ -8,6 +8,9 @@
  * In kids mode only KIDS_GAME_IDS appear on the house map and can be
  * opened, the home-dashboard link is hidden, and Tidy the Closet's bonus
  * item is a golden bone instead of the thong.
+ *
+ * Kids mode is in Hebrew: t(en, he) picks the Hebrew string there and the
+ * English one everywhere else, so the regular version stays exactly as-is.
  */
 export const KIDS_GAME_IDS: ReadonlySet<string> = new Set([
   'cabinet-breaker',
@@ -27,3 +30,6 @@ export function isKidsMode(): boolean {
 }
 
 export const isKidsGame = (id: string) => KIDS_GAME_IDS.has(id);
+
+/** Kids mode speaks Hebrew; the regular version keeps the English string. */
+export const t = (en: string, he: string): string => (isKidsMode() ? he : en);
