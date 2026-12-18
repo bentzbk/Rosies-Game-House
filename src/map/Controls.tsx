@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import type { Dir } from './layout';
+import { t } from '../shared/kidsMode';
 
 const D = '#2a2a34', M = '#4a4a5e', L = '#9a9ab0', W = '#1c1a30';
 
@@ -30,7 +31,7 @@ export function DPad({ onDir }: { onDir: (d: Dir | null) => void }) {
     <div
       ref={ref}
       role="group"
-      aria-label="Direction pad"
+      aria-label={t('Direction pad', 'כפתורי כיוון')}
       className="w-[128px] h-[128px] touch-none"
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); set(dirAt(e)); }}
       onPointerMove={(e) => { if (curRef.current) set(dirAt(e)); }}
@@ -56,7 +57,7 @@ export function ABButton({ label, onPress, className = '' }: { label: string; on
     <div className={`flex flex-col items-center gap-1 ${className}`}>
       <button
         onPointerDown={(e) => { e.preventDefault(); onPress(); }}
-        aria-label={label === 'A' ? 'A: talk / play' : 'B: back'}
+        aria-label={label === 'A' ? t('A: talk / play', 'א: לדבר / לשחק') : t('B: back', 'ב: חזרה')}
         className="w-[52px] h-[52px] rounded-full bg-[#c0386a] border-[3px] border-[#1c1a30] shadow-[0_4px_0_#2e2462] active:translate-y-[3px] active:shadow-none font-arcade text-[12px] text-[#faf6e6]"
       >
         {label}
