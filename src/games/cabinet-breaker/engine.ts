@@ -23,6 +23,7 @@ import {
 } from './sim';
 import { counterTop, drawBackground, drawBall, drawEgg, drawFridgeScene, drawPickup, drawCritter, drawItem, drawPaddle, drawSplat, drawSlime, itemColors, PAL, SLOT_H, SLOT_W } from './art';
 import { Sfx } from './audio';
+import { t } from '../../shared/kidsMode';
 
 export interface Hud {
   score: number;
@@ -425,11 +426,11 @@ export class Engine {
       case 'lifeUp':
         this.sfx.pickup('lemon');
         this.pushHud();
-        this.popup(BOARD_W / 2, this.sim.paddle.y - 50, 'LEMON REFILLED!', '#ffd23f', true);
+        this.popup(BOARD_W / 2, this.sim.paddle.y - 50, t('LEMON REFILLED!', 'לימון חזר!'), '#ffd23f', true);
         break;
       case 'bonusStart':
         this.trails.clear();
-        this.showBanner('FRIDGE RAID!', 'Catch the eggs! 30 seconds', 2);
+        this.showBanner(t('FRIDGE RAID!', 'פשיטה על המקרר!'), t('Catch the eggs! 30 seconds', 'תופסים ביצים! 30 שניות'), 2);
         break;
       case 'bonusCatch':
         this.sfx.egg();
@@ -457,13 +458,13 @@ export class Engine {
         break;
       case 'bonusEnd':
         this.sfx.bonusEnd();
-        this.popup(BOARD_W / 2, this.sim.paddle.y - 60, `FRIDGE: ${e.caught} EGGS +${e.points}`, '#8fd0ee', true);
-        this.showBanner('Back to the cabinets', `${e.caught} eggs caught`, 1.4);
+        this.popup(BOARD_W / 2, this.sim.paddle.y - 60, t(`FRIDGE: ${e.caught} EGGS +${e.points}`, `מקרר: ${e.caught} ביצים +${e.points}`), '#8fd0ee', true);
+        this.showBanner(t('Back to the cabinets', 'חוזרים לארונות'), t(`${e.caught} eggs caught`, `נתפסו ${e.caught} ביצים`), 1.4);
         break;
       case 'ballLost':
         this.sfx.plop();
         this.trails.delete(e.ball.id);
-        this.popup(Math.max(30, Math.min(BOARD_W - 30, e.ball.x)), this.sim.paddle.y - 20, e.left === 1 ? 'one lemon left' : `${e.left} lemons left`, '#ffd23f', false);
+        this.popup(Math.max(30, Math.min(BOARD_W - 30, e.ball.x)), this.sim.paddle.y - 20, e.left === 1 ? t('one lemon left', 'נשאר לימון אחד') : t(`${e.left} lemons left`, `נשארו ${e.left} לימונים`), '#ffd23f', false);
         break;
       case 'critterSpawn':
         this.sfx.critter();
@@ -490,7 +491,7 @@ export class Engine {
             shape: 'goo',
           });
         }
-        this.popup(c.x, c.y - 6, `${roach ? 'ROACH' : 'SLUG'} +${e.points}`, roach ? '#ffcf3a' : '#b8f070', true);
+        this.popup(c.x, c.y - 6, t(`${roach ? 'ROACH' : 'SLUG'} +${e.points}`, `${roach ? 'ג׳וק' : 'חשופית'} +${e.points}`), roach ? '#ffcf3a' : '#b8f070', true);
         this.splats.push({ x: c.x, y: c.y + c.h, roach, life: 2.5 });
         this.slimeStart = null;
         break;
@@ -505,7 +506,7 @@ export class Engine {
           this.sfx.gameOver();
           this.pushHud();
           this.cb.onOver();
-        } else this.showBanner('Oops! Butterfingers', e.livesLeft === 1 ? 'Last lemon!' : `${e.livesLeft} lemons left`, 1.6);
+        } else this.showBanner(t('Oops! Butterfingers', 'אוי! הלימון נפל'), e.livesLeft === 1 ? t('Last lemon!', 'לימון אחרון!') : t(`${e.livesLeft} lemons left`, `נשארו ${e.livesLeft} לימונים`), 1.6);
         break;
       case 'clear':
         this.sfx.clear();
@@ -541,7 +542,7 @@ export class Engine {
     this.sfx.pitch = 1 + Math.min(this.combo - 1, 10) * 0.045;
     this.sfx.smash(m, true);
     this.sfx.pitch = 1;
-    if (this.combo >= 3) this.popup(cx, b.y - 16, `COMBO x${this.combo}`, '#ffb347', false);
+    if (this.combo >= 3) this.popup(cx, b.y - 16, t(`COMBO x${this.combo}`, `קומבו ×${this.combo}`), '#ffb347', false);
     const heavy = m === 'metal' || m === 'iron' || m === 'tin' || m === 'clay' || b.def.hits >= 3;
     this.shake = Math.max(this.shake, b.def.hits >= 3 ? 4.5 : heavy ? 3.5 : 2.2);
     if (b.def.hits >= 2 && (m === 'iron' || m === 'metal' || m === 'clay' || b.def.hits >= 3)) this.hitStop = 0.05;
@@ -834,9 +835,10 @@ export class Engine {
       c.font = `600 13px ${FONT}`;
       c.lineWidth = 2.5;
       c.strokeStyle = PAL.ink;
-      c.strokeText('Drag to move · release to toss the lemon', BOARD_W / 2, p.y - 30);
+      const hint = t('Drag to move · release to toss the lemon', 'גוררים כדי לזוז · משחררים כדי לזרוק את הלימון');
+      c.strokeText(hint, BOARD_W / 2, p.y - 30);
       c.fillStyle = '#fff';
-      c.fillText('Drag to move · release to toss the lemon', BOARD_W / 2, p.y - 30);
+      c.fillText(hint, BOARD_W / 2, p.y - 30);
       c.globalAlpha = 1;
     }
 
@@ -981,7 +983,7 @@ export class Engine {
     c.lineWidth = 4;
     c.strokeStyle = PAL.ink;
     c.fillStyle = '#ffffff';
-    const label = `EGGS ${b.caught}  ·  ${Math.ceil(Math.max(0, BONUS_TIME - b.t))}s`;
+    const label = t(`EGGS ${b.caught}  ·  ${Math.ceil(Math.max(0, BONUS_TIME - b.t))}s`, `ביצים ${b.caught}  ·  ${Math.ceil(Math.max(0, BONUS_TIME - b.t))} שנ׳`);
     c.strokeText(label, BOARD_W / 2, 84);
     c.fillText(label, BOARD_W / 2, 84);
   }
@@ -989,11 +991,11 @@ export class Engine {
   private onCatch(q: Pickup, points: number) {
     const s = this.sim;
     const labels: Record<PickupKind, [string, string]> = {
-      lemon: ['EXTRA LEMON!', '#ffd23f'],
-      tahini: ['TAHINI: SLOW', '#e0bf8a'],
-      coffee: ['COFFEE RUSH x2', '#f0d9b5'],
-      tabasco: ['FIREBALL!', '#ff6a2a'],
-      fridge: ['FRIDGE RAID!', '#8fd0ee'],
+      lemon: [t('EXTRA LEMON!', 'לימון נוסף!'), '#ffd23f'],
+      tahini: [t('TAHINI: SLOW', 'טחינה: לאט'), '#e0bf8a'],
+      coffee: [t('COFFEE RUSH x2', 'קפה מהיר ×2'), '#f0d9b5'],
+      tabasco: [t('FIREBALL!', 'כדור אש!'), '#ff6a2a'],
+      fridge: [t('FRIDGE RAID!', 'פשיטה על המקרר!'), '#8fd0ee'],
     };
     const [txt, col] = labels[q.kind];
     this.sfx.pickup(q.kind);
@@ -1037,8 +1039,8 @@ export class Engine {
     const s = this.sim;
     const chips: { kind: PickupKind; frac: number; label: string }[] = [];
     const map: [EffectKind, PickupKind, string][] = [
-      ['fire', 'tabasco', 'FIRE'],
-      ['slow', 'tahini', 'SLOW'],
+      ['fire', 'tabasco', t('FIRE', 'אש')],
+      ['slow', 'tahini', t('SLOW', 'לאט')],
       ['fast', 'coffee', 'x2'],
     ];
     for (const [k, kind, label] of map) if (s.effects[k] > 0) chips.push({ kind, frac: s.effects[k] / EFFECT_TIME[k], label });
@@ -1084,6 +1086,6 @@ export class Engine {
   }
 
   private levelBanner() {
-    this.showBanner(`Level ${this.sim.level + 1}`, levelDef(this.sim.level).name, 2.2);
+    this.showBanner(t(`Level ${this.sim.level + 1}`, `שלב ${this.sim.level + 1}`), levelDef(this.sim.level).name, 2.2);
   }
 }
