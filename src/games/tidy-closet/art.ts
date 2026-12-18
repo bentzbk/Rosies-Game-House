@@ -3,7 +3,7 @@
  * Look: a cosy pastel cartoon bedroom with thick ink outlines.
  */
 import { THONG } from './sim';
-import { isKidsMode } from '../../shared/kidsMode';
+import { isKidsMode, t } from '../../shared/kidsMode';
 
 export const INK = '#2b2140';
 
@@ -264,7 +264,7 @@ export function drawRoom(c: CanvasRenderingContext2D, rodY: number, dangerY: num
   c.fillStyle = '#c0392b';
   c.font = '600 0.3px "Fredoka", system-ui, sans-serif';
   c.textAlign = 'right';
-  c.fillText("DOOR WON'T CLOSE", IN_X + 7.9, dy + 0.38);
+  c.fillText(t("DOOR WON'T CLOSE", 'הדלת לא תיסגר'), IN_X + 7.9, dy + 0.38);
 
   // drawers under the hanging space
   for (let i = 0; i < 2; i++) {
@@ -389,7 +389,7 @@ export function drawNextSpot(c: CanvasRenderingContext2D) {
   c.fillStyle = INK;
   c.font = '600 0.27px "Fredoka", system-ui, sans-serif';
   c.textAlign = 'center';
-  c.fillText('NEXT · tap to swap', x - 0.2, y + 1.25);
+  c.fillText(t('NEXT · tap to swap', 'הבא · ללחוץ להחלפה'), x - 0.2, y + 1.25);
 }
 
 // ---------------------------------------------------------------- Rosie

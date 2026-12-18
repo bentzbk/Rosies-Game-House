@@ -3,6 +3,7 @@
  * jointed cut-paper puppets (separate paper pieces pinned at the joints). Everything is drawn in code.
  */
 import { mulberry32, type Bunny, type Plant, type Rng, TUNING } from './sim';
+import { t } from '../../shared/kidsMode';
 
 export type Pt = [number, number];
 
@@ -630,7 +631,7 @@ export function drawTargetLine(ctx: CanvasRenderingContext2D, L: Layout, now: nu
   ctx.font = `800 ${10.5 * s}px ${font}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('hide the view', fx - fw / 2 - 1 * s, y + 0.5 * s);
+  ctx.fillText(t('hide the view', 'מסתירים את הנוף'), fx - fw / 2 - 1 * s, y + 0.5 * s);
 }
 
 /** The low green wire fence in front of the bed (drawn above the bed but below yard bunnies). */

@@ -35,5 +35,7 @@ map shows only Cabinet Breaker, Roomba Fling, Tidy the Closet, Turtle vs
 Bunny Race, Rosie's Big Walk, Garden Defense, Jerusalem Boulevard Runner and
 Squeegee Survival; other games cannot be opened even by direct link; the
 home-dashboard link is hidden; and Tidy the Closet's bonus thong becomes a
-golden bone (art, sound and text). Without the parameter the regular version
-is unchanged. See `src/shared/kidsMode.ts`.
+golden bone (art, sound and text), its time-out trivia questions are friendly
+ones, and the whole kids' version is in Hebrew (RTL, `t(en, he)` in
+`src/shared/kidsMode.ts`). Without the parameter the regular version
+is unchanged (English). See `src/shared/kidsMode.ts`.

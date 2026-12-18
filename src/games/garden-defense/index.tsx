@@ -29,10 +29,11 @@ import {
   type Particle,
 } from './art';
 import { Sfx } from './audio';
+import { t } from '../../shared/kidsMode';
 
 const ID = meta.id;
-const HINT = 'Tap & hold a hedge to water it';
-const HUNGRIER = ['The bunnies are getting hungrier…', 'The bunnies are hopping faster!', 'Greedier and greedier!', 'The bunnies are ravenous!'];
+const HINT = t('Tap & hold a hedge to water it', 'נוגעים ומחזיקים שיח כדי להשקות אותו');
+const HUNGRIER = [t('The bunnies are getting hungrier…', 'הארנבים נעשים רעבים יותר…'), t('The bunnies are hopping faster!', 'הארנבים קופצים מהר יותר!'), t('Greedier and greedier!', 'יותר ויותר חמדנים!'), t('The bunnies are ravenous!', 'הארנבים רעבים מאוד!')];
 const STEP = 1 / 60;
 const FONT = '"Shippori Mincho B1", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif';
 
@@ -221,16 +222,16 @@ export default function Game({ onExit }: GameProps) {
         } else if (ev.type === 'tall') {
           sfx.current.tall();
           const tall = g.plants.filter((p) => p.height >= 1).length;
-          say(`A hedge reached the line! (${tall} of 5)`);
+          say(t(`A hedge reached the line! (${tall} of 5)`, `שיח הגיע לקו! (${tall} מתוך 5)`));
         } else if (ev.type === 'bloom') {
           e.bloomAt[ev.plant][ev.flower] = e.now;
           sfx.current.grow();
         } else if (ev.type === 'frisky') {
           sfx.current.frisky();
-          say('Frisky bunnies! Spray them before the heart fills!');
+          say(t('Frisky bunnies! Spray them before the heart fills!', 'ארנבים שובבים! משפריצים עליהם לפני שהלב מתמלא!'));
         } else if (ev.type === 'splash') {
           sfx.current.splash();
-          say('Splash! Romance cancelled.');
+          say(t('Splash! Romance cancelled.', 'שפריץ! האהבה בוטלה.'));
           for (const b of g.bunnies.filter((q) => q.wetAt === g.t))
             for (let i = 0; i < 14; i++) {
               const ang = Math.random() * Math.PI * 2;
@@ -250,7 +251,7 @@ export default function Game({ onExit }: GameProps) {
             }
         } else if (ev.type === 'baby') {
           sfx.current.pop();
-          say(`A baby bunny! Now there are ${g.bunnies.length}.`);
+          say(t(`A baby bunny! Now there are ${g.bunnies.length}.`, `ארנב תינוק! עכשיו יש ${g.bunnies.length}.`));
           const b = g.bunnies[ev.bunny];
           for (let i = 0; i < 8; i++)
             e.particles.push({
@@ -357,7 +358,7 @@ export default function Game({ onExit }: GameProps) {
         if (timeRef.current) timeRef.current.textContent = fmt(g.t);
         if (tallRef.current) {
           const tall = g.plants.filter((p) => p.alive && p.height >= 1).length;
-          const txt = `${tall} OF 5 TALL · ${g.bunnies.length} BUNNIES`;
+          const txt = t(`${tall} OF 5 TALL · ${g.bunnies.length} BUNNIES`, `${tall} מתוך 5 גבוהים · ${g.bunnies.length} ארנבים`);
           if (tallRef.current.textContent !== txt) tallRef.current.textContent = txt;
         }
         // Every 40 s the bunnies step up a gear: say so.
@@ -548,7 +549,7 @@ export default function Game({ onExit }: GameProps) {
           <button
             className="pointer-events-auto w-9 h-9 rounded-full border-2 flex items-center justify-center text-[16px] bg-[#f7f0df]"
             style={{ borderColor: ink, boxShadow: '2px 2px 0 rgba(43,36,32,0.3)' }}
-            aria-label={muted ? 'Unmute' : 'Mute'}
+            aria-label={muted ? t('Unmute', 'להפעיל צליל') : t('Mute', 'להשתיק')}
             onClick={() => {
               sfx.current.unlock();
               setMuted((m) => !m);
@@ -572,15 +573,15 @@ export default function Game({ onExit }: GameProps) {
           <div className="absolute inset-x-0 flex justify-center px-4" style={{ top: '12%' }}>
             <div className="gd-card relative w-full max-w-[340px] px-6 pt-6 pb-5 text-center">
               <div className="gd-seal absolute -top-3 -right-2 w-12 h-12 flex items-center justify-center text-[26px] font-extrabold">庭</div>
-              <div className="text-[13px] tracking-[0.3em] opacity-60">THE YARD</div>
-              <h1 className="text-[34px] font-extrabold leading-tight mt-1">Garden Defense</h1>
-              <p className="text-[15px] mt-3 leading-snug">Grow all five hedges up to the red line to hide the nosy neighbours, before the bunnies eat one.</p>
+              <div className="text-[13px] tracking-[0.3em] opacity-60">{t('THE YARD', 'החצר')}</div>
+              <h1 className="text-[34px] font-extrabold leading-tight mt-1">{t('Garden Defense', 'הגנת הגינה')}</h1>
+              <p className="text-[15px] mt-3 leading-snug">{t('Grow all five hedges up to the red line to hide the nosy neighbours, before the bunnies eat one.', 'מגדלים את כל חמשת השיחים עד הקו האדום כדי להסתיר את השכנים הסקרנים, לפני שהארנבים אוכלים שיח.')}</p>
               <p className="text-[13px] mt-2 opacity-75 leading-snug">
-                Tap or hold a hedge to water it. If two bunnies get frisky, spray them before the heart fills, or there will be more bunnies!
+                {t('Tap or hold a hedge to water it. If two bunnies get frisky, spray them before the heart fills, or there will be more bunnies!', 'נוגעים או מחזיקים שיח כדי להשקות אותו. אם שני ארנבים נעשים שובבים, משפריצים עליהם לפני שהלב מתמלא, אחרת יהיו עוד ארנבים!')}
               </p>
-              {best > 0 && <p className="text-[13px] mt-3 tracking-[0.12em]">BEST {fmt(best)}</p>}
+              {best > 0 && <p className="text-[13px] mt-3 tracking-[0.12em]">{t(`BEST ${fmt(best)}`, `הכי טוב ${fmt(best)}`)}</p>}
               <button className="gd-btn primary mt-4 text-[18px]" onClick={startGame}>
-                PLAY
+                {t('PLAY', 'מתחילים')}
               </button>
             </div>
           </div>
@@ -592,21 +593,21 @@ export default function Game({ onExit }: GameProps) {
               <div className="gd-seal absolute -top-3 -right-2 w-12 h-12 flex items-center justify-center text-[26px] font-extrabold">
                 {result.won ? '勝' : '兎'}
               </div>
-              <h2 className="text-[28px] font-extrabold leading-tight">{result.won ? 'The view is hidden!' : 'They can see in!'}</h2>
+              <h2 className="text-[28px] font-extrabold leading-tight">{result.won ? t('The view is hidden!', 'הנוף מוסתר!') : t('They can see in!', 'הם יכולים לראות פנימה!')}</h2>
               <p className="text-[14px] mt-2 opacity-75 leading-snug">
-                {result.won ? 'All five hedges reached the line in' : 'The bunnies ate a hedge and the neighbours are peeking through the gap. You lasted'}
+                {result.won ? t('All five hedges reached the line in', 'כל חמשת השיחים הגיעו לקו תוך') : t('The bunnies ate a hedge and the neighbours are peeking through the gap. You lasted', 'הארנבים אכלו שיח והשכנים מציצים דרך החור. החזקתם מעמד')}
               </p>
               <div className="text-[46px] font-extrabold leading-none mt-1">{fmt(result.time)}</div>
               <p className="text-[13px] mt-2 opacity-75">
-                {result.bunnies > 3 ? `The bunnies multiplied to ${result.bunnies}.` : result.won ? 'No baby bunnies. Well sprayed!' : ''}
+                {result.bunnies > 3 ? t(`The bunnies multiplied to ${result.bunnies}.`, `הארנבים התרבו ל-${result.bunnies}.`) : result.won ? t('No baby bunnies. Well sprayed!', 'אין ארנבים תינוקות. שפריץ מצוין!') : ''}
               </p>
-              <p className="text-[13px] mt-2 tracking-[0.12em]">{result.newBest ? 'NEW BEST!' : best > 0 ? `BEST ${fmt(best)}` : 'Win to set a best.'}</p>
+              <p className="text-[13px] mt-2 tracking-[0.12em]">{result.newBest ? t('NEW BEST!', 'שיא חדש!') : best > 0 ? t(`BEST ${fmt(best)}`, `הכי טוב ${fmt(best)}`) : t('Win to set a best.', 'מנצחים וקובעים שיא.')}</p>
               <div className="flex justify-center gap-3 mt-4">
                 <button className="gd-btn primary text-[16px]" onClick={startGame}>
-                  RETRY
+                  {t('RETRY', 'שוב')}
                 </button>
                 <button className="gd-btn text-[16px]" onClick={onExit}>
-                  MAP
+                  {t('MAP', 'מפה')}
                 </button>
               </div>
             </div>
@@ -616,8 +617,8 @@ export default function Game({ onExit }: GameProps) {
         {paused && phase === 'play' && (
           <button className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(242,234,217,0.6)' }} onClick={resume}>
             <div className="gd-card px-8 py-6 text-center">
-              <div className="text-[26px] font-extrabold">Paused</div>
-              <div className="text-[14px] mt-1 opacity-75">Tap to continue</div>
+              <div className="text-[26px] font-extrabold">{t('Paused', 'הפסקה')}</div>
+              <div className="text-[14px] mt-1 opacity-75">{t('Tap to continue', 'נוגעים וממשיכים')}</div>
             </div>
           </button>
         )}

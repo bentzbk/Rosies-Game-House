@@ -377,3 +377,8 @@
 .gb-panel { background: #faf6e6; color: #1c1a30; border: 4px solid #1c1a30; border-radius: 4px; box-shadow: 0 3px 0 #2e2462; }
 .gb-btn { background: #faf6e6; color: #1c1a30; border: 3px solid #1c1a30; box-shadow: 0 3px 0 #2a3570; }
 .gb-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #2a3570; }
+/* Kids mode is Hebrew (html lang=he, dir=rtl): the pixel fonts have no Hebrew
+   glyphs, so swap in a rounded Hebrew-capable stack. English mode unchanged. */
+html[lang='he'] body { font-family: 'Rubik', 'Arial Hebrew', system-ui, -apple-system, sans-serif; }
+html[lang='he'] .font-arcade { font-family: 'Rubik', 'Arial Hebrew', system-ui, sans-serif; font-weight: 800; letter-spacing: 0; }
+html[lang='he'] .font-pixel { font-family: 'Rubik', 'Arial Hebrew', system-ui, sans-serif; font-weight: 600; }

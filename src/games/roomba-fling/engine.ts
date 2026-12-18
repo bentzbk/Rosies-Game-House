@@ -7,6 +7,7 @@ import {
   WALL, drawFloor, drawDirt, drawWalls, drawPiece, drawPuddle, drawPillow, drawDock, drawBall, drawRosie, drawRosieZ, drawRoomba,
 } from './draw';
 import { Sfx } from './audio';
+import { t } from '../../shared/kidsMode';
 
 export interface HudState { level: number; flings: number; budget: number; pct: number; run: number; bumps: number }
 export interface ClearInfo { level: number; flings: number; score: LevelScore; run: number }
@@ -442,7 +443,7 @@ export class Engine {
     const r = this.level.rosie;
     this.sfx.growl();
     this.popups.push({ x: r.x, y: r.y - 34, text: `-${ROSIE_PENALTY}`, life: 0, color: '#d93a3a', big: true });
-    this.popups.push({ x: r.x + 26, y: r.y - 14, text: this.bumps > 1 ? 'GRRR!' : 'Grr!', life: 0, color: '#6b4a2b' });
+    this.popups.push({ x: r.x + 26, y: r.y - 14, text: this.bumps > 1 ? t('GRRR!', 'גררר!') : t('Grr!', 'גרר!'), life: 0, color: '#6b4a2b' });
     this.cb.onHud({ level: this.level.level, flings: this.flings, budget: this.level.budget, pct: cleanPct(this.grid), run: this.run, bumps: this.bumps });
   }
 
@@ -534,7 +535,7 @@ export class Engine {
         const tw = 150;
         ctx.beginPath(); ctx.roundRect(tx - tw / 2, ty - 15, tw, 22, 11); ctx.fill();
         ctx.fillStyle = '#fff';
-        ctx.fillText('Drag back & let go', tx, ty);
+        ctx.fillText(t('Drag back & let go', 'לגרור אחורה ולשחרר'), tx, ty);
         ctx.restore();
       }
     }

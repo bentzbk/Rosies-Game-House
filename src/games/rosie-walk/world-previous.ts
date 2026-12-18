@@ -1,4 +1,5 @@
 /** Fictional neighborhood for the migration build. */
+import { t } from '../../shared/kidsMode';
 export const W = 220;
 export const H = 212;
 /** Map origin in game tiles. */
@@ -21,11 +22,11 @@ const near = (name: string, x: number, y: number, r: number): District => ({ nam
 /** Too far to walk from home: Bentzi parks the car there, and the walk starts and ends at it. */
 const far = (name: string, x: number, y: number, r: number, sx: number, sy: number): District => ({ name, ...at(x, y), r, start: at(sx, sy), home: false });
 export const DISTRICTS: District[] = [
-  near('Oak Street', 75, 60, 24), near('North Park', 110, 28, 28),
-  near('The Boulevard', 45, 71, 26), near('Canal Garden', 114, 115, 30),
-  near('South Park', 82, 140, 24), near('The Little Lanes', 20, 85, 27),
-  far('West Town', -25, 50, 27, -19.5, 74.5), far('The Arena', 102, -9, 26, 84.5, -5.5),
-  far('The Market', 17, -25, 24, 34.5, -12.5), far('The Beach', -46, 28, 38, -43.5, 57.5),
+  near(t('Oak Street', 'רחוב האלון'), 75, 60, 24), near(t('North Park', 'הפארק הצפוני'), 110, 28, 28),
+  near(t('The Boulevard', 'השדרה'), 45, 71, 26), near(t('Canal Garden', 'גן התעלה'), 114, 115, 30),
+  near(t('South Park', 'הפארק הדרומי'), 82, 140, 24), near(t('The Little Lanes', 'הסמטאות הקטנות'), 20, 85, 27),
+  far(t('West Town', 'העיר המערבית'), -25, 50, 27, -19.5, 74.5), far(t('The Arena', 'האצטדיון'), 102, -9, 26, 84.5, -5.5),
+  far(t('The Market', 'השוק'), 17, -25, 24, 34.5, -12.5), far(t('The Beach', 'חוף הים'), -46, 28, 38, -43.5, 57.5),
 ];
 /** Start tile. */
 export const HOME: Pt = at(74.5, 64.5);
@@ -184,11 +185,11 @@ export const idx = (x: number, y: number) => y * W + x;
     }
   }
 
-  streets.forEach(([axis, c, f, t], index) => {
-    for (let k = f + 8; k < t - 5; k += 10) {
+  streets.forEach(([axis, c, f, end], index) => {
+    for (let k = f + 8; k < end - 5; k += 10) {
       const x = DX + (axis === 'x' ? k : c - 2), y = DY + (axis === 'x' ? c - 2 : k);
       if (!solid[idx(x,y)] && ground[idx(x,y)] === G.PAVE)
-        signs.push({x:x+.5,y:y+.7,he:'',en:`${axis === 'x' ? 'Street' : 'Avenue'} ${index+1}`,park:false});
+        signs.push({x:x+.5,y:y+.7,he:t('', `${axis === 'x' ? 'רחוב' : 'שדרה'} ${index+1}`),en:`${axis === 'x' ? 'Street' : 'Avenue'} ${index+1}`,park:false});
     }
   });
   // no lamp in front of a sign

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import type { Dir } from '../../map/layout';
+import { t } from '../../shared/kidsMode';
 
 export interface Spot { x: number; y: number }
 const R = 30; // how far the knob travels
@@ -55,7 +56,7 @@ export function Stick({ onDir, dim }: { onDir: (d: Dir | null, side: Dir | null)
     <div
       ref={box}
       role="group"
-      aria-label="Joystick"
+      aria-label={t('Joystick', 'ג׳ויסטיק')}
       className="touch-none rounded-full p-[16px]"
       style={{ opacity: dim ? 0.45 : 0.9 }}
       onPointerDown={(e) => {

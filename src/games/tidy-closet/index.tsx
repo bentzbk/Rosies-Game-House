@@ -8,7 +8,7 @@ import { levelDef } from './sim';
 import { meta } from './meta';
 import { PlayLimitGate } from '../../shared/PlayLimitGate';
 import { roundEnded } from '../../shared/playLimit';
-import { isKidsMode } from '../../shared/kidsMode';
+import { t } from '../../shared/kidsMode';
 
 type Screen = 'start' | 'play' | 'clear' | 'over';
 
@@ -193,18 +193,18 @@ function TidyCloset({ onExit }: GameProps) {
             <div className="flex flex-col items-center leading-none">
               <div className="text-[22px] font-bold tabular-nums">{hud.score}</div>
               <div className="text-[11px] mt-0.5 opacity-90">
-                BEST {Math.max(best, hud.score)} · LV {lv + 1}
+                {t(`BEST ${Math.max(best, hud.score)} · LV ${lv + 1}`, `הכי טוב ${Math.max(best, hud.score)} · שלב ${lv + 1}`)}
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <div className="flex flex-col items-end leading-none" aria-label={`The rod drops in ${hud.dropIn} throws`}>
-                <div className="text-[10px] opacity-90">ROD DROPS IN</div>
+              <div className="flex flex-col items-end leading-none" aria-label={t(`The rod drops in ${hud.dropIn} throws`, `המוט יורד בעוד ${hud.dropIn} זריקות`)}>
+                <div className="text-[10px] opacity-90">{t('ROD DROPS IN', 'המוט יורד בעוד')}</div>
                 <div className={`text-[17px] font-bold tabular-nums ${hud.dropIn <= 2 ? 'text-[#ffd0d0]' : ''}`}>{hud.dropIn}</div>
               </div>
               <button
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={toggleMute}
-                aria-label={muted ? 'Sound on' : 'Mute'}
+                aria-label={muted ? t('Sound on', 'להדליק צליל') : t('Mute', 'להשתיק')}
                 className="w-8 h-8 rounded-lg bg-[#fff9ef] text-[#2b2140] border-2 border-[#2b2140] flex items-center justify-center text-[15px] shadow-[0_3px_0_#2b2140]"
               >
                 {muted ? '🔇' : '🔊'}
@@ -215,46 +215,48 @@ function TidyCloset({ onExit }: GameProps) {
           {paused && screen === 'play' && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/30">
               <div className="tc-card tc-pop px-8 py-6 text-center">
-                <div className="text-[26px] font-bold">Paused</div>
-                <div className="text-[15px] mt-1">Tap anywhere to keep tidying</div>
+                <div className="text-[26px] font-bold">{t('Paused', 'הפסקה')}</div>
+                <div className="text-[15px] mt-1">{t('Tap anywhere to keep tidying', 'ללחוץ בכל מקום כדי להמשיך לסדר')}</div>
               </div>
             </div>
           )}
 
           {screen === 'start' && (
             <Overlay>
-              <div className="text-[13px] font-semibold tracking-wide text-[#7a5cb0]">THE BEDROOM WARDROBE</div>
-              <h1 className="text-[34px] font-bold leading-none mt-1">Tidy the Closet</h1>
+              <div className="text-[13px] font-semibold tracking-wide text-[#7a5cb0]">{t('THE BEDROOM WARDROBE', 'הארון בחדר השינה')}</div>
+              <h1 className="text-[34px] font-bold leading-none mt-1">{t('Tidy the Closet', 'מסדרים את הארון')}</h1>
               <p className="text-[16px] mt-3 leading-snug">
-                Point where you want to throw and let go. Three or more of the same thing touching fold away, and anything left
-                hanging from nothing falls to Rosie. Tap the basket to swap. Clear 6 in one throw to earn {isKidsMode() ? 'a golden bone for Rosie' : 'the bonus thong'}!
+                {t(
+                  'Point where you want to throw and let go. Three or more of the same thing touching fold away, and anything left hanging from nothing falls to Rosie. Tap the basket to swap. Clear 6 in one throw to earn the bonus thong!',
+                  'לכוון לאן רוצים לזרוק ולשחרר. שלושה או יותר מאותו סוג שנוגעים זה בזה מתקפלים ונעלמים, ומה שנשאר תלוי באוויר נופל לרוזי. ללחוץ על הסל כדי להחליף. לנקות 6 בזריקה אחת ומקבלים עצם זהב לרוזי!',
+                )}
               </p>
-              <p className="text-[14px] mt-2 opacity-80">The rod drops every few throws. Don't let the pile pass the red line.</p>
+              <p className="text-[14px] mt-2 opacity-80">{t("The rod drops every few throws. Don't let the pile pass the red line.", 'המוט יורד כל כמה זריקות. לא לתת לערימה לעבור את הקו האדום.')}</p>
               <div className="text-[15px] mt-3">
-                Best: <b>{best}</b>
+                {t('Best:', 'הכי טוב:')} <b>{best}</b>
               </div>
               {hasProgress && (
                 <button className="tc-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={continueRun}>
-                  CONTINUE · LEVEL {savedLevel + 1}
+                  {t(`CONTINUE · LEVEL ${savedLevel + 1}`, `להמשיך · שלב ${savedLevel + 1}`)}
                 </button>
               )}
               <button
                 className={`tc-btn w-full ${hasProgress ? 'mt-3 py-2 text-[17px] bg-[#e9e0ff]' : 'mt-4 py-3 text-[22px] bg-[#ffd23f]'}`}
                 onClick={() => begin(0, 0)}
               >
-                {hasProgress ? 'START FROM LEVEL 1' : 'PLAY'}
+                {hasProgress ? t('START FROM LEVEL 1', 'להתחיל משלב 1') : t('PLAY', 'לשחק')}
               </button>
               <button className="tc-btn mt-3 w-full py-2 text-[16px] bg-[#fff9ef]" onClick={onExit}>
-                MAP
+                {t('MAP', 'מפה')}
               </button>
             </Overlay>
           )}
 
           {screen === 'clear' && (
             <Overlay>
-              <div className="text-[13px] font-semibold tracking-wide text-[#7a5cb0]">LEVEL {lv + 1} · {def.name.toUpperCase()}</div>
-              <h2 className="text-[30px] font-bold leading-none mt-1">All folded!</h2>
-              <div className="text-[40px] mt-2 leading-none" aria-label={`${result.stars} of 3 stars`}>
+              <div className="text-[13px] font-semibold tracking-wide text-[#7a5cb0]">{t(`LEVEL ${lv + 1} · ${def.name.toUpperCase()}`, `שלב ${lv + 1} · ${def.name}`)}</div>
+              <h2 className="text-[30px] font-bold leading-none mt-1">{t('All folded!', 'הכול מקופל!')}</h2>
+              <div className="text-[40px] mt-2 leading-none" aria-label={t(`${result.stars} of 3 stars`, `${result.stars} מתוך 3 כוכבים`)}>
                 {[0, 1, 2].map((i) => (
                   <span key={i} className="tc-star" style={{
                       animationDelay: `${i * 0.15}s`,
@@ -265,27 +267,27 @@ function TidyCloset({ onExit }: GameProps) {
                   </span>
                 ))}
               </div>
-              <Stats score={hud.score} best={best} newBest={newBest} extra={`Tidy bonus +${result.bonus}`} />
+              <Stats score={hud.score} best={best} newBest={newBest} extra={t(`Tidy bonus +${result.bonus}`, `בונוס סדר +${result.bonus}`)} />
               <button className="tc-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={() => begin(lv + 1, hud.score)}>
-                NEXT LEVEL
+                {t('NEXT LEVEL', 'השלב הבא')}
               </button>
               <button className="tc-btn mt-3 w-full py-2 text-[16px] bg-[#fff9ef]" onClick={onExit}>
-                MAP
+                {t('MAP', 'מפה')}
               </button>
             </Overlay>
           )}
 
           {screen === 'over' && (
             <Overlay>
-              <div className="text-[13px] font-semibold tracking-wide text-[#c0392b]">THE DOOR WON'T CLOSE</div>
-              <h2 className="text-[30px] font-bold leading-none mt-1">Closet overflow!</h2>
-              <div className="text-[15px] mt-2 opacity-80">Level {lv + 1}: {def.name}</div>
+              <div className="text-[13px] font-semibold tracking-wide text-[#c0392b]">{t("THE DOOR WON'T CLOSE", 'הדלת לא נסגרת')}</div>
+              <h2 className="text-[30px] font-bold leading-none mt-1">{t('Closet overflow!', 'הארון מלא מדי!')}</h2>
+              <div className="text-[15px] mt-2 opacity-80">{t(`Level ${lv + 1}: ${def.name}`, `שלב ${lv + 1}: ${def.name}`)}</div>
               <Stats score={hud.score} best={best} newBest={newBest} />
               <button className="tc-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={() => begin(lv, engineRef.current?.st.startScore ?? 0)}>
-                RETRY LEVEL {lv + 1}
+                {t(`RETRY LEVEL ${lv + 1}`, `לנסות שוב שלב ${lv + 1}`)}
               </button>
               <button className="tc-btn mt-3 w-full py-2 text-[16px] bg-[#fff9ef]" onClick={onExit}>
-                MAP
+                {t('MAP', 'מפה')}
               </button>
             </Overlay>
           )}
@@ -307,11 +309,11 @@ function Stats({ score, best, newBest, extra }: { score: number; best: number; n
   return (
     <div className="mt-4 grid grid-cols-2 gap-2">
       <div className="rounded-xl bg-[#efe6ff] py-2">
-        <div className="text-[12px] font-semibold opacity-70">SCORE</div>
+        <div className="text-[12px] font-semibold opacity-70">{t('SCORE', 'ניקוד')}</div>
         <div className="text-[26px] font-bold tabular-nums leading-tight">{score}</div>
       </div>
       <div className="rounded-xl bg-[#efe6ff] py-2">
-        <div className="text-[12px] font-semibold opacity-70">{newBest ? 'NEW BEST!' : 'BEST'}</div>
+        <div className="text-[12px] font-semibold opacity-70">{newBest ? t('NEW BEST!', 'שיא חדש!') : t('BEST', 'הכי טוב')}</div>
         <div className={`text-[26px] font-bold tabular-nums leading-tight ${newBest ? 'text-[#c0386a]' : ''}`}>{best}</div>
       </div>
       {extra && <div className="col-span-2 text-[14px] font-semibold text-[#7a5cb0]">{extra}</div>}

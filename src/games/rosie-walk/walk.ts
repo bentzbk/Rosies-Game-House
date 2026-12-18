@@ -5,6 +5,7 @@
  */
 import { DISTRICTS, DX, H, RAILS, W, blocked, distances, idx, lanes, mulberry32, previousWalk, route, type Lane, type Pt } from './world';
 import { DOGS } from './dogs';
+import { t } from '../../shared/kidsMode';
 
 export const WALKS = 30;
 export type TimeOfDay = 'morning' | 'sunset' | 'night';
@@ -22,17 +23,17 @@ const TIMES: TimeOfDay[] = ['morning', 'sunset', 'night'];
 
 export function walkDef(i: number): WalkDef {
   const district = Math.floor(i / 3) % DISTRICTS.length, k = i % 3, over = Math.max(0, i - (WALKS - 1));
-  const t = Math.min(1, i / 22), e = over * 0.01;
+  const prog = Math.min(1, i / 22), e = over * 0.01;
   const dogs = k === 2 ? [district * 2, district * 2 + 1] : [district * 2 + k];
   const stops: StopKind[] = i === 0 ? ['treasure', 'dog'] : k === 0 ? ['friend', 'treasure', 'dog'] : k === 1 ? ['treasure', 'friend', 'dog', 'treasure'] : ['treasure', 'dog', 'friend', 'treasure', 'dog'];
   return {
-    i, district, time: TIMES[k], name: `${DISTRICTS[district].name}, ${['morning', 'sunset', 'late at night'][k]}`,
+    i, district, time: TIMES[k], name: t(`${DISTRICTS[district].name}, ${['morning', 'sunset', 'late at night'][k]}`, `${DISTRICTS[district].name}, ${['בוקר', 'שקיעה', 'לילה'][k]}`),
     stops: [...stops, 'home'], dogs,
-    trash: i < 2 ? 1 : 2 + (t > 0.3 ? 1 : 0), kids: i === 0 ? 0 : 1 + (t > 0.4 ? 1 : 0),
+    trash: i < 2 ? 1 : 2 + (prog > 0.3 ? 1 : 0), kids: i === 0 ? 0 : 1 + (prog > 0.4 ? 1 : 0),
     scooters: i < 2 ? 0 : Math.min(5, 1 + Math.floor(district * 0.7)), gold: 3,
-    pace: Math.max(1.4, 2.5 - t * 0.95 - e),
-    trashTime: Math.max(1.7, 3.7 - Math.pow(t, 0.7) * 1.9 - e), kidTime: Math.max(1.8, 3.6 - Math.pow(t, 0.7) * 1.7 - e),
-    green: Math.max(0.1, 0.32 - Math.pow(t, 0.6) * 0.18 - e * 0.3), needle: Math.min(2, 0.85 + t * 0.65 + e),
+    pace: Math.max(1.4, 2.5 - prog * 0.95 - e),
+    trashTime: Math.max(1.7, 3.7 - Math.pow(prog, 0.7) * 1.9 - e), kidTime: Math.max(1.8, 3.6 - Math.pow(prog, 0.7) * 1.7 - e),
+    green: Math.max(0.1, 0.32 - Math.pow(prog, 0.6) * 0.18 - e * 0.3), needle: Math.min(2, 0.85 + prog * 0.65 + e),
   };
 }
 
@@ -46,14 +47,14 @@ export type MKind = 'trash' | 'kid';
 export interface Moment { kind: MKind; target: Thing; p: number; dur: number; t: number; needle: number; a: number; b: number; holding: boolean; done: '' | 'good' | 'bad'; out: number }
 
 export const FRIENDS = [
-  { name: 'Shai', says: 'My two favourites! A treat for Rosie.' },
-  { name: 'Dina', says: 'No rush. I saved you a minute.' },
-  { name: 'Moshe', says: 'Rosie! Come, smell my fishing hat.' },
-  { name: 'Layla', says: "Who's a good girl?" },
-  { name: 'Avi', says: 'Bentzi, you owe me a coffee.' },
-  { name: 'Noor', says: 'A biscuit, fresh from the oven.' },
+  { name: t('Shai', 'שי'), says: t('My two favourites! A treat for Rosie.', 'שני האהובים עליי! חטיף לרוזי.') },
+  { name: t('Dina', 'דינה'), says: t('No rush. I saved you a minute.', 'לאט לאט. שמרתי לכם דקה.') },
+  { name: t('Moshe', 'משה'), says: t('Rosie! Come, smell my fishing hat.', 'רוזי! בואי להריח את כובע הדייגים שלי.') },
+  { name: t('Layla', 'ליילה'), says: t("Who's a good girl?", 'מי כלבה טובה?') },
+  { name: t('Avi', 'אבי'), says: t('Bentzi, you owe me a coffee.', 'בנצי, אתה חייב לי קפה.') },
+  { name: t('Noor', 'נור'), says: t('A biscuit, fresh from the oven.', 'ביסקוויט טרי מהתנור.') },
 ] as const;
-export const TREASURES = ['an old coin', 'a lost earring', 'a tennis ball', 'a door key', 'a brass button', 'a tiny boat', 'a love letter', 'half a sandal', 'a blue marble', 'a silver spoon'];
+export const TREASURES = [t('an old coin', 'מטבע ישן'), t('a lost earring', 'עגיל אבוד'), t('a tennis ball', 'כדור טניס'), t('a door key', 'מפתח לדלת'), t('a brass button', 'כפתור פליז'), t('a tiny boat', 'סירה קטנה'), t('a love letter', 'מכתב אהבה'), t('half a sandal', 'חצי סנדל'), t('a blue marble', 'גולה כחולה'), t('a silver spoon', 'כפית כסף')];
 
 export interface Walk {
   def: WalkDef; seed: number; rnd: ReturnType<typeof mulberry32>;
@@ -155,7 +156,7 @@ export function newWalk(i: number, seed: number): Walk {
 export const stop = (w: Walk): Stop => w.stops[Math.min(w.leg, w.stops.length - 1)];
 export function taskText(w: Walk): string {
   const s = stop(w);
-  return s.kind === 'treasure' ? 'Follow the trail to a treasure' : s.kind === 'friend' ? `Say hi to ${FRIENDS[s.id].name}` : s.kind === 'dog' ? `Find ${DOGS[s.id].name} and play` : DISTRICTS[w.def.district].home ? (previousWalk ? 'Take Rosie home' : 'Return to the meeting point') : 'Back to the car';
+  return s.kind === 'treasure' ? t('Follow the trail to a treasure', 'עוקבים אחרי השביל לאוצר') : s.kind === 'friend' ? t(`Say hi to ${FRIENDS[s.id].name}`, `אומרים שלום ל${FRIENDS[s.id].name}`) : s.kind === 'dog' ? t(`Find ${DOGS[s.id].name} and play`, `מוצאים את ${DOGS[s.id].name} ומשחקים`) : DISTRICTS[w.def.district].home ? (previousWalk ? t('Take Rosie home', 'חוזרים עם רוזי הביתה') : t('Return to the meeting point', 'חוזרים לנקודת המפגש')) : t('Back to the car', 'חוזרים לאוטו');
 }
 export const starsFor = (w: Walk) => 1 + (w.paws >= 3 ? 1 : 0) + (w.biscuits >= w.allBiscuits * 0.8 ? 1 : 0);
 
@@ -323,7 +324,7 @@ function stepMoment(w: Walk, m: Moment, dt: number, ev: Ev[]): void {
     if (m.kind === 'kid') (m.target as Kid).cry = 4;
     if (w.paws <= 0) {
       w.status = 'lost';
-      w.why = m.kind === 'trash' ? 'Rosie ate too much garbage' : 'Rosie barked at too many kids';
+      w.why = m.kind === 'trash' ? t('Rosie ate too much garbage', 'רוזי אכלה יותר מדי זבל') : t('Rosie barked at too many kids', 'רוזי נבחה על יותר מדי ילדים');
     }
   }
 }
@@ -341,7 +342,7 @@ export function playDone(w: Walk, result: 'won' | 'lost' | 'skip'): Ev[] {
     nextLeg(w, ev);
   } else if (result === 'lost' && --w.paws <= 0) {
     w.status = 'lost';
-    w.why = 'Rosie is worn out';
+    w.why = t('Rosie is worn out', 'רוזי עייפה מאוד');
     ev.push({ k: 'lost' });
   }
   return ev;
@@ -380,7 +381,7 @@ export function stepWalk(w: Walk, dt: number, mx: number, my: number): Ev[] {
   if (w.clock <= 0) {
     w.clock = 0;
     w.status = 'lost';
-    w.why = 'Out of time';
+    w.why = t('Out of time', 'נגמר הזמן');
     ev.push({ k: 'lost' });
     return ev;
   }

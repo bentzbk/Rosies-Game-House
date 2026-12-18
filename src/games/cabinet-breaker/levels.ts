@@ -5,6 +5,8 @@
  * The upper cabinet sits at the top: shelf rows of kitchen items ("bricks") that rest on planks.
  */
 
+import { t } from '../../shared/kidsMode';
+
 export const BOARD_W = 360;
 export const BOARD_MIN_H = 560;
 export const BOARD_MAX_H = 800;
@@ -104,29 +106,29 @@ export interface LevelDef {
 
 /** Ordered roughly by difficulty: heavier items and trickier shapes come later. */
 export const LEVELS: LevelDef[] = [
-  { name: 'Clean Dishes', rows: ['PPPPPPPP', 'LLLLLLLL', 'GGGGSSSS', '........', 'EMEMEMEM'] },
-  { name: 'Stacked Up', rows: ['...PP...', '..LLLL..', '.MGMEEE.', 'JJJJJJJJ', 'VWTVWTVW'] },
-  { name: 'Two Cupboards', rows: ['PPP..BBB', 'FFF..MGM', 'UEU..UMU', 'LLL..JJJ', 'YRY..RYR', 'ZHZ..KHK'] },
-  { name: 'Pantry Check', rows: ['Q.Y.Q.Y.', '.K.K.K.K', 'B.B.B.B.', '.R.I.W.Y', 'P.P.P.P.', '.Q.E.V.R'] },
-  { name: 'Dinner for Two', rows: ['.BB..BB.', 'LHHLLHHL', 'BPPGSPPB', '.LJSGJL.', '..BPPB..', '...LL...'] },
-  { name: 'Soup Night', rows: ['O.O..O.O', 'LLLLLLLL', '.PPPPPP.', 'EE.EV.VE', 'TTTTTTTT', '..LLLL..'] },
-  { name: 'Coffee Corner', rows: ['TWTMTWTM', '........', 'WZIZWZIZ', '........', 'MMMMFFFF', 'ZQZQZQZQ'] },
+  { name: t('Clean Dishes', 'כלים נקיים'), rows: ['PPPPPPPP', 'LLLLLLLL', 'GGGGSSSS', '........', 'EMEMEMEM'] },
+  { name: t('Stacked Up', 'ערימה גבוהה'), rows: ['...PP...', '..LLLL..', '.MGMEEE.', 'JJJJJJJJ', 'VWTVWTVW'] },
+  { name: t('Two Cupboards', 'שני ארונות'), rows: ['PPP..BBB', 'FFF..MGM', 'UEU..UMU', 'LLL..JJJ', 'YRY..RYR', 'ZHZ..KHK'] },
+  { name: t('Pantry Check', 'בודקים במזווה'), rows: ['Q.Y.Q.Y.', '.K.K.K.K', 'B.B.B.B.', '.R.I.W.Y', 'P.P.P.P.', '.Q.E.V.R'] },
+  { name: t('Dinner for Two', 'ארוחה לשניים'), rows: ['.BB..BB.', 'LHHLLHHL', 'BPPGSPPB', '.LJSGJL.', '..BPPB..', '...LL...'] },
+  { name: t('Soup Night', 'ערב מרק'), rows: ['O.O..O.O', 'LLLLLLLL', '.PPPPPP.', 'EE.EV.VE', 'TTTTTTTT', '..LLLL..'] },
+  { name: t('Coffee Corner', 'פינת הקפה'), rows: ['TWTMTWTM', '........', 'WZIZWZIZ', '........', 'MMMMFFFF', 'ZQZQZQZQ'] },
   {
-    name: 'Good Morning',
+    name: t('Good Morning', 'בוקר טוב'),
     rows: ['.PP..PP.', 'HFFHHMMH', 'PMGPPSSP', '.JJ..JJ.', '........', 'R......R', '.YUUUUW.', '..LLLL..'],
   },
-  { name: 'Diamond Dinnerware', rows: ['...GF...', '..HLLH..', '.PUOOUP.', 'SLZAAKLM', '.PTOOTP.', '..HLLH..', '...GS...'] },
-  { name: 'The Valley', rows: ['P......P', 'LH....HL', 'GBP..PBE', 'DVLJJLYD', '.TGBBFT.', '..ZFGK..', '...OO...'] },
+  { name: t('Diamond Dinnerware', 'כלים בצורת יהלום'), rows: ['...GF...', '..HLLH..', '.PUOOUP.', 'SLZAAKLM', '.PTOOTP.', '..HLLH..', '...GS...'] },
+  { name: t('The Valley', 'העמק'), rows: ['P......P', 'LH....HL', 'GBP..PBE', 'DVLJJLYD', '.TGBBFT.', '..ZFGK..', '...OO...'] },
   {
-    name: 'Zig Zag Shelves',
+    name: t('Zig Zag Shelves', 'מדפים בזיגזג'),
     rows: ['PPPP....', '.LLLL...', '..MMEE..', '...DDDD.', '....OOOO', '...WIRQ.', '..PPPP..', '.LLLL...'],
   },
-  { name: 'Hourglass', rows: ['TTTTTTTT', '.HHHHHH.', '..GMEE..', '...AA...', '..GMFF..', '.LLLLLL.', 'RERERERE'] },
-  { name: 'Up the Shelf', rows: ['...AA...', '..ZFGK..', '.OGPPSO.', 'ZSJLLJGK', '...TT...', '...KZ...', '...IV...'] },
-  { name: 'Heavy Metal', rows: ['NNCCCCNN', 'Z.Z..K.K', 'GMGMEEEE', 'DLDLDLDL', 'PPPPPPPP', '.K.KZ.Z.'] },
-  { name: 'Fortress', rows: ['AAAAAAAA', 'C.FFGM.C', 'N.GPPS.N', 'A.QQGM.A', 'O......O', 'ZKZKZKZK'] },
+  { name: t('Hourglass', 'שעון חול'), rows: ['TTTTTTTT', '.HHHHHH.', '..GMEE..', '...AA...', '..GMFF..', '.LLLLLL.', 'RERERERE'] },
+  { name: t('Up the Shelf', 'למעלה על המדף'), rows: ['...AA...', '..ZFGK..', '.OGPPSO.', 'ZSJLLJGK', '...TT...', '...KZ...', '...IV...'] },
+  { name: t('Heavy Metal', 'מתכת כבדה'), rows: ['NNCCCCNN', 'Z.Z..K.K', 'GMGMEEEE', 'DLDLDLDL', 'PPPPPPPP', '.K.KZ.Z.'] },
+  { name: t('Fortress', 'מבצר'), rows: ['AAAAAAAA', 'C.FFGM.C', 'N.GPPS.N', 'A.QQGM.A', 'O......O', 'ZKZKZKZK'] },
   {
-    name: 'Full Kitchen',
+    name: t('Full Kitchen', 'מטבח מלא'),
     rows: ['AOOMFOOA', 'ZHHLLHHK', 'RMGUUSSE', 'LLZJJKLL', 'PPPCCPPP', 'FVZYYKVG', 'BBBBBBBB', 'JJJJJJJJ'],
   },
 ];

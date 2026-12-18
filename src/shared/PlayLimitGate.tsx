@@ -4,7 +4,7 @@ import {
   type PlayLimitState,
 } from './playLimit';
 import { KIDS_TRIVIA, TRIVIA, type TriviaQuestion } from './trivia';
-import { isKidsMode } from './kidsMode';
+import { isKidsMode, t as tr } from './kidsMode';
 
 type View = { kind: 'question'; q: TriviaQuestion; order: number[] } | { kind: 'right' } | { kind: 'wrong'; answer: string };
 
@@ -82,11 +82,11 @@ export function PlayLimitGate({ onExit, children }: { onExit: () => void; childr
   if (breaking) {
     return panel(
       <>
-        <div className="font-arcade text-[12px] mb-3">TIME OUT</div>
-        {view?.kind === 'wrong' && <p className="text-sm mb-2">Wrong! The answer was: <b>{view.answer}</b></p>}
-        <p className="text-sm mb-3">Go do something else together. The game opens again in</p>
+        <div className="font-arcade text-[12px] mb-3">{tr('TIME OUT', 'הפסקה')}</div>
+        {view?.kind === 'wrong' && <p className="text-sm mb-2">{tr('Wrong! The answer was:', 'לא נכון! התשובה הנכונה:')} <b>{view.answer}</b></p>}
+        <p className="text-sm mb-3">{tr('Go do something else together. The game opens again in', 'זמן לעשות משהו אחר ביחד. המשחק ייפתח שוב בעוד')}</p>
         <div className="font-arcade text-[22px] mb-4" aria-live="polite">{mmss(st.breakUntil - now)}</div>
-        <button className={btn} onClick={onExit}>◀ MAP</button>
+        <button className={btn} onClick={onExit}>{tr('◀ MAP', 'למפה ▶')}</button>
       </>,
     );
   }
@@ -96,13 +96,13 @@ export function PlayLimitGate({ onExit, children }: { onExit: () => void; childr
     const { q, order } = view;
     overlay = panel(
       <>
-        <div className="font-arcade text-[11px] mb-3">TIME-OUT TRIVIA</div>
+        <div className="font-arcade text-[11px] mb-3">{tr('TIME-OUT TRIVIA', 'שאלת הפסקה')}</div>
         <p className="text-base font-semibold mb-4">{q.q}</p>
         <div className="flex flex-col gap-2">
           {order.map((i) => (
             <button
               key={i}
-              className="gb-btn text-sm px-3 py-2 w-full text-left"
+              className="gb-btn text-sm px-3 py-2 w-full text-start"
               onClick={() => {
                 const n = Date.now();
                 if (i === 0) { update((s) => answeredRight(s, n)); setView({ kind: 'right' }); }
@@ -118,9 +118,9 @@ export function PlayLimitGate({ onExit, children }: { onExit: () => void; childr
   } else if (view?.kind === 'right') {
     overlay = panel(
       <>
-        <div className="font-arcade text-[12px] mb-3">CORRECT!</div>
-        <p className="text-sm mb-4">You earned 3 more minutes.</p>
-        <button className={btn} onClick={() => setView(null)}>KEEP PLAYING</button>
+        <div className="font-arcade text-[12px] mb-3">{tr('CORRECT!', 'נכון מאוד!')}</div>
+        <p className="text-sm mb-4">{tr('You earned 3 more minutes.', 'קיבלתם עוד 3 דקות משחק.')}</p>
+        <button className={btn} onClick={() => setView(null)}>{tr('KEEP PLAYING', 'ממשיכים לשחק')}</button>
       </>,
     );
   }
