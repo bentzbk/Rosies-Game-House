@@ -8,6 +8,7 @@ import { FOOD, LAP, WORLD, nextFood, pointAt } from './track';
 import { CPU_BUNNY, CPU_TURTLE, bunnyBrain, mulberry, turtleBrain, type Brain } from './ai';
 import { C, drawBunny, drawFood, drawParticles, drawTurtle, paintYard, stepParticles, type Particle } from './art';
 import { Sfx } from './audio';
+import { t } from '../../shared/kidsMode';
 
 const ID = meta.id;
 const FONT = '"Fredoka", "Baloo 2", "Trebuchet MS", system-ui, sans-serif';
@@ -32,8 +33,8 @@ interface Result {
   margin: number | null;
 }
 
-const fmt = (t: number) => `${t.toFixed(2)}s`;
-const names = ['Turtle', 'Bunny'];
+const fmt = (sec: number) => t(`${sec.toFixed(2)}s`, `${sec.toFixed(2)} שנ׳`);
+const names = [t('Turtle', 'צב'), t('Bunny', 'ארנב')];
 
 function useFont() {
   useEffect(() => {
@@ -401,7 +402,7 @@ export default function Game({ onExit }: GameProps) {
       e.photo = c;
       const loser = r.racers[1 - winner];
       const eta = (LAP - loser.s) / (loser.kind === 'turtle' ? 28 : TUNING.bunnySpeed);
-      e.photoCaption = eta < 1.2 ? 'PHOTO FINISH!' : `${names[winner].toUpperCase()} WINS!`;
+      e.photoCaption = eta < 1.2 ? t('PHOTO FINISH!', 'סיום צמוד!') : t(`${names[winner].toUpperCase()} WINS!`, `${names[winner]} ניצח!`);
     };
 
     const handleEvents = () => {
@@ -472,17 +473,17 @@ export default function Game({ onExit }: GameProps) {
           // the turtle's bar is a lap gauge (always exactly enough): coach the tapping speed instead
           if (mark) mark.style.opacity = '0';
           const pace = rc.v / TUNING.turtleMax;
-          if (rc.finished) status = 'Finished!';
-          else if (e.phase === 'count') status = 'Get ready to tap fast!';
-          else if (rc.v < 4) status = 'Tap to walk!';
+          if (rc.finished) status = t('Finished!', 'סיים!');
+          else if (e.phase === 'count') status = t('Get ready to tap fast!', 'להתכונן ללחוץ מהר!');
+          else if (rc.v < 4) status = t('Tap to walk!', 'ללחוץ כדי ללכת!');
           else if (pace < 0.72) {
-            status = 'Faster! Tap tap tap!';
+            status = t('Faster! Tap tap tap!', 'יותר מהר! טאפ טאפ טאפ!');
             tone = 'warn';
           } else if (pace < 0.88) {
-            status = 'Good pace, keep it up';
+            status = t('Good pace, keep it up', 'קצב טוב, להמשיך ככה');
             tone = 'good';
           } else {
-            status = 'Top speed! ✓';
+            status = t('Top speed! ✓', 'מהירות שיא! ✓');
             tone = 'good';
           }
         } else {
@@ -494,23 +495,23 @@ export default function Game({ onExit }: GameProps) {
             mark.style.left = `${Math.min(1, Math.max(0, need)) * 100}%`;
             mark.style.opacity = rc.finished || need > 1 || e.phase === 'menu' ? '0' : '1';
           }
-          if (rc.finished) status = 'Finished!';
-          else if (e.phase === 'count') status = 'Hold to run, let go on food';
+          if (rc.finished) status = t('Finished!', 'סיים!');
+          else if (e.phase === 'count') status = t('Hold to run, let go on food', 'להחזיק כדי לרוץ, לשחרר על אוכל');
           else if (rc.state === 'flop') {
-            status = 'Flopped! Recovering…';
+            status = t('Flopped! Recovering…', 'נפל! מתאושש…');
             tone = 'bad';
           } else if (rc.state === 'eat') {
-            status = `Munching… ${Math.round(rc.energy * 100)}%`;
+            status = t(`Munching… ${Math.round(rc.energy * 100)}%`, `אוכל… ${Math.round(rc.energy * 100)}%`);
             tone = 'good';
-          } else if (rc.state === 'sit') status = 'Sitting down to eat…';
-          else if (rc.state === 'wait') status = rc.energy < 0.99 ? 'No food here: hold to run' : 'Hold to run';
+          } else if (rc.state === 'sit') status = t('Sitting down to eat…', 'מתיישב לאכול…');
+          else if (rc.state === 'wait') status = rc.energy < 0.99 ? t('No food here: hold to run', 'אין כאן אוכל: להחזיק כדי לרוץ') : t('Hold to run', 'להחזיק כדי לרוץ');
           else if (rc.energy < need && nf >= 0) {
-            status = "Won't reach the food!";
+            status = t("Won't reach the food!", 'לא יגיע לאוכל!');
             tone = 'bad';
           } else if (rc.energy < 0.25) {
-            status = 'Hungry! Stop on food';
+            status = t('Hungry! Stop on food', 'רעב! לעצור על אוכל');
             tone = 'warn';
-          } else status = 'Zoom!';
+          } else status = t('Zoom!', 'זום!');
         }
         const st = U.status[i];
         if (st && st.textContent !== status) {
@@ -676,9 +677,9 @@ export default function Game({ onExit }: GameProps) {
         ctx.textBaseline = 'middle';
         ctx.lineWidth = 8;
         ctx.strokeStyle = '#3a2618';
-        ctx.strokeText('GO!', 0, 0);
+        ctx.strokeText(t('GO!', 'קדימה!'), 0, 0);
         ctx.fillStyle = '#ffd43a';
-        ctx.fillText('GO!', 0, 0);
+        ctx.fillText(t('GO!', 'קדימה!'), 0, 0);
         ctx.restore();
       }
       if (e.slow < 0.9 && e.phase === 'race') {
@@ -769,8 +770,8 @@ export default function Game({ onExit }: GameProps) {
       >
         <div className="flex items-center gap-1.5 px-2 pt-1.5">
           <img src={turtle ? icons.turtle : icons.bunny} alt="" className="w-7 h-7 -my-1" />
-          <div className="font-bold text-[15px] leading-none">{turtle ? 'TURTLE' : 'BUNNY'}</div>
-          <div className="ml-auto text-[11px] font-bold opacity-70 tracking-wider">{mode === '2p' ? (turtle ? 'P1' : 'P2') : isHuman ? 'YOU' : 'CPU'}</div>
+          <div className="font-bold text-[15px] leading-none">{turtle ? t('TURTLE', 'צב') : t('BUNNY', 'ארנב')}</div>
+          <div className="ml-auto text-[11px] font-bold opacity-70 tracking-wider">{mode === '2p' ? (turtle ? t('P1', 'שחקן 1') : t('P2', 'שחקן 2')) : isHuman ? t('YOU', 'אני') : t('CPU', 'מחשב')}</div>
         </div>
         <div className="px-2 pt-1">
           <div className="yr-bar">
@@ -788,13 +789,13 @@ export default function Game({ onExit }: GameProps) {
             onPointerCancel={turtle ? undefined : onBunnyUp}
             onLostPointerCapture={turtle ? undefined : onBunnyUp}
             onContextMenu={(ev) => ev.preventDefault()}
-            aria-label={turtle ? 'Turtle: tap to step' : 'Bunny: hold to run'}
+            aria-label={turtle ? t('Turtle: tap to step', 'צב: ללחוץ כדי לצעוד') : t('Bunny: hold to run', 'ארנב: להחזיק כדי לרוץ')}
           >
-            <span className="yr-big-label">{turtle ? 'TAP' : 'HOLD'}</span>
-            <span className="yr-big-sub">{turtle ? 'tap fast & keep going' : 'let go on food to eat'}</span>
+            <span className="yr-big-label">{turtle ? t('TAP', 'ללחוץ') : t('HOLD', 'להחזיק')}</span>
+            <span className="yr-big-sub">{turtle ? t('tap fast & keep going', 'ללחוץ מהר ולהמשיך') : t('let go on food to eat', 'לשחרר על אוכל כדי לאכול')}</span>
           </button>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-[13px] font-bold opacity-60 px-2 text-center">Computer</div>
+          <div className="flex-1 flex items-center justify-center text-[13px] font-bold opacity-60 px-2 text-center">{t('Computer', 'מחשב')}</div>
         )}
       </div>
     );
@@ -835,7 +836,7 @@ export default function Game({ onExit }: GameProps) {
             <button
               className="w-9 h-9 rounded-full border-[3px] flex items-center justify-center text-[15px] bg-[#fbf3e2]"
               style={{ borderColor: ink, boxShadow: `0 3px 0 ${ink}` }}
-              aria-label={muted ? 'Unmute' : 'Mute'}
+              aria-label={muted ? t('Unmute', 'להדליק צליל') : t('Mute', 'להשתיק')}
               onClick={() => {
                 sfx.current.unlock();
                 setMuted((m) => !m);
@@ -847,7 +848,7 @@ export default function Game({ onExit }: GameProps) {
           </div>
           {phase === 'after' && (
             <button className="yr-btn gold absolute left-1/2 -translate-x-1/2 text-[14px] !py-1.5" style={{ bottom: 10 }} onClick={skipAfter}>
-              SKIP TO RESULTS ▸
+              {t('SKIP TO RESULTS ▸', 'לדלג לתוצאות ◂')}
             </button>
           )}
         </div>
@@ -858,34 +859,34 @@ export default function Game({ onExit }: GameProps) {
             <div className="yr-card w-full max-w-[350px] px-5 pt-4 pb-5 text-center">
               <div className="flex justify-center items-end gap-1">
                 <img src={icons.turtle} alt="" className="w-14 h-14" />
-                <div className="text-[13px] font-bold tracking-[0.2em] opacity-60 pb-4">VS</div>
+                <div className="text-[13px] font-bold tracking-[0.2em] opacity-60 pb-4">{t('VS', 'נגד')}</div>
                 <img src={icons.bunny} alt="" className="w-14 h-14" />
               </div>
-              <h1 className="text-[30px] font-bold leading-none">Turtle vs Bunny</h1>
-              <div className="text-[13px] font-semibold tracking-[0.25em] opacity-60 mt-1">ONE LAP OF THE YARD</div>
+              <h1 className="text-[30px] font-bold leading-none">{t('Turtle vs Bunny', 'צב נגד ארנב')}</h1>
+              <div className="text-[13px] font-semibold tracking-[0.25em] opacity-60 mt-1">{t('ONE LAP OF THE YARD', 'סיבוב אחד בחצר')}</div>
               <p className="text-[14px] leading-snug mt-3 text-left">
-                <b>Turtle:</b> tap tap tap! The faster you keep tapping, the faster it walks, and it never runs out of energy.
+                <b>{t('Turtle:', 'צב:')}</b> {t('tap tap tap! The faster you keep tapping, the faster it walks, and it never runs out of energy.', 'טאפ טאפ טאפ! ככל שלוחצים מהר יותר, הוא הולך מהר יותר, והכוח שלו לא נגמר אף פעם.')}
               </p>
               <p className="text-[14px] leading-snug mt-1.5 text-left">
-                <b>Bunny:</b> hold to zoom. Let go on a food patch to stop and eat. Run dry and you flop!
+                <b>{t('Bunny:', 'ארנב:')}</b> {t('hold to zoom. Let go on a food patch to stop and eat. Run dry and you flop!', 'להחזיק כדי לזנק. לשחרר על אוכל כדי לעצור ולאכול. אם הכוח נגמר — נופלים!')}
               </p>
               <div className="flex flex-col gap-2 mt-4">
                 <button className="yr-btn gold text-[18px]" onClick={() => startRace('2p')}>
-                  2 PLAYERS · ONE PHONE
+                  {t('2 PLAYERS · ONE PHONE', '2 שחקנים · טלפון אחד')}
                 </button>
-                <div className="text-[12px] font-bold tracking-[0.15em] opacity-60 mt-1">OR VS THE COMPUTER, AS…</div>
+                <div className="text-[12px] font-bold tracking-[0.15em] opacity-60 mt-1">{t('OR VS THE COMPUTER, AS…', 'או נגד המחשב, בתור…')}</div>
                 <div className="flex gap-2">
                   <button className="yr-btn green flex-1 text-[16px]" onClick={() => startRace('turtle')}>
-                    TURTLE
+                    {t('TURTLE', 'צב')}
                   </button>
                   <button className="yr-btn pink flex-1 text-[16px]" onClick={() => startRace('bunny')}>
-                    BUNNY
+                    {t('BUNNY', 'ארנב')}
                   </button>
                 </div>
               </div>
               {(best.turtle > 0 || best.bunny > 0) && (
                 <div className="text-[13px] font-semibold mt-3 opacity-80">
-                  Best lap: Turtle {best.turtle ? fmt(best.turtle) : '–'} · Bunny {best.bunny ? fmt(best.bunny) : '–'}
+                  {t(`Best lap: Turtle ${best.turtle ? fmt(best.turtle) : '–'} · Bunny ${best.bunny ? fmt(best.bunny) : '–'}`, `הסיבוב הכי מהיר: צב ${best.turtle ? fmt(best.turtle) : '–'} · ארנב ${best.bunny ? fmt(best.bunny) : '–'}`)}
                 </div>
               )}
             </div>
@@ -896,27 +897,27 @@ export default function Game({ onExit }: GameProps) {
           <div className="absolute inset-0 flex items-center justify-center px-4" style={{ background: 'rgba(40,24,12,0.45)' }}>
             <div className="yr-card w-full max-w-[340px] px-5 pt-4 pb-5 text-center">
               <img src={result.winner === T ? icons.turtle : icons.bunny} alt="" className="w-16 h-16 mx-auto" />
-              <h2 className="text-[30px] font-bold leading-none">{winnerName} wins!</h2>
+              <h2 className="text-[30px] font-bold leading-none">{t(`${winnerName} wins!`, `${winnerName} ניצח!`)}</h2>
               <div className="text-[14px] font-semibold mt-1 opacity-75">
-                {result.margin !== null ? (result.margin < 0.3 ? `By a whisker: ${fmt(result.margin)}` : `By ${fmt(result.margin)}`) : 'The other one never made it home'}
+                {result.margin !== null ? (result.margin < 0.3 ? t(`By a whisker: ${fmt(result.margin)}`, `ממש בקצת: ${fmt(result.margin)}`) : t(`By ${fmt(result.margin)}`, `בהפרש ${fmt(result.margin)}`)) : t('The other one never made it home', 'השני לא הגיע הביתה')}
               </div>
               <div className="mt-3 flex flex-col gap-1 text-[16px]">
                 {[T, B].map((i) => (
                   <div key={i} className="flex items-center gap-2 px-3 py-1 rounded-lg" style={{ background: i === T ? '#dcebc0' : '#fbe0e4' }}>
                     <img src={i === T ? icons.turtle : icons.bunny} alt="" className="w-7 h-7" />
                     <span className="font-bold">{names[i]}</span>
-                    {!human(mode, i) && <span className="text-[11px] font-bold opacity-60">CPU</span>}
-                    <span className="ml-auto font-bold tabular-nums">{result.times[i] !== null ? fmt(result.times[i]!) : 'DNF'}</span>
-                    {result.newBest[i] && <span className="text-[11px] font-bold text-[#b3261e]">BEST!</span>}
+                    {!human(mode, i) && <span className="text-[11px] font-bold opacity-60">{t('CPU', 'מחשב')}</span>}
+                    <span className="ml-auto font-bold tabular-nums">{result.times[i] !== null ? fmt(result.times[i]!) : t('DNF', 'לא סיים')}</span>
+                    {result.newBest[i] && <span className="text-[11px] font-bold text-[#b3261e]">{t('BEST!', 'שיא!')}</span>}
                   </div>
                 ))}
               </div>
               <div className="text-[13px] font-semibold mt-2 opacity-75">
-                Best lap: Turtle {best.turtle ? fmt(best.turtle) : '–'} · Bunny {best.bunny ? fmt(best.bunny) : '–'}
+                {t(`Best lap: Turtle ${best.turtle ? fmt(best.turtle) : '–'} · Bunny ${best.bunny ? fmt(best.bunny) : '–'}`, `הסיבוב הכי מהיר: צב ${best.turtle ? fmt(best.turtle) : '–'} · ארנב ${best.bunny ? fmt(best.bunny) : '–'}`)}
               </div>
               <div className="flex gap-2 mt-4">
                 <button className="yr-btn gold flex-1 text-[16px]" onClick={() => startRace(mode)}>
-                  REMATCH
+                  {t('REMATCH', 'משחק חוזר')}
                 </button>
                 <button
                   className="yr-btn flex-1 text-[16px]"
@@ -926,7 +927,7 @@ export default function Game({ onExit }: GameProps) {
                     setPhase('menu');
                   }}
                 >
-                  MODES
+                  {t('MODES', 'בחירת מצב')}
                 </button>
               </div>
             </div>
@@ -936,8 +937,8 @@ export default function Game({ onExit }: GameProps) {
         {paused && racing && (
           <button className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(40,24,12,0.45)' }} onClick={resume}>
             <div className="yr-card px-8 py-5 text-center">
-              <div className="text-[28px] font-bold">Paused</div>
-              <div className="text-[14px] mt-1 opacity-75">Tap to continue</div>
+              <div className="text-[28px] font-bold">{t('Paused', 'הפסקה')}</div>
+              <div className="text-[14px] mt-1 opacity-75">{t('Tap to continue', 'ללחוץ כדי להמשיך')}</div>
             </div>
           </button>
         )}
@@ -963,14 +964,14 @@ function drawRoof(g: CanvasRenderingContext2D, e: Engine) {
   g.textBaseline = 'middle';
   g.fillStyle = 'rgba(255,255,240,0.7)';
   g.font = `600 11px ${FONT}`;
-  g.fillText('RACE CLOCK', x0 + w / 2, y0 + 19);
-  const t = r.t;
+  g.fillText(t('RACE CLOCK', 'שעון המרוץ'), x0 + w / 2, y0 + 19);
+  const clock = r.t;
   g.fillStyle = '#fffbe8';
   g.font = `700 34px ${FONT}`;
-  g.fillText(t.toFixed(1), x0 + w / 2, y0 + 52);
+  g.fillText(clock.toFixed(1), x0 + w / 2, y0 + 52);
   g.fillStyle = 'rgba(255,255,240,0.55)';
   g.font = `600 10px ${FONT}`;
-  const lead = r.winner >= 0 ? `${names[r.winner]} won!` : r.racers[T].s === r.racers[B].s ? 'One lap · first home wins' : `${r.racers[T].s > r.racers[B].s ? 'Turtle' : 'Bunny'} leads`;
+  const lead = r.winner >= 0 ? t(`${names[r.winner]} won!`, `${names[r.winner]} ניצח!`) : r.racers[T].s === r.racers[B].s ? t('One lap · first home wins', 'סיבוב אחד · הראשון בבית מנצח') : t(`${names[r.racers[T].s > r.racers[B].s ? T : B]} leads`, `${names[r.racers[T].s > r.racers[B].s ? T : B]} מוביל`);
   g.fillText(lead, x0 + w / 2, y0 + 78);
   // progress strip
   const py = 180;
@@ -983,7 +984,7 @@ function drawRoof(g: CanvasRenderingContext2D, e: Engine) {
   g.strokeRect(x0, py, w, 70);
   g.fillStyle = C.ink;
   g.font = `600 10px ${FONT}`;
-  g.fillText('LAP PROGRESS', x0 + w / 2, py + 12);
+  g.fillText(t('LAP PROGRESS', 'התקדמות בסיבוב'), x0 + w / 2, py + 12);
   const bars: [number, string, string][] = [
     [r.racers[T].s / LAP, '#7fb24a', 'T'],
     [r.racers[B].s / LAP, '#f2a0b0', 'B'],

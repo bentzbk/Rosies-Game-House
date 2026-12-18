@@ -1,10 +1,11 @@
 import type { GameMeta } from '../../shared/types';
+import { t } from '../../shared/kidsMode';
 
 export const meta: GameMeta = {
   id: 'yard-race',
-  title: 'Turtle vs Bunny Race',
+  title: t('Turtle vs Bunny Race', 'מרוץ הצב והארנב'),
   room: 'yard',
   spot: 'turtle-pool',
-  blurb: 'Race a lap of the yard: the bunny is fast but must stop to eat, the turtle never stops.',
+  blurb: t('Race a lap of the yard: the bunny is fast but must stop to eat, the turtle never stops.', 'מרוץ סיבוב אחד בחצר: הארנב מהיר אבל חייב לעצור לאכול, הצב לא עוצר אף פעם.'),
   status: 'ready',
 };

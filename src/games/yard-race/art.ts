@@ -5,6 +5,7 @@
  * (see track.ts); the caller sets the transform.
  */
 import { mulberry } from './ai';
+import { t } from '../../shared/kidsMode';
 import { FOOD, HOUSE, LAP, POOL, TRACK_W, WALL, WORLD, pointAt, type FoodKind } from './track';
 
 export const C = {
@@ -832,12 +833,12 @@ function drawDandelions(g: Ctx, x: number, y: number, r: number, t: number) {
 }
 
 /** Food spots: a tinted stopping zone on the track plus the plant beside it. `active` = a bunny is eating here. */
-export function drawFood(g: Ctx, t: number, active: boolean[], highlight: number, cue = -1) {
+export function drawFood(g: Ctx, time: number, active: boolean[], highlight: number, cue = -1) {
   FOOD.forEach((f, i) => {
     // zone band on the track
     g.save();
     g.lineCap = 'butt';
-    const pulse = cue === i ? 0.6 : highlight === i ? 0.3 + Math.sin(t * 6) * 0.1 : 0.2;
+    const pulse = cue === i ? 0.6 : highlight === i ? 0.3 + Math.sin(time * 6) * 0.1 : 0.2;
     g.strokeStyle = cue === i ? `rgba(255,236,120,${pulse})` : `rgba(150,215,90,${pulse})`;
     g.lineWidth = TRACK_W - 2;
     g.beginPath();
@@ -862,7 +863,7 @@ export function drawFood(g: Ctx, t: number, active: boolean[], highlight: number
     }
     g.restore();
     const c = pointAt((f.s0 + f.s1) / 2, f.side * (TRACK_W / 2 + 1));
-    const bob = active[i] ? Math.sin(t * 22) * 0.6 : 0;
+    const bob = active[i] ? Math.sin(time * 22) * 0.6 : 0;
     g.fillStyle = 'rgba(40,20,10,0.3)';
     ellipse(g, c.x + 1.5, c.y + 2, 11, 9.5);
     g.fill();
@@ -872,7 +873,7 @@ export function drawFood(g: Ctx, t: number, active: boolean[], highlight: number
     g.fillStyle = '#5e3820';
     ellipse(g, c.x, c.y + 1, 9, 7.5);
     g.fill();
-    drawFoodIcon(g, f.kind, c.x + bob, c.y, 10.5, t, active[i] ? 0.6 : 0);
+    drawFoodIcon(g, f.kind, c.x + bob, c.y, 10.5, time, active[i] ? 0.6 : 0);
     if (cue === i) {
       // speech-bubble cue beside the patch
       const mp = pointAt((f.s0 + f.s1) / 2, f.side * (TRACK_W / 2 + 26));
@@ -880,7 +881,7 @@ export function drawFood(g: Ctx, t: number, active: boolean[], highlight: number
       g.font = '700 9px "Fredoka", system-ui, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      const w = g.measureText('LET GO!').width + 8;
+      const w = g.measureText(t('LET GO!', 'לשחרר!')).width + 8;
       const m = { x: Math.max(WALL + w / 2 + 2, Math.min(WORLD.w - WALL - w / 2 - 2, mp.x)), y: Math.max(WALL + 9, Math.min(WORLD.h - WALL - 9, mp.y)) };
       g.fillStyle = '#fff8ea';
       g.strokeStyle = C.ink;
@@ -889,7 +890,7 @@ export function drawFood(g: Ctx, t: number, active: boolean[], highlight: number
       g.fill();
       g.stroke();
       g.fillStyle = C.ink;
-      g.fillText('LET GO!', m.x, m.y + 0.5);
+      g.fillText(t('LET GO!', 'לשחרר!'), m.x, m.y + 0.5);
       g.restore();
     }
   });
