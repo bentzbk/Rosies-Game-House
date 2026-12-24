@@ -396,6 +396,7 @@ export class Game {
     }
   }
   up(pid: number, x: number, y: number, cancel = false) {
+    this.sfx.unlock(); // on touch screens sound is only allowed once a finger lifts
     const p = this.pressed.get(pid);
     this.pressed.delete(pid);
     if (!p) return;
