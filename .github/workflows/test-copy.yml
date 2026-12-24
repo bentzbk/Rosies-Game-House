@@ -29,3 +29,22 @@ jobs:
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Test copy of ${GITHUB_SHA::7}"
           git -c http.https://github.com/.extraheader="$auth" push -qf "$remote" test-copy
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The published server sends people to the real Google and refuses a made-up answer
+        run: |
+          cat > /tmp/look.mjs <<'J'
+          const B = 'https://rosies-game-house-play.ben-baichmankass.workers.dev', c = 'a'.repeat(64);
+          const ok = (v, m) => { console.log(v ? 'ok' : 'FAILED', m); if (!v) process.exit(1); };
+          const out = await fetch(`${B}/api/google/start?c=${c}&back=${encodeURIComponent(B + '/')}`, { redirect: 'manual' }), to = new URL(out.headers.get('Location'));
+          ok(out.status === 302 && to.origin === 'https://accounts.google.com', 'off to Google');
+          const b = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
+          const id_token = `${b({ alg: 'RS256', kid: 'made-up' })}.${b({ nonce: to.searchParams.get('nonce') })}.AAAA`;
+          const back = await fetch(`${B}/api/google/done`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ state: to.searchParams.get('state'), id_token }) });
+          // "later" would mean that the server can't load Google's keys
+          ok(back.status === 303 && back.headers.get('Location') === `${B}/#/signed/failed`, `a made-up answer is refused after a look at Google's keys: ${back.status} ${back.headers.get('Location')}`);
+          for (const p of ['signup', 'password']) ok((await fetch(`${B}/api/${p}`, { method: 'POST', body: '{}' })).status === 404, `no ${p}`);
+          ok((await fetch(`${B}/api/players`)).status === 401, 'the list of players is closed');
+          J
+          node /tmp/look.mjs
