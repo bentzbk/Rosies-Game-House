@@ -1,0 +1,15 @@
+{
+  // The game server: accounts, invites and two-player tables. See README.md in this folder.
+  "name": "rosies-game-house-play",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      { "name": "PLAYERS", "class_name": "Players" },
+      { "name": "TABLES", "class_name": "Table" }
+    ]
+  },
+  // SQLite-backed objects are the kind that Cloudflare's free plan includes.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Players", "Table"] }]
+}
