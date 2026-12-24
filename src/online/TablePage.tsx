@@ -65,7 +65,7 @@ export default function TablePage({ id }: { id: string }) {
   );
 }
 
-function Room({ id }: { id: string }) {
+function Room({ id }: { id: string; key?: string }) {
   const h = useTable(id);
   if (h.link === 'gone') return <Page title="PLAY ONLINE" onBack={toGames} back="GAMES"><Panel><p>This game isn't here any more.</p><Btn main onClick={toGames}>Your games</Btn></Panel></Page>;
   const wait = <Page title="PLAY ONLINE" onBack={toGames} back="GAMES"><Panel><p>Connecting…</p></Panel></Page>;
