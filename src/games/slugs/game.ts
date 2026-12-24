@@ -2,7 +2,7 @@
  * Slugs on screen: menus, camera, touch aiming, the fight and its effects. Everything is drawn on one canvas and
  * always wide: on an upright phone index.tsx turns it a quarter turn. The rules live in sim.ts; this file only shows and steers them.
  */
-import { t } from '../../shared/kidsMode';
+import { isKidsMode, t } from '../../shared/kidsMode';
 import { load, save } from '../../shared/storage';
 import { roundEnded } from '../../shared/playLimit';
 import { renderStatic } from '../../map/art';
@@ -235,7 +235,7 @@ export class Game {
 
   /** Back button: true when it was used inside the game. */
   back(): boolean {
-    if (this.net) { if (this.m?.phase === 'over' || this.quit || this.watch) return false; this.quit = true; return true; }
+    if (this.net) return false; // the online page asks before leaving
     if (this.screen === 'play' && this.m && this.m.phase !== 'over' && !this.quit) { this.quit = true; return true; }
     if (this.screen === 'play' || this.screen === 'setup' || this.screen === 'help') { this.quit = false; this.m = null; this.screen = 'title'; this.sfx.motor(null); return true; }
     return false;
@@ -250,7 +250,7 @@ export class Game {
 
   private update(dt: number) {
     const m = this.m!;
-    if (!this.quit || this.net?.live) {
+    if (!this.quit) {
       this.acc += dt;
       while (this.acc >= DT) {
         this.acc -= DT;
@@ -576,6 +576,7 @@ export class Game {
     const m = this.m;
     this.sfx.click();
     if (id === 'mode-solo' || id === 'mode-pass') { this.mode = id === 'mode-solo' ? 'solo' : 'pass'; this.screen = 'setup'; }
+    else if (id === 'online') window.location.hash = '#/online/slugs';
     else if (id === 'help') this.screen = 'help';
     else if (id === 'home' && this.net) this.onLeave();
     else if (id === 'skip' && this.watch?.final) this.settle(this.watch.final);
@@ -699,7 +700,8 @@ export class Game {
     const sy = h * 0.79, k = Math.min(w / 390, h / 390) * 1.7;
     this.slugArt(cx - 62 * k / 2, sy, k, 0, 1, 'aim'); this.slugArt(cx + 66 * k / 2, sy, k, 1, -1, 'ok', 2);
     const bw = Math.min(300 * u, w * 0.4), bh = 62 * u, bx = w * 0.78 - bw / 2;
-    let y = Math.max(14, h / 2 - 145 * u) + 20 * u;
+    const online = !isKidsMode();
+    let y = online ? Math.max(8, h / 2 - 145 * u) : h / 2 - 101 * u;
     const st = load('slugs', 'stats', { played: 0, won: 0 });
     let by = this.button('mode-solo', bx, y, bw, bh, '#f2b632');
     this.text(t('1 player', 'שחקן אחד'), bx + bw / 2, by + bh * 0.36, 22 * u); this.text(st.won ? t(`against the computer · ${st.won} won`, `נגד המחשב · ${st.won} ניצחונות`) : t('against the computer', 'נגד המחשב'), bx + bw / 2, by + bh * 0.72, 13 * u, INK, 'center', 500);
@@ -707,6 +709,11 @@ export class Game {
     by = this.button('mode-pass', bx, y, bw, bh, '#e8739a');
     this.text(t('2 to 4 players', '2 עד 4 שחקנים'), bx + bw / 2, by + bh * 0.36, 22 * u); this.text(t('one phone, passed around', 'טלפון אחד, עובר מיד ליד'), bx + bw / 2, by + bh * 0.72, 13 * u, INK, 'center', 500);
     y += bh + 16 * u;
+    if (online) {
+      by = this.button('online', bx, y, bw, bh, '#4fb6b0');
+      this.text(t('Play a friend online', 'משחקים עם חבר ברשת'), bx + bw / 2, by + bh * 0.36, 22 * u); this.text(t('each on your own phone', 'כל אחד בטלפון שלו'), bx + bw / 2, by + bh * 0.72, 13 * u, INK, 'center', 500);
+      y += bh + 16 * u;
+    }
     const hw = (bw - 12 * u) * 0.66;
     by = this.button('help', bx, y, hw, 46 * u, PAPER); this.text(t('How to play', 'איך משחקים'), bx + hw / 2, by + 23 * u, 16 * u);
     by = this.button('sound', bx + hw + 12 * u, y, bw - hw - 12 * u, 46 * u, PAPER); this.speaker(bx + hw + 12 * u + (bw - hw - 12 * u) / 2, by + 23 * u, u);
@@ -1140,8 +1147,7 @@ export class Game {
     this.hits = [];
     const cw = Math.min(300 * u, w - 30), ch = 150 * u, x = (w - cw) / 2, y = (h - ch) / 2;
     this.card(x, y, cw, ch);
-    this.text(t('Leave this fight?', 'לעזוב את הקרב?'), w / 2, y + (this.net ? 28 : 36) * u, 21 * u);
-    if (this.net) this.text(this.net.live ? t('Your clock keeps running.', 'השעון שלך ממשיך לרוץ.') : t('This turn starts over when you come back.', 'התור הזה יתחיל מחדש כשתחזרו.'), w / 2, y + 54 * u, 12.5 * u, '#6b5548', 'center', 500);
+    this.text(t('Leave this fight?', 'לעזוב את הקרב?'), w / 2, y + 36 * u, 21 * u);
     const hw = (cw - 50 * u) / 2;
     let by = this.button('stay', x + 20 * u, y + 76 * u, hw, 48 * u, '#8fcc58'); this.text(t('Stay', 'נשארים'), x + 20 * u + hw / 2, by + 24 * u, 17 * u);
     by = this.button('home', x + 30 * u + hw, y + 76 * u, hw, 48 * u, '#ff8a7a'); this.text(t('Leave', 'עוזבים'), x + 30 * u + hw * 1.5, by + 24 * u, 17 * u);
