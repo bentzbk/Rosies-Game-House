@@ -15,6 +15,7 @@ export type SpotId =
   | 'kitchen-cabinets'
   | 'kitchen-counter'
   | 'bathroom-floor'
+  | 'bathroom-drain'
   | 'turtle-pool';
 
 export interface GameProps {
