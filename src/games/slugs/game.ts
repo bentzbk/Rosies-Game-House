@@ -10,16 +10,17 @@ import { ROOM_BOXES, TILE } from '../../map/layout';
 import { drawCrate, drawLettuce, drawSlug, drawTurtle, drawWeapon, NAMES, paw, TEAMS, WEAPON_NAME, WEAPON_TIP, type Mood } from './actors';
 import { Planner, type Skill } from './ai';
 import { Sfx } from './audio';
+import { Sender, Watch, type SlugsTable, type TurnRecord } from './online';
 import { MAPS, type Liquid, type MapId } from './maps';
 import { INK, PAD, PAD_TOP, TS, paintTerrain, paintWall, punch, rr, smear, type Ctx } from './scenery';
-import { DT, H, MAX_SPEED, Match, R, SLIME, START_HP, ROCKET_FUEL, STEERS, TURN_TIME, USE, W, WEAPONS, flyProj, heading, heave, muzzle, solid, type Ev, type ProjKind, type Slug, type WeaponId } from './sim';
+import { DT, H, MAX_SPEED, Match, R, SLIME, START_HP, ROCKET_FUEL, STEERS, TURN_TIME, USE, W, WEAPONS, flyProj, heading, heave, muzzle, solid, type Ev, type ProjKind, type Setup, type Slug, type State, type WeaponId } from './sim';
 
 export const FONT = "Fredoka, Rubik, 'Trebuchet MS', system-ui, sans-serif";
 const PAPER = '#fbf6e6';
 const RTL = t('ltr', 'rtl') === 'rtl';
 const P2 = Math.PI * 2;
 type Screen = 'title' | 'setup' | 'help' | 'play';
-type Mode = 'solo' | 'pass';
+type Mode = 'solo' | 'pass' | 'online';
 
 interface Bit { x: number; y: number; vx: number; vy: number; g: number; life: number; max: number; r: number; col: string; kind: 'dot' | 'puff' | 'bubble' | 'ring' | 'splat' | 'star' }
 interface Pop { x: number; y: number; text: string; col: string; life: number }
@@ -100,6 +101,15 @@ export class Game {
   private dealt = 0;
   private overT = 0;
   taught = load<number>('slugs', 'taught', 0);
+  /** Set when this is a game against someone on another device. */
+  private net: SlugsTable | null = null;
+  private sender = new Sender();
+  /** The other player's turn, while it is being shown or waited for. */
+  private watch: Watch | null = null;
+  private unlisten: (() => void) | null = null;
+  private beat = 0;
+  /** Leaves an online game. */
+  onLeave: () => void = () => {};
 
   constructor(private cv: HTMLCanvasElement) { this.c = cv.getContext('2d')!; }
 
@@ -122,14 +132,17 @@ export class Game {
   }
   start() {
     save('slugs', 'mode', this.mode); save('slugs', 'map', this.map); save('slugs', 'skill', this.skill); save('slugs', 'teams', this.nTeams);
+    const teams = this.mode === 'solo' ? [{ cpu: false }, { cpu: true }] : Array.from({ length: this.nTeams }, () => ({ cpu: false }));
+    this.begin({ map: this.map, seed: this.seed ?? Math.floor(Math.random() * 1e9), teams, perTeam: teams.length > 2 ? 2 : 3, hotseat: this.mode === 'pass' });
+  }
+  private begin(setup: Setup) {
     this.painted = this.painted === this.map ? this.painted : null;
     this.m = null;
     const map = MAPS.find((q) => q.id === this.map)!;
     if (this.painted !== this.map) this.wall = paintWall(map);
     this.terrain = paintTerrain(map);
     this.painted = this.map;
-    const teams = this.mode === 'solo' ? [{ cpu: false }, { cpu: true }] : Array.from({ length: this.nTeams }, () => ({ cpu: false }));
-    this.m = new Match({ map: this.map, seed: this.seed ?? Math.floor(Math.random() * 1e9), teams, perTeam: teams.length > 2 ? 2 : 3, hotseat: this.mode === 'pass' });
+    this.m = new Match(setup);
     this.shown.clear(); this.lastAng.clear();
     for (const s of this.m.slugs) this.shown.set(s.id, s.hp);
     this.bits = []; this.pops = []; this.says = []; this.ghosts = [];
@@ -139,8 +152,90 @@ export class Game {
     this.free = 1.3;
     this.screen = 'play';
   }
+  // ---------------------------------------------------------------- against another device
+
+  /** Opens a game from the online table, showing the other player's latest turn first if there is one. */
+  join(net: SlugsTable) {
+    this.net = net; this.mode = 'online';
+    this.map = MAPS.find((q) => q.id === net.options.map)?.id ?? 'bathroom';
+    this.begin({ map: this.map, seed: net.seed, teams: [{ cpu: false }, { cpu: false }], perTeam: 3, hotseat: false, clock: net.live });
+    const { state, last } = net.start;
+    if (last && last.seat !== net.seat) {
+      if (last.before) this.restore(last.before);
+      this.watch = new Watch(); this.watch.finish(last);
+    } else {
+      if (state) this.restore(state);
+      this.nextWatch();
+    }
+    this.unlisten = net.listen({
+      acts: (a) => { this.watch?.add(a); },
+      turn: (r) => { if (r.seat === net.seat) return; if (this.watch) this.watch.finish(r); else this.settle(r); },
+    });
+  }
+  /** Whose go it is decides whether this device plays or watches. */
+  private nextWatch() {
+    const m = this.m!;
+    this.watch = m.phase !== 'over' && m.team !== this.net!.seat ? new Watch() : null;
+    this.sender = new Sender(); this.beat = 0;
+  }
+  /** Puts the other device's match in place of this one, redrawing the room only if the ground differs. */
+  private restore(q: State): boolean {
+    const m = this.m!, was = JSON.stringify(m.holes);
+    if (!m.load(q)) { console.error('Slugs: could not read the saved match'); return false; }
+    if (JSON.stringify(m.holes) !== was) { this.terrain = paintTerrain(m.map); for (const [x, y, r, k] of m.holes) this.scar(x, y, r, k); }
+    this.aim = null; this.spot = null;
+    return true;
+  }
+  /** One tick of an online game. False when there is nothing to play yet. */
+  private netTick(): boolean {
+    const m = this.m!, net = this.net!, w = this.watch;
+    if (w) {
+      let n = 1;
+      // time the other player spent thinking goes by quickly, and a live game catches up when it has fallen behind
+      if (w.final && m.phase === 'aim') { const i = w.idle(m); if (i > 50) n = Math.min(40, i - 45); } else if (!w.final && w.upto - m.turnTick > 60) n = 2;
+      while (n-- > 0 && !m.history.length) {
+        const r = w.tick(m);
+        if (r === 'wait') return false;
+        if (r === 'done') break;
+        this.consume(m.events); m.events.length = 0;
+      }
+      if (m.history.length || (w.final && m.turnTick >= w.upto)) {
+        // through: the state that came with the turn settles any difference
+        if (!w.final) return false;
+        this.settle(w.final);
+        return true;
+      }
+      this.hintAim(w);
+      return true;
+    }
+    this.control();
+    m.step();
+    this.consume(m.events); m.events.length = 0;
+    const log = m.history[0];
+    if (log) {
+      const state = m.save(), over = m.phase === 'over' ? { winner: m.winner as 0 | 1 | -1 } : undefined;
+      m.history = [];
+      net.endTurn({ acts: [...log.acts, { n: log.ticks, a: 'z' }], state, ...(over ? { over } : {}) });
+      this.nextWatch();
+    } else if (net.live && ++this.beat % 12 === 0 && m.phase !== 'over') net.stream(this.sender.next(m));
+    return true;
+  }
+  private settle(r: TurnRecord) { this.watch = null; this.restore(r.state); this.nextWatch(); }
+  /** Shows the other player's aim swinging round just before the shot, when it is known ahead of time. */
+  private hintAim(w: Watch) {
+    const m = this.m!, f = w.shot;
+    if (!f || m.phase !== 'aim') { this.aim = null; this.spot = null; return; }
+    const left = f.n - m.turnTick;
+    if (left > 45 || left < 0) return;
+    if (m.weapon !== f.w) m.select(f.w);
+    if (f.x !== undefined) this.spot = { x: f.x, y: f.y! }; else if (USE[f.w] !== 'press') this.aim = { ang: f.ang, pow: f.pow * (1 - left / 60) };
+  }
+  private get waiting() { const w = this.watch; return !!w && !w.final && (!this.net!.live || !w.upto); }
+  private teamName(i: number) { const n = this.net?.names[i as 0 | 1] || TEAMS[i].name; return n.length > 20 ? `${n.slice(0, 19)}…` : n; }
+
   /** Back button: true when it was used inside the game. */
   back(): boolean {
+    if (this.net) { if (this.m?.phase === 'over' || this.quit || this.watch) return false; this.quit = true; return true; }
     if (this.screen === 'play' && this.m && this.m.phase !== 'over' && !this.quit) { this.quit = true; return true; }
     if (this.screen === 'play' || this.screen === 'setup' || this.screen === 'help') { this.quit = false; this.m = null; this.screen = 'title'; this.sfx.motor(null); return true; }
     return false;
@@ -155,10 +250,11 @@ export class Game {
 
   private update(dt: number) {
     const m = this.m!;
-    if (!this.quit) {
+    if (!this.quit || this.net?.live) {
       this.acc += dt;
       while (this.acc >= DT) {
         this.acc -= DT;
+        if (this.net && m.phase !== 'over') { if (!this.netTick()) this.acc = 0; continue; }
         this.control();
         m.step();
         this.consume(m.events);
@@ -189,12 +285,12 @@ export class Game {
 
   // ---------------------------------------------------------------- steering
 
-  private human() { const m = this.m!; return !m.cpu; }
+  private human() { const m = this.m!; return this.net ? !this.watch && m.team === this.net.seat && m.phase !== 'over' : !m.cpu; }
 
   private control() {
     const m = this.m!;
     if (m.phase === 'over' || m.phase === 'pass') return;
-    if (!this.human()) { this.think(); return; }
+    if (!this.human()) { if (!this.net) this.think(); return; }
     if (m.rocket) { this.fly(); return; }
     let dir: -1 | 0 | 1 = 0;
     for (const p of this.pressed.values()) { if (p.id === 'left') dir = -1; if (p.id === 'right') dir = 1; }
@@ -271,24 +367,26 @@ export class Game {
     for (let i = 0; i < n; i++) { const a = Math.random() * P2, v = sp * (0.3 + Math.random() * 0.7), l = 0.4 + Math.random() * 0.6; this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.3, g, life: l, max: l, r: 2 + Math.random() * 4, col: pick(cols), kind }); }
   }
 
+  private scar(x: number, y: number, r: number, k: string) { punch(this.terrain!, x, y, r, k === 'soap' ? '#6d8f9a' : '#2b1d16'); }
   private consume(evs: Ev[]) {
     const m = this.m!;
     for (const e of evs) switch (e.e) {
       case 'turn': {
         const s = m.slugs[e.slug], cpu = m.teams[e.team].cpu;
         this.bot = null; this.aim = null; this.spot = null; this.tray = false; this.charge = -1; this.free = m.turn === 0 ? this.free : 0;
-        this.banner = { text: NAMES[s.name], sub: cpu ? t('computer', 'מחשב') : this.mode === 'solo' ? t('your slug', 'החשופית שלך') : TEAMS[e.team].name, life: 2.2, team: e.team };
+        this.banner = { text: NAMES[s.name], sub: cpu ? t('computer', 'מחשב') : this.mode === 'solo' || (this.net && e.team === this.net.seat) ? t('your slug', 'החשופית שלך') : this.teamName(e.team), life: 2.2, team: e.team };
         if (m.crates.some((q) => q.age === 0)) this.banner.sub += ` · ${t('special delivery!', 'משלוח מיוחד!')}`;
         if (Math.random() < 0.5) this.say(s.id, pick(LINES.up));
         this.sfx.turn();
         break;
       }
       case 'fire':
+        if (this.watch) { this.aim = null; this.spot = null; }
         if (e.w === 'salt') this.sfx.salt(); else if (e.w === 'dryer') this.sfx.dryer(); else if (e.w === 'paw') this.sfx.clip('bark'); else if (e.w === 'socks') this.sfx.clip('squeak'); else if (e.w === 'drain') this.sfx.gulp(); else this.sfx.toss(0.6);
         if (e.w === 'dryer') for (let i = 0; i < 46; i++) { const a = e.ang + (Math.random() - 0.5) * 0.8, v = 300 + Math.random() * 400; this.bits.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0, life: 0.5, max: 0.5, r: 3 + Math.random() * 5, col: 'rgba(255,255,255,0.8)', kind: 'puff' }); }
         break;
       case 'boom': {
-        punch(this.terrain!, e.x, e.y, e.r, e.k === 'soap' ? '#6d8f9a' : '#2b1d16');
+        this.scar(e.x, e.y, e.r, e.k);
         const cols = BLAST_COL[e.k] ?? BLAST_COL.lemon;
         this.bits.push({ x: e.x, y: e.y, vx: 0, vy: 0, g: 0, life: 0.32, max: 0.32, r: e.r * 1.25, col: cols[0], kind: 'ring' });
         this.burst(e.x, e.y, Math.round(e.r * 0.5), cols, e.r * 6);
@@ -335,10 +433,12 @@ export class Game {
       case 'timeout': this.pops.push({ x: m.slug.x, y: m.slug.y - 50, text: t('Too slow!', 'לאט מדי!'), col: '#ffffff', life: 1.6 }); this.aim = null; this.charge = -1; break;
       case 'over': {
         this.sfx.motor(null);
-        const won = m.winner >= 0 && !m.teams[m.winner].cpu;
+        const won = m.winner >= 0 && (this.net ? m.winner === this.net.seat : !m.teams[m.winner].cpu);
         if (won) this.sfx.clip('win', 0); else this.sfx.clip('bark', 0);
+        if (!this.net) {
         const st = load('slugs', 'stats', { played: 0, won: 0 });
         save('slugs', 'stats', { played: st.played + 1, won: st.won + (this.mode === 'solo' && won ? 1 : 0) });
+        }
         roundEnded();
         break;
       }
@@ -452,7 +552,7 @@ export class Game {
     const m = this.m;
     if (this.screen !== 'play' || !m) { if (name === 'Enter' || name === ' ') { if (this.screen === 'title') this.tap(`mode-${this.mode}`); else if (this.screen === 'setup') this.tap('start'); else this.tap('home'); return true; } return false; }
     if (m.phase === 'pass' && (name === ' ' || name === 'Enter')) { m.ready(); return true; }
-    if (m.phase === 'over' && name === 'Enter') { this.tap('again'); return true; }
+    if (m.phase === 'over' && name === 'Enter') { this.tap(this.net ? 'home' : 'again'); return true; }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(name)) { this.keys.add(name); return true; }
     if (name === ' ') {
       if ((m.roomba || m.rocket) && this.human()) m.detonate();
@@ -477,6 +577,8 @@ export class Game {
     this.sfx.click();
     if (id === 'mode-solo' || id === 'mode-pass') { this.mode = id === 'mode-solo' ? 'solo' : 'pass'; this.screen = 'setup'; }
     else if (id === 'help') this.screen = 'help';
+    else if (id === 'home' && this.net) this.onLeave();
+    else if (id === 'skip' && this.watch?.final) this.settle(this.watch.final);
     else if (id === 'home') { this.m = null; this.quit = false; this.screen = 'title'; }
     else if (id === 'sound') this.sfx.toggle();
     else if (id.startsWith('map-')) this.map = id.slice(4) as MapId;
@@ -503,6 +605,11 @@ export class Game {
     if (outline) { c.strokeStyle = outline; c.lineWidth = Math.max(3, size * 0.24); c.lineJoin = 'round'; c.strokeText(s, x, y); }
     c.fillStyle = col;
     c.fillText(s, x, y);
+  }
+  /** One line, made smaller if it would be wider than `w`; people choose their own names. */
+  private fitted(s: string, x: number, y: number, size: number, w: number, col = INK, outline = '') {
+    this.c.font = `700 ${size}px ${FONT}`;
+    this.text(s, x, y, Math.max(size * 0.6, Math.min(size, (size * w) / Math.max(1, this.c.measureText(s).width))), col, 'center', 700, outline);
   }
   /** Wrapped, centred or left text; returns the y below it. */
   private para(s: string, x: number, y: number, w: number, size: number, col = INK, align: CanvasTextAlign = 'center', weight = 600) {
@@ -668,7 +775,7 @@ export class Game {
         const ph = 214 * u, yy = Math.max(60 * u, (h - ph) / 2);
     this.card(px, yy, pw, ph);
     this.text(map.name, px + pw / 2, yy + 26 * u, 22 * u);
-    this.para(map.line, px + pw / 2, yy + 51 * u, pw - 26 * u, 13.5 * u, '#6b5548', 'center', 500);
+    this.fitted(map.line, px + pw / 2, yy + 51 * u, 13.5 * u, pw - 26 * u, '#6b5548');
     const opts: [string, string, boolean][] = this.mode === 'solo'
       ? [[t('Sleepy', 'ישנונית'), 'skill-0', this.skill === 0], [t('Sly', 'ערמומית'), 'skill-1', this.skill === 1], [t('Nasty', 'מרושעת'), 'skill-2', this.skill === 2]]
       : [2, 3, 4].map((n) => [t(`${n} teams`, `${n} קבוצות`), `teams-${n}`, this.nTeams === n] as [string, string, boolean]);
@@ -900,14 +1007,14 @@ export class Game {
       rr(c, x, ty, tw, 17 * u, 8 * u); c.fillStyle = INK; c.fill();
       if (f > 0.02) { rr(c, x + 3, ty + 3, Math.max(9, (tw - 6) * f), 17 * u - 6, 6 * u); c.fillStyle = TEAMS[i].body; c.fill(); }
       if (i === m.team && m.phase !== 'over') { rr(c, x - 1, ty - 1, tw + 2, 17 * u + 2, 9 * u); c.strokeStyle = '#ffffff'; c.lineWidth = 2.4; c.stroke(); }
-      const nm = this.mode === 'solo' ? (i ? t('Computer', 'מחשב') : t('You', 'את/ה')) : TEAMS[i].name;
-      if (tw > 56 * u) this.text(nm, x + tw / 2, ty + 28 * u, 11 * u, '#ffffff', 'center', 700, INK);
+      const nm = this.mode === 'solo' ? (i ? t('Computer', 'מחשב') : t('You', 'את/ה')) : this.net?.seat === i ? t('You', 'את/ה') : this.teamName(i);
+      if (tw > 56 * u) this.fitted(nm, x + tw / 2, ty + 28 * u, 11 * u, tw + 4, '#ffffff', INK);
     });
     // clock
     const kx = w / 2, ky = 25 * u;
     c.beginPath(); c.arc(kx, ky, 20 * u, 0, P2); c.fillStyle = PAPER; c.fill(); c.strokeStyle = INK; c.lineWidth = 3.4; c.stroke();
-    if (aim) { const f = m.timer / TURN_TIME; c.beginPath(); c.moveTo(kx, ky); c.arc(kx, ky, 17 * u, -Math.PI / 2, -Math.PI / 2 + P2 * f); c.closePath(); c.fillStyle = m.timer < 8 ? '#ff8a7a' : '#c4e890'; c.fill(); if (mine && m.timer < 6) this.sfx.tick(); }
-    this.text(aim ? String(Math.max(0, Math.ceil(m.timer))) : '·', kx, ky + 1, 18 * u);
+    if (aim && m.setup.clock !== false) { const f = m.timer / TURN_TIME; c.beginPath(); c.moveTo(kx, ky); c.arc(kx, ky, 17 * u, -Math.PI / 2, -Math.PI / 2 + P2 * f); c.closePath(); c.fillStyle = m.timer < 8 ? '#ff8a7a' : '#c4e890'; c.fill(); if (mine && m.timer < 6) this.sfx.tick(); }
+    this.text(aim && m.setup.clock !== false ? String(Math.max(0, Math.ceil(m.timer))) : '·', kx, ky + 1, 18 * u);
     // breeze
     if (m.phase !== 'over') {
       const wy = 60 * u, f = m.wind / 150, bw = 92 * u;
@@ -947,8 +1054,11 @@ export class Game {
     if (m.rocket && mine && m.rocket.fuse > 0 && ![...this.pressed.values()].some((q) => q.id === 'steer')) this.text(t('Hold the screen where it should fly', 'מחזיקים אצבע לאן שהוא צריך לטוס'), w / 2, h - 22 * u, 17 * u, '#ffffff', 'center', 700, INK);
     if ((m.roomba || (m.rocket && m.rocket.fuse > 0)) && mine) { const gw = 118 * u, gh = 60 * u, gx = w - gw - 12 * u, gy = bot - gh, p = this.button('boom', gx, gy, gw, gh, '#ff5a4a'); this.text(t('Boom!', 'בום!'), gx + gw / 2, p + gh / 2, 24 * u, '#ffffff', 'center', 700, INK); }
     if (!mine && m.phase !== 'over') {
-      const txt = m.phase === 'aim' ? t('The computer is thinking…', 'המחשב חושב…') : t('Watch out!', 'זהירות!');
-      this.text(txt, w / 2, h - 22 * u, 17 * u, '#ffffff', 'center', 700, INK);
+      const who = this.net ? this.teamName(m.team) : '';
+      const txt = m.phase !== 'aim' ? t('Watch out!', 'זהירות!') : !this.net ? t('The computer is thinking…', 'המחשב חושב…') : this.waiting ? t(`Waiting for ${who}`, `מחכים לתור של ${who}`) : t(`${who}'s turn`, `התור של ${who}`);
+      this.fitted(txt, w / 2, h - 22 * u, 17 * u, w * 0.6, '#ffffff', INK);
+      if (this.watch?.final && !this.net?.live) { const bw = 84 * u, bh = 42 * u, q = this.button('skip', w - bw - 12 * u, bot - bh, bw, bh, PAPER); this.text(t('Skip', 'דילוג'), w - 12 * u - bw / 2, q + bh / 2, 16 * u); }
+      else if (this.waiting && !this.net?.live) { const bw = 130 * u, bh = 42 * u, q = this.button('home', w - bw - 12 * u, bot - bh, bw, bh, PAPER); this.text(t('Come back later', 'חוזרים אחר כך'), w - 12 * u - bw / 2, q + bh / 2, 13.5 * u); }
     }
 
     if (this.banner.life > 0 && !this.tray && m.phase !== 'pass' && m.phase !== 'over') {
@@ -1012,11 +1122,12 @@ export class Game {
     const win = m.winner;
     this.card(x, y, cw, ch, win >= 0 ? TEAMS[win].belly : PAPER);
     const solo = this.mode === 'solo';
-    const head = win < 0 ? t('Nobody left!', 'לא נשאר אף אחד!') : solo ? (m.teams[win].cpu ? t('The computer wins', 'המחשב ניצח') : t('You win!', 'ניצחת!')) : t(`${TEAMS[win].name} win!`, `${TEAMS[win].name} ניצחו!`);
-    this.text(head, w / 2, y + 36 * u, 27 * u);
+    const head = win < 0 ? t('Nobody left!', 'לא נשאר אף אחד!') : solo ? (m.teams[win].cpu ? t('The computer wins', 'המחשב ניצח') : t('You win!', 'ניצחת!')) : this.net ? (win === this.net.seat ? t('You win!', 'ניצחת!') : t(`${this.teamName(win)} wins`, `${this.teamName(win)} ניצח/ה`)) : t(`${TEAMS[win].name} win!`, `${TEAMS[win].name} ניצחו!`);
+    this.fitted(head, w / 2, y + 36 * u, 27 * u, cw - 40 * u);
     const left = win >= 0 ? m.alive(win).length : 0;
     this.text(win < 0 ? t('The house is quiet again.', 'שוב שקט בבית.') : t(`${left} still slimy after ${m.turn + 1} turns`, `${left} נשארו אחרי ${m.turn + 1} תורות`), w / 2, y + 64 * u, 14 * u, INK, 'center', 500);
     if (win >= 0) for (let i = 0; i < left; i++) this.slugArt(w / 2 + (i - (left - 1) / 2) * 76 * u, y + 130 * u, 1.15 * u, win, 1, 'happy', i * 2);
+    if (this.net) { const q = this.button('home', x + 20 * u, y + 176 * u, cw - 40 * u, 48 * u, '#f2b632'); this.text(t('Done', 'סיימנו'), w / 2, q + 24 * u, 21 * u); return; }
     let by = this.button('again', x + 20 * u, y + 158 * u, cw - 40 * u, 48 * u, '#f2b632'); this.text(t('Again!', 'עוד פעם!'), w / 2, by + 24 * u, 21 * u);
     const hw = (cw - 50 * u) / 2;
     by = this.button('setup', x + 20 * u, y + 216 * u, hw, 38 * u, '#ffffff'); this.text(t('Another room', 'חדר אחר'), x + 20 * u + hw / 2, by + 19 * u, 14.5 * u);
@@ -1029,11 +1140,12 @@ export class Game {
     this.hits = [];
     const cw = Math.min(300 * u, w - 30), ch = 150 * u, x = (w - cw) / 2, y = (h - ch) / 2;
     this.card(x, y, cw, ch);
-    this.text(t('Leave this fight?', 'לעזוב את הקרב?'), w / 2, y + 36 * u, 21 * u);
+    this.text(t('Leave this fight?', 'לעזוב את הקרב?'), w / 2, y + (this.net ? 28 : 36) * u, 21 * u);
+    if (this.net) this.text(this.net.live ? t('Your clock keeps running.', 'השעון שלך ממשיך לרוץ.') : t('This turn starts over when you come back.', 'התור הזה יתחיל מחדש כשתחזרו.'), w / 2, y + 54 * u, 12.5 * u, '#6b5548', 'center', 500);
     const hw = (cw - 50 * u) / 2;
     let by = this.button('stay', x + 20 * u, y + 76 * u, hw, 48 * u, '#8fcc58'); this.text(t('Stay', 'נשארים'), x + 20 * u + hw / 2, by + 24 * u, 17 * u);
     by = this.button('home', x + 30 * u + hw, y + 76 * u, hw, 48 * u, '#ff8a7a'); this.text(t('Leave', 'עוזבים'), x + 30 * u + hw * 1.5, by + 24 * u, 17 * u);
   }
 
-  dispose() { this.sfx.close(); }
+  dispose() { this.unlisten?.(); this.unlisten = null; this.sfx.close(); }
 }

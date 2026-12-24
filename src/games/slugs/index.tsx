@@ -4,11 +4,17 @@ import { ExitButton } from '../../shared/ExitButton';
 import { LandscapeFrame } from '../../shared/LandscapeFrame';
 import { t } from '../../shared/kidsMode';
 import { Game } from './game';
+import type { SlugsTable } from './online';
 
 const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap';
 
-/** Slugs: a turn-based battle between two to four teams of slugs, with things from the house. Always landscape. */
-export default function Slugs({ onExit }: GameProps) {
+/**
+ * Slugs: a turn-based battle between two to four teams of slugs, with things from the house. Always landscape.
+ * With `online` it goes straight into that game against another device; give it a new `key` to open another one.
+ */
+export default function Slugs({ onExit, online }: GameProps & { online?: SlugsTable }) {
+  const leave = useRef(onExit);
+  leave.current = onExit;
   const host = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -28,6 +34,8 @@ export default function Slugs({ onExit }: GameProps) {
     const turned = () => outer.clientHeight > outer.clientWidth;
     const fit = () => { if (el.clientWidth && el.clientHeight) g.resize(el.clientWidth, el.clientHeight, Math.min(2, window.devicePixelRatio || 1)); };
     fit();
+    g.onLeave = () => leave.current();
+    if (online) g.join(online);
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     let hint = 0;
