@@ -412,13 +412,13 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
 
 /** Guest or signed in, and whether a friend is waiting for your move. */
 function PlayerChip() {
-  const { me, games } = useGames();
+  const { me, games, asks } = useGames();
   const turns = games?.filter((g) => g.phase === 'play' && g.myTurn).length ?? 0;
   return (
-    <a href="#/online" aria-label={me ? `Online games, signed in as ${me.name}${turns ? `, ${turns} waiting for you` : ''}` : 'Playing as a guest. Sign in to play friends online'}
+    <a href={asks ? '#/players' : '#/online'} aria-label={asks ? `${asks} asking to play` : me ? `Online games, signed in as ${me.name}${turns ? `, ${turns} waiting for you` : ''}` : 'Playing as a guest. Sign in to play friends online'}
       className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] max-w-[130px] truncate focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-      style={turns ? { background: '#f0c040' } : undefined}>
-      {me ? (turns ? `Your turn${turns > 1 ? ` ×${turns}` : ''}` : me.name) : 'Sign in'}
+      style={turns || asks ? { background: '#f0c040' } : undefined}>
+      {asks ? `${asks} to approve` : me ? (turns ? `Your turn${turns > 1 ? ` ×${turns}` : ''}` : me.name) : 'Sign in'}
     </a>
   );
 }

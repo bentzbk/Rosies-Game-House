@@ -6,6 +6,9 @@ import { AWAY_MS, other, type SlugsStart } from './protocol';
 import type { OnlineTable, TableHandle } from './table';
 import { Btn, Panel, ShareLink } from './ui';
 
+// a new key starts the game afresh
+const Battle = Slugs as React.ComponentType<React.ComponentProps<typeof Slugs> & { key?: number }>;
+
 /** Slugs between two devices. The game plays the turns; this keeps it in step with the server and shows who is there. */
 export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () => void }) {
   const t = h.table!, seat = h.seat, them = t.seats[other(seat)] ?? 'your friend';
@@ -68,7 +71,7 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
   if (!online) return null;
   return (
     <div className="fixed inset-0">
-      <Slugs key={start!.key} onExit={() => { if (over) onExit(); else setLeaving(true); }} online={online as unknown as SlugsTable} />
+      <Battle key={start!.key} onExit={() => { if (over) onExit(); else setLeaving(true); }} online={online as unknown as SlugsTable} />
       {(sheet || line) && (
         <div className={`absolute inset-0 z-30 ${sheet ? 'bg-black/50' : 'pointer-events-none'}`}>
           <LandscapeFrame>

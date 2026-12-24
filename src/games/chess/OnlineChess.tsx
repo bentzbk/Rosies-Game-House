@@ -43,7 +43,7 @@ export default function OnlineChess({ h, onExit }: { h: TableHandle; onExit: () 
 
   const move = (m: Move) => { setAhead({ n: t.turn, pos: apply(c.pos, m), m }); h.send({ t: 'move', n: t.turn, from: m.from, to: m.to, ...(m.promo ? { promo: m.promo } : {}) }); };
   const banner = over ? ends(t.result!, seat, them) : shown ? `Waiting for ${them}` : mine ? (inCheck(c.pos) ? 'Your move. You are in check.' : 'Your move') : `Waiting for ${them}`;
-  const nudge = `https://wa.me/?text=${encodeURIComponent(`Your move in our chess game: ${linkTo(t.id)}`)}`;
+  const nudge = `https://wa.me/?text=${encodeURIComponent(`Your move in our chess game: ${linkTo(`#/t/${t.id}`)}`)}`;
 
   const row = (s: SeatNo) => (
     <div className="flex items-center justify-between gap-2 my-1" data-testid={s === seat ? 'me' : 'them'}>

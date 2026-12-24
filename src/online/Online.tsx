@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { MIN_PASSWORD, newPassword, newTable, signOut, useGames } from './api';
-import { SignIn } from './SignIn';
+import { newTable, rename, signOut, useGames } from './api';
+import { Pending, SignIn } from './SignIn';
 import { MINUTES, type GameRow, type Kind } from './protocol';
 import { Btn, Oops, Page, Panel, Pick } from './ui';
 
@@ -11,23 +11,25 @@ const ONLINE_KINDS: Kind[] = ['chess', 'slugs'];
 
 /** #/online: your games, and a new one. */
 export default function Online({ kind }: { kind: Kind | null }) {
-  const { me, games, error, refresh } = useGames(15_000);
+  const { me, games, asks, error } = useGames(15_000);
   if (!me) {
     return (
       <Page title="PLAY ONLINE" onBack={() => go('#/')}>
-        <SignIn why="Sign in to play a friend on another phone, live or a turn at a time." onDone={refresh} />
+        <SignIn why="Sign in to play a friend on another phone, live or a turn at a time." />
         <Panel><p>As a guest you can still play every game in the house on this device.</p><Btn onClick={() => go('#/')}>Keep playing as a guest</Btn></Panel>
       </Page>
     );
   }
+  if (me.standing !== 'ok') return <Page title="PLAY ONLINE" onBack={() => go('#/')}><Pending /><Panel><p>You can play every game in the house on this device meanwhile.</p><Btn onClick={() => go('#/')}>Go to the map</Btn></Panel></Page>;
   const now = games?.filter((g) => g.phase !== 'over') ?? [], done = games?.filter((g) => g.phase === 'over').slice(0, 12) ?? [];
   return (
     <Page title="PLAY ONLINE" onBack={() => go('#/')}>
       <Oops>{error && <span className="text-[#ffb3c1]">{error}</span>}</Oops>
+      {asks > 0 && <Panel><p>{asks === 1 ? 'Someone is' : `${asks} people are`} asking to play.</p><Btn main onClick={() => go('#/players')}>See who</Btn></Panel>}
       {now.length > 0 && <Panel><h2 className="font-arcade text-[10px]">YOUR GAMES</h2><List games={now} /></Panel>}
       <NewGame first={kind} />
       {done.length > 0 && <Panel><h2 className="font-arcade text-[10px]">FINISHED</h2><List games={done} /></Panel>}
-      <Account name={me.name} />
+      <Account name={me.name} owner={me.owner} />
     </Page>
   );
 }
@@ -80,32 +82,31 @@ function NewGame({ first }: { first: Kind | null }) {
   );
 }
 
-function Account({ name }: { name: string }) {
-  const [edit, setEdit] = useState(false);
-  const [pass, setPass] = useState('');
-  const [note, setNote] = useState('');
+function Account({ name, owner }: { name: string; owner: boolean }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [err, setErr] = useState('');
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pass.length < MIN_PASSWORD) { setNote(`Use at least ${MIN_PASSWORD} characters.`); return; }
-    try { await newPassword(pass); setPass(''); setEdit(false); setNote('Password changed. Other devices need to sign in again.'); } catch (x) { setNote((x as Error).message); }
+    try { await rename(draft!); setDraft(null); setErr(''); } catch (x) { setErr((x as Error).message); }
   };
   return (
     <Panel>
       <p>Signed in as <b>{name}</b></p>
-      {edit && (
+      {draft !== null && (
         <form onSubmit={(e) => void save(e)} className="flex flex-col gap-2">
-          <input type="text" name="username" autoComplete="username" value={name} readOnly hidden />
-          <label className="flex flex-col gap-1">New password
-            <input className="w-full min-h-11 px-3 py-2 bg-white border-[3px] border-[#1c1a30] text-[17px]" type="password" name="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+          <label className="flex flex-col gap-1">The name other players see
+            <input className="w-full min-h-11 px-3 py-2 bg-white border-[3px] border-[#1c1a30] text-[17px] text-[#1c1a30]" name="nickname" autoComplete="nickname" maxLength={20} value={draft} onChange={(e) => setDraft(e.target.value)} />
           </label>
-          <Btn main type="submit">Save password</Btn>
+          <Oops>{err}</Oops>
+          <Btn main type="submit">Save name</Btn>
         </form>
       )}
-      {note && <p role="status" className="text-[15px]">{note}</p>}
       <div className="flex gap-2">
-        <Btn className="flex-1" onClick={() => { setEdit(!edit); setNote(''); }}>{edit ? 'Never mind' : 'Change password'}</Btn>
+        <Btn className="flex-1" onClick={() => { setDraft(draft === null ? name : null); setErr(''); }}>{draft === null ? 'Change name' : 'Never mind'}</Btn>
         <Btn className="flex-1" onClick={() => void signOut()}>Sign out</Btn>
       </div>
+      {owner && <Btn onClick={() => go('#/players')}>Who can play</Btn>}
+      <a className="underline text-[15px]" href="privacy.html">What we keep about players</a>
     </Panel>
   );
 }

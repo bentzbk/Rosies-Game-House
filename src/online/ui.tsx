@@ -33,17 +33,21 @@ export function Pick<T extends string | number>({ label, value, options, onPick 
 }
 export const Oops = ({ children }: { children?: React.ReactNode }) => (children ? <p role="alert" className="text-[#b02a4a] text-[16px]">{children}</p> : null);
 
+export const WhatsApp = ({ text, link, label }: { text: string; link: string; label: string }) => (
+  <a href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noopener noreferrer" className="gb-btn min-h-11 px-3 py-2 text-center font-pixel text-[17px]" style={{ background: '#7ee787', color: '#1c1a30' }}>{label}</a>
+);
+
 /** Ways to get a game's link to someone. */
 export function ShareLink({ id, text, label = 'Send on WhatsApp' }: { id: string; text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
-  const link = linkTo(id);
+  const link = linkTo(`#/t/${id}`);
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { window.prompt('Copy this link:', link); }
   };
   const more = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
     <div className="flex flex-col gap-2">
-      <a href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noopener noreferrer" className="gb-btn min-h-11 px-3 py-2 text-center font-pixel text-[17px]" style={{ background: '#7ee787', color: '#1c1a30' }}>{label}</a>
+      <WhatsApp text={text} link={link} label={label} />
       <div className="flex gap-2">
         <Btn className="flex-1" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy link'}</Btn>
         {more && <Btn className="flex-1" onClick={() => void navigator.share({ text, url: link }).catch(() => {})}>Other apps</Btn>}

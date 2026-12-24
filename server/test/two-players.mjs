@@ -1,21 +1,30 @@
 /**
  * Plays whole games between two separate connections, the way two phones would, against a running server.
  *   node server/test/two-players.mjs http://localhost:8787
- * Makes throwaway players whose names start with "Test".
+ * Players sign in through a pretend Google, so the server has to be started for tests (server/README.md).
  */
 import { webcrypto as crypto } from 'node:crypto';
+import { CLIENT, OWNER, fakeGoogle, person } from './fake-google.mjs';
 const BASE = (process.argv[2] ?? 'http://localhost:8787').replace(/\/$/, '');
 let passed = 0;
 const ok = (v, what) => { if (!v) { console.error('FAILED:', what); process.exit(1); } passed++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const rnd = () => Math.random().toString(36).slice(2, 8);
+const google = await fakeGoogle();
 const key = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
 
 const call = async (path, { token, body, method } = {}) => {
   const r = await fetch(BASE + '/api/' + path, { method: method ?? (body ? 'POST' : 'GET'), headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
   return { status: r.status, ...(await r.json()) };
 };
-const player = async (tag) => { const k = key(), name = `Test ${tag} ${rnd()}`; const r = await call('signup', { body: { name, key: k } }); ok(r.status === 200 && r.token, `sign up ${tag}: ${r.error}`); return { name, key: k, token: r.token, id: r.me.id }; };
+/** One sign-in from start to end, as the page does it. */
+const signIn = async (p, twist = {}) => {
+  const proof = key(), r = await google.trip(`${BASE}/api/google/start?c=${await google.sha(proof)}&back=${encodeURIComponent(twist.back ?? BASE + '/')}`, p, twist);
+  const code = r.to?.split('#/signed/')[1];
+  return { ...r, code, proof, ...(/^[0-9a-f]{64}$/.test(code) ? await call('signin', { body: { code, proof: twist.proof ?? proof } }) : {}) };
+};
+const boss = await signIn(person('Owner', { sub: 'the-owner', email: OWNER, given: 'Test Owner' }));
+const decide = (id, what, token = boss.token) => call('players/' + id, { token, body: { what } });
+const player = async (tag) => { const p = person(tag), r = await signIn(p); ok(r.token && r.me.standing === 'new', `sign in ${tag}: ${r.error}`); ok((await decide(r.me.id, 'ok')).status === 200, `approve ${tag}`); return { p, name: r.me.name, token: r.token, id: r.me.id }; };
 
 /** One device at a table. */
 class Seat {
@@ -41,21 +50,56 @@ const moves = async (a, b, list) => {
   return [w, bl];
 };
 
-// ---- accounts
+// ---- signing in, and the owner's say
+ok(boss.me.owner && boss.me.standing === 'ok', 'the owner needs nobody to approve them');
+{
+  const p = person('New'), r = await signIn(p);
+  ok(r.q.get('client_id') === CLIENT && r.q.get('response_type') === 'id_token' && r.q.get('scope') === 'openid email profile', 'Google is asked for name and email only');
+  ok(r.me.standing === 'new' && !r.me.owner && r.me.name === p.given && !JSON.stringify(r.me).includes('@'), 'a new account waits, under its first name');
+  ok((await call('me', { token: r.token })).games.length === 0, 'someone waiting can see that they are waiting');
+  ok((await call('tables', { token: r.token, body: { kind: 'chess', live: false } })).status === 403, 'someone waiting cannot make a game');
+  ok((await call('players', { token: r.token })).status === 403 && (await call('players')).status === 401 && (await decide(r.me.id, 'ok', r.token)).status === 403, 'nobody but the owner sees the list or approves');
+  ok((await call('me', { token: boss.token })).asks >= 1, 'the owner is told someone is asking');
+  const line = (await call('players', { token: boss.token })).players.find((x) => x.id === r.me.id);
+  ok(line.email === p.email && line.google === p.full && line.standing === 'new', 'the owner sees the Google name and email');
+  await decide(r.me.id, 'no'); ok((await call('me', { token: r.token })).me.standing === 'no', 'declined');
+  const twice = await signIn(p); ok(twice.me.id === r.me.id && twice.me.standing === 'no', 'signing in again does not undo a no');
+  await decide(r.me.id, 'ok'); ok((await call('me', { token: r.token })).me.standing === 'ok', 'the owner can change their mind');
+  ok((await decide(boss.me.id, 'no')).status === 409, 'the owner cannot lock themselves out');
+  ok((await call('name', { token: r.token, body: { name: ' Test  Star ' } })).me.name === 'Test Star' && (await call('name', { token: r.token, body: { name: '<b>x</b>' } })).status === 400, 'a player picks the name others see');
+  ok((await signIn(p)).me.name === 'Test Star', 'the chosen name stays');
+  await decide(r.me.id, 'forget'); ok((await call('me', { token: r.token })).status === 401 && !(await call('players', { token: boss.token })).players.some((x) => x.email === p.email), 'deleting an account erases it');
+  const back = await signIn(p); ok(back.me.standing === 'new' && back.me.id !== r.me.id, 'a deleted account starts over and waits again'); await decide(back.me.id, 'forget');
+}
+{
+  const p = person('Crook'), no = async (twist, what, why = 'failed') => { const r = await signIn(p, twist); ok(!r.token && (r.code === why || r.error), what); };
+  await no({ forged: true }, 'a statement Google did not sign is refused');
+  await no({ claims: { aud: 'someone-else' } }, "another site's statement is refused");
+  await no({ claims: { iss: 'https://evil.example' } }, 'another issuer is refused');
+  await no({ claims: { nonce: 'old' } }, 'a statement from another sign-in is refused');
+  await no({ claims: { exp: 1000 } }, 'an old statement is refused');
+  await no({ head: { alg: 'none' } }, 'an unsigned statement is refused'); await no({ head: { alg: 'HS256' } }, 'another kind of signature is refused');
+  await no({ claims: { email: OWNER, email_verified: false } }, 'an unconfirmed address is refused, the owner\'s above all', 'email');
+  await no({ proof: key() }, 'a code is useless to anyone who did not start the sign-in');
+  ok((await signIn(p, { state: 'x' })).status === 400, 'an answer nobody asked for is refused');
+  ok((await signIn(null)).code === 'stopped', 'stopping at Google leads back to the game');
+  for (const back of ['https://evil.example/', 'https://bentzbk.github.io.evil.example/', 'https://rosies-game-house.pages.dev.evil.example/', 'javascript:alert(1)', '//evil.example']) ok((await signIn(p, { back })).status === 400, `never sent on to ${back}`);
+  ok((await signIn(p, { back: 'https://bentzbk.github.io/Rosies-Game-House/' })).to.startsWith('https://bentzbk.github.io/Rosies-Game-House/#/signed/'), 'back to the page it came from');
+  const r = await signIn(p); ok(r.token, 'the honest way still works'); ok((await r.post()).status === 400, 'the same answer from Google works once'); ok((await call('signin', { body: { code: r.code, proof: r.proof } })).status === 400, 'a code works once');
+  for (const old of ['signup', 'password']) ok((await call(old, { body: { name: 'Test', key: key() } })).status === 404, `no ${old} any more`);
+  ok((await call('signin', { body: { name: 'Test', key: key() } })).status === 400, 'a name and password are no way in');
+}
+
 const ann = await player('Ann'), bob = await player('Bob'), eve = await player('Eve');
-ok((await call('signup', { body: { name: ann.name.toUpperCase(), key: key() } })).status === 409, 'a taken name is refused whatever its case');
-ok((await call('signup', { body: { name: 'x', key: key() } })).status === 400, 'a one-letter name is refused');
-ok((await call('signup', { body: { name: 'Test <b>' + rnd(), key: key() } })).status === 400, 'a name with markup is refused');
-ok((await call('signin', { body: { name: ann.name, key: key() } })).status === 401, 'a wrong password is refused');
-const again = await call('signin', { body: { name: ann.name.toLowerCase(), key: ann.key } });
-ok(again.status === 200 && again.me.id === ann.id, 'the same player signs in on a second device');
+const again = await signIn(ann.p);
+ok(again.me.id === ann.id && again.token !== ann.token, 'the same player signs in on a second device');
 ok((await call('me')).status === 401, 'a guest has no games list');
 ok((await call('tables', { body: { kind: 'chess', live: false } })).status === 401, 'a guest cannot make an online game');
 
 // ---- chess, one turn at a time
 let id = (await call('tables', { token: ann.token, body: { kind: 'chess', live: false, seat: 0 } })).id;
 let inv = await call('tables/' + id);
-ok(inv.from === ann.name && inv.phase === 'open' && inv.mySeat === null, 'someone new sees who invited them before signing in');
+ok(!JSON.stringify(inv).includes('@'), 'an invite carries no email'); ok(inv.from === ann.name && inv.phase === 'open' && inv.mySeat === null, 'someone new sees who invited them before signing in');
 ok((await call(`tables/${id}/join`, { method: 'POST' })).status === 401, 'taking an invite needs sign-in');
 ok((await call(`tables/${id}/join`, { method: 'POST', token: bob.token })).ok, 'Bob takes the invite');
 ok((await call(`tables/${id}/join`, { method: 'POST', token: eve.token })).status === 409, 'the invite works once');
@@ -111,10 +155,17 @@ a.say({ t: 'turn', n: 2, acts: [], state: { hp: 0 }, over: { winner: 0 } }); awa
 id = (await call('tables', { token: ann.token, body: { kind: 'chess', live: false } })).id;
 ok((await call(`tables/${id}/cancel`, { method: 'POST', token: bob.token })).status === 409, "nobody else can cancel Ann's invite");
 ok((await call(`tables/${id}/cancel`, { method: 'POST', token: ann.token })).ok, 'Ann takes her invite back'); ok((await call('tables/' + id)).status === 404, 'a cancelled invite is gone');
-const k2 = key(); ok((await call('password', { token: ann.token, body: { key: k2 } })).ok, 'a new password');
-ok((await call('me', { token: again.token })).status === 401 && (await call('me', { token: ann.token })).status === 200, 'a new password signs the other devices out');
-ok((await call('signin', { body: { name: ann.name, key: ann.key } })).status === 401 && (await call('signin', { body: { name: ann.name, key: k2 } })).status === 200, 'only the new password works');
 await call('signout', { token: bob.token, method: 'POST' }); ok((await call('me', { token: bob.token })).status === 401, 'signing out ends the session');
-let last; for (let i = 0; i < 12; i++) last = await call('signin', { body: { name: eve.name, key: key() } }); ok(last.status === 429, 'guessing passwords is slowed down');
+
+// ---- the owner removes someone
+id = (await call('tables', { token: ann.token, body: { kind: 'chess', live: false, seat: 0 } })).id; await call(`tables/${id}/join`, { method: 'POST', token: eve.token });
+const openId = (await call('tables', { token: eve.token, body: { kind: 'slugs', live: false } })).id;
+a = new Seat(ann, id); const e = new Seat(eve, id); await a.ready; await e.ready; await e.until((s) => s.table, 'the board'); await a.until((s) => s.table?.here[1], 'Eve to be here');
+ok((await decide(eve.id, 'no')).status === 200, 'the owner removes Eve');
+await a.until((s) => s.table.phase === 'over' && s.table.result.winner === 0 && s.table.result.how === 'left', 'the game to go to Ann'); await e.until((s) => s.log.some((m) => m.t === 'gone') && s.ws.readyState > 1, 'Eve to be shown out');
+ok((await call('tables/' + openId)).status === 404, "Eve's open invite is gone"); ok((await call(`tables/${id}/join`, { method: 'POST', token: eve.token })).status === 403, 'Eve cannot come back');
+const late = new Seat(eve, id); await late.ready; await late.until((s) => s.log.some((m) => m.t === 'gone'), 'Eve to stay out'); ok(!late.table, 'and sees no board');
+a.say({ t: 'rematch' }); await a.until((s) => s.log.some((m) => m.t === 'no'), 'no rematch with someone who is gone'); a.bye();
+google.close();
 console.log(`Two players, two connections: ${passed} checks passed against ${BASE}`);
 process.exit(0);

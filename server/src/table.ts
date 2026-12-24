@@ -91,6 +91,16 @@ export class Table extends DurableObject<Env> {
     });
   }
 
+  /** The owner has taken this player out: their open invite goes, and a game under way goes to the other side. */
+  async evict(uid: string) {
+    const seat = this.g ? this.seatOf(uid) : null;
+    if (!this.g || seat === null || this.g.phase === 'over') return;
+    if (this.g.phase === 'open') { await this.wipe(); return; }
+    await this.finish(other(seat), 'left');
+    this.send(seat, { t: 'gone' });
+    for (const p of this.pins()) if (p.pin?.seat === seat) p.ws.close(1000, 'gone');
+  }
+
   private game() { if (!this.g) throw new Refuse(404, "This game isn't here any more."); return this.g; }
   private seatOf(uid: string | null): SeatNo | null { const s = this.g!.seats; return !uid ? null : s[0]?.id === uid ? 0 : s[1]?.id === uid ? 1 : null; }
 
@@ -272,7 +282,7 @@ export class Table extends DurableObject<Env> {
     if (g.phase !== 'over' || !g.seats[0] || !g.seats[1]) throw new Refuse(409, "This game isn't over yet.");
     if (!g.rematch) {
       const id = newId(), me = g.seats[seat]!;
-      open(await players(this.env).mayStart(me.id));
+      open(await players(this.env).mayStart(me.id, g.seats[other(seat)]!));
       if (g.rematch) { this.tell(); return; }
       g.rematch = id;
       open(await table(this.env, id).create(id, me, { kind: g.kind, live: g.live, minutes: g.options.minutes, map: g.options.map, seat: other(seat) }, g.seats[other(seat)]));

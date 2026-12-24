@@ -1,20 +1,15 @@
 import { DurableObject } from 'cloudflare:workers';
-import { NAME_RULE, cleanName, nameKey, type GameRow, type Kind, type Me, type Phase, type SeatNo } from '../../src/online/protocol';
+import { NAME_RULE, cleanName, type Account, type Decision, type GameRow, type Kind, type Me, type Mine, type Phase, type SeatNo, type Standing } from '../../src/online/protocol';
 import { Refuse, answer, newId, type Env } from './env';
+import { readGoogle, type GoogleAccount } from './google';
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 180;
+const SIGN_IN_MS = 15 * 60_000;
 const hex = (b: ArrayBuffer | Uint8Array) => Array.from(b instanceof Uint8Array ? b : new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
-const unhex = (s: string) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
-const utf = (s: string) => new TextEncoder().encode(s);
-const sha = async (s: string) => hex(await crypto.subtle.digest('SHA-256', utf(s)));
-
-/** The browser has already stretched the password (src/online/api.ts), so what arrives is never the password itself. */
-async function lock(key: string, salt: string) {
-  const k = await crypto.subtle.importKey('raw', utf(key), 'PBKDF2', false, ['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(salt), iterations: 20_000 }, k, 256));
-}
-const same = (a: string, b: string) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const sha = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+const HEX64 = /^[0-9a-f]{64}$/;
 
 export interface Summary { id: string; kind: Kind; live: boolean; phase: Phase; ids: [string | null, string | null]; toMove: SeatNo; winner: SeatNo | -1 | null }
 
@@ -22,8 +17,13 @@ export interface Summary { id: string; kind: Kind; live: boolean; phase: Phase; 
 export class Players extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // The first trial used names and passwords. Those players, and what was kept of their passwords, go.
+    if (ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'salt'").toArray().length) for (const t of ['users', 'sessions', 'games', 'tries']) ctx.storage.sql.exec(`DROP TABLE IF EXISTS ${t}`);
     for (const q of [
-      'CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, norm TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER NOT NULL)',
+      // sub is Google's own number for the account; it stays the same when the address or name changes
+      'CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, sub TEXT NOT NULL UNIQUE, email TEXT NOT NULL, google TEXT NOT NULL, name TEXT NOT NULL, standing TEXT NOT NULL, asked INTEGER NOT NULL, seen INTEGER NOT NULL)',
+      // a sign-in on its way: first to Google (state), then back to the page that asked (code)
+      'CREATE TABLE IF NOT EXISTS going (key TEXT PRIMARY KEY, challenge TEXT NOT NULL, back TEXT NOT NULL, nonce TEXT NOT NULL, uid TEXT, until INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, uid TEXT NOT NULL, seen INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS games (id TEXT PRIMARY KEY, kind TEXT NOT NULL, live INTEGER NOT NULL, phase TEXT NOT NULL, a TEXT, b TEXT, tomove INTEGER NOT NULL, winner INTEGER, at INTEGER NOT NULL)',
       'CREATE INDEX IF NOT EXISTS games_a ON games (a, at)', 'CREATE INDEX IF NOT EXISTS games_b ON games (b, at)',
@@ -41,69 +41,126 @@ export class Players extends DurableObject<Env> {
     this.rows('INSERT INTO tries (key, n, until) VALUES (?, 1, ?) ON CONFLICT (key) DO UPDATE SET n = n + 1', key, now + ms);
   }
   private async session(uid: string) {
-    const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+    const token = secret();
     const now = Date.now();
     this.rows('DELETE FROM sessions WHERE seen < ?', now - SESSION_DAYS * DAY);
     this.rows('INSERT INTO sessions (hash, uid, seen) VALUES (?, ?, ?)', await sha(token), uid, now);
     return token;
   }
-  private checkKey(key: unknown): string {
-    if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) throw new Refuse(400, "That didn't go through. Reload the page and try again.");
-    return key;
+
+  // ---------------------------------------------------------------- signing in with Google
+
+  /**
+   * The page makes a secret, keeps it, and sends only its fingerprint. The code that comes back is useless without
+   * the secret, so nobody can use a sign-in they didn't start or slip someone else into theirs.
+   */
+  setOut(challenge: string, back: string, ip: string) {
+    return answer(async () => {
+      if (!HEX64.test(challenge)) throw new Refuse(400, "That didn't go through. Reload the page and try again.");
+      this.limit(`go:${await sha(ip)}`, 200, 3_600_000, 'Too many tries. Wait an hour and try again.');
+      this.rows('DELETE FROM going WHERE until < ?', Date.now());
+      const state = secret(), nonce = secret();
+      this.rows('INSERT INTO going (key, challenge, back, nonce, until) VALUES (?, ?, ?, ?, ?)', await sha(state), challenge, back, nonce, Date.now() + SIGN_IN_MS);
+      return { state, nonce };
+    });
+  }
+  private async take(key: string) {
+    const h = await sha(key), r = this.rows('SELECT * FROM going WHERE key = ? AND until > ?', h, Date.now())[0];
+    this.rows('DELETE FROM going WHERE key = ?', h);
+    return r ?? null;
+  }
+  /** Google has answered. Says which page to go back to, with a one-time code or the reason there is none. */
+  async comeBack(state: string, token: string | null): Promise<{ back: string; code: string | null; why: string } | null> {
+    const g = await this.take(state);
+    if (!g || g.uid) return null;
+    if (!token) return { back: g.back, code: null, why: 'stopped' };
+    const a = await answer(async () => this.welcome(await readGoogle(this.env, token, g.nonce)));
+    if (a.ok === false) return { back: g.back, code: null, why: a.status === 502 ? 'later' : a.status === 403 ? 'email' : 'failed' };
+    const code = secret();
+    this.rows('INSERT INTO going (key, challenge, back, nonce, uid, until) VALUES (?, ?, ?, ?, ?, ?)', await sha(code), g.challenge, g.back, '', a.value, Date.now() + SIGN_IN_MS);
+    return { back: g.back, code, why: '' };
+  }
+  finish(code: unknown, proof: unknown) {
+    return answer(async () => {
+      const g = typeof code === 'string' && HEX64.test(code) ? await this.take(code) : null;
+      if (!g?.uid || typeof proof !== 'string' || (await sha(proof)) !== g.challenge) throw new Refuse(400, 'That sign-in ran out. Try again.');
+      const me = this.mine(g.uid);
+      if (!me) throw new Refuse(400, 'That sign-in ran out. Try again.');
+      return { me, token: await this.session(me.id) };
+    });
+  }
+  /** Finds or makes the account. A new one waits for the owner. */
+  private welcome(a: GoogleAccount): string {
+    const now = Date.now(), full = a.full.slice(0, 100);
+    const old = this.rows('SELECT id FROM users WHERE sub = ?', a.sub)[0];
+    if (old) { this.rows('UPDATE users SET email = ?, google = ?, seen = ? WHERE id = ?', a.email, full, now, old.id); return old.id; }
+    this.limit('ask', 100, DAY, 'Too many new players today. Try again tomorrow.');
+    const id = newId(), name = [a.given, a.full].map((n) => cleanName(n).slice(0, 20).trim()).find((n) => NAME_RULE.test(n)) ?? 'Player';
+    this.rows("INSERT INTO users (id, sub, email, google, name, standing, asked, seen) VALUES (?, ?, ?, ?, ?, 'new', ?, ?)", id, a.sub, a.email, full, name, now, now);
+    return id;
   }
 
-  signUp(rawName: unknown, rawKey: unknown, ip: string) {
-    return answer(async () => {
-      const name = cleanName(String(rawName ?? '')), key = this.checkKey(rawKey);
-      if (!NAME_RULE.test(name)) throw new Refuse(400, 'Pick a name of 2 to 20 letters or numbers.');
-      const taken = () => this.rows('SELECT 1 FROM users WHERE norm = ?', nameKey(name)).length > 0;
-      const TAKEN = `Someone already plays as ${name}. If that's you, sign in. Otherwise pick another name.`;
-      if (taken()) throw new Refuse(409, TAKEN);
-      this.limit(`up:${await sha(ip)}`, 20, DAY, 'Too many new players from this connection today. Try again tomorrow.');
-      const id = newId(), salt = hex(crypto.getRandomValues(new Uint8Array(16))), hash = await lock(key, salt);
-      if (taken()) throw new Refuse(409, TAKEN);
-      this.rows('INSERT INTO users (id, name, norm, salt, hash, created) VALUES (?, ?, ?, ?, ?, ?)', id, name, nameKey(name), salt, hash, Date.now());
-      return { me: { id, name } as Me, token: await this.session(id) };
-    });
+  // ---------------------------------------------------------------- who is who
+
+  private owns(email: string) { return (this.env.OWNERS ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean).includes(email); }
+  private mine(uid: string): Mine | null {
+    const u = this.rows('SELECT * FROM users WHERE id = ?', uid)[0];
+    if (!u) return null;
+    const owner = this.owns(u.email);
+    return { id: u.id, name: u.name, standing: owner ? 'ok' : (u.standing as Standing), owner };
   }
-  signIn(rawName: unknown, rawKey: unknown, ip: string) {
-    return answer(async () => {
-      const norm = nameKey(String(rawName ?? '')), key = this.checkKey(rawKey);
-      const here = `in:${norm.slice(0, 40)}:${await sha(ip)}`, anywhere = `in:${norm.slice(0, 40)}`;
-      this.limit(here, 10, 15 * 60_000, 'Too many tries. Wait 15 minutes and try again.');
-      this.limit(anywhere, 300, DAY, 'Too many tries for this name today. Try again tomorrow.');
-      const u = this.rows('SELECT * FROM users WHERE norm = ?', norm)[0];
-      // same work and same answer whether or not the name exists
-      const ok = same(await lock(key, u?.salt ?? '00'.repeat(16)), u?.hash ?? '');
-      if (!u || !ok) throw new Refuse(401, "That name and password don't match.");
-      this.rows('DELETE FROM tries WHERE key = ? OR key = ?', here, anywhere);
-      return { me: { id: u.id, name: u.name } as Me, token: await this.session(u.id) };
-    });
-  }
-  async who(token: string | null): Promise<Me | null> {
-    if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
+  /** Whoever is signed in on that device, approved or not. */
+  async whoever(token: string | null): Promise<Mine | null> {
+    if (!token || !HEX64.test(token)) return null;
     const h = await sha(token), now = Date.now();
-    const s = this.rows('SELECT s.seen, u.id, u.name FROM sessions s JOIN users u ON u.id = s.uid WHERE s.hash = ? AND s.seen > ?', h, now - SESSION_DAYS * DAY)[0];
+    const s = this.rows('SELECT seen, uid FROM sessions WHERE hash = ? AND seen > ?', h, now - SESSION_DAYS * DAY)[0];
     if (!s) return null;
     if (now - s.seen > DAY) this.rows('UPDATE sessions SET seen = ? WHERE hash = ?', now, h);
-    return { id: s.id, name: s.name };
+    return this.mine(s.uid);
+  }
+  /** The approved player on that device, as the tables know them. */
+  async who(token: string | null): Promise<Me | null> {
+    const m = await this.whoever(token);
+    return m?.standing === 'ok' ? { id: m.id, name: m.name } : null;
   }
   async signOut(token: string) { this.rows('DELETE FROM sessions WHERE hash = ?', await sha(token)); }
-  /** Works from any device that is still signed in, which is also the way back from a forgotten password. */
-  newPassword(token: string, rawKey: unknown) {
-    return answer(async () => {
-      const me = await this.who(token), key = this.checkKey(rawKey);
-      if (!me) throw new Refuse(401, 'Sign in first.');
-      const salt = hex(crypto.getRandomValues(new Uint8Array(16))), hash = await lock(key, salt);
-      this.rows('UPDATE users SET salt = ?, hash = ? WHERE id = ?', salt, hash, me.id);
-      this.rows('DELETE FROM sessions WHERE uid = ? AND hash <> ?', me.id, await sha(token));
-      return true;
+  rename(uid: string, raw: unknown) {
+    return answer(() => {
+      const name = cleanName(String(raw ?? ''));
+      if (!NAME_RULE.test(name)) throw new Refuse(400, 'Pick a name of 2 to 20 letters or numbers.');
+      this.rows('UPDATE users SET name = ? WHERE id = ?', name, uid);
+      return this.mine(uid)!;
     });
   }
 
-  /** Called before a new table is made. */
-  mayStart(uid: string) {
+  // ---------------------------------------------------------------- the owner's list
+
+  asks(): number { return this.rows("SELECT email FROM users WHERE standing = 'new'").filter((u) => !this.owns(u.email)).length; }
+  accounts(): Account[] {
+    return this.rows("SELECT id, name, google, email, standing, asked, seen FROM users ORDER BY standing <> 'new', asked DESC").map((u) => { const owner = this.owns(u.email); return { ...u, standing: owner ? 'ok' : u.standing, owner } as Account; });
+  }
+  /** Returns the games to take them out of, for someone who may no longer play. */
+  decide(uid: string, what: unknown) {
     return answer(() => {
+      const u = this.rows('SELECT email FROM users WHERE id = ?', uid)[0];
+      if (!u) throw new Refuse(404, "That player isn't here any more.");
+      if (what !== 'ok' && what !== 'no' && what !== 'forget') throw new Refuse(400, 'Nothing to do.');
+      if (this.owns(u.email)) throw new Refuse(409, "That's your own account.");
+      const d: Decision = what;
+      if (d === 'ok') { this.rows("UPDATE users SET standing = 'ok' WHERE id = ?", uid); return [] as string[]; }
+      const games = this.rows("SELECT id FROM games WHERE (a = ? OR b = ?) AND phase <> 'over'", uid, uid).map((g) => g.id as string);
+      if (d === 'no') this.rows("UPDATE users SET standing = 'no' WHERE id = ?", uid);
+      else { this.rows('DELETE FROM users WHERE id = ?', uid); this.rows('DELETE FROM sessions WHERE uid = ?', uid); }
+      return games;
+    });
+  }
+
+  // ---------------------------------------------------------------- games
+
+  /** Called before a new table is made. */
+  mayStart(uid: string, friend?: Me) {
+    return answer(() => {
+      if (friend && this.mine(friend.id)?.standing !== 'ok') throw new Refuse(409, `${friend.name} doesn't play online here any more.`);
       this.limit(`new:${uid}`, 40, DAY, "That's a lot of new games for one day. Finish a few first.");
       if (this.rows("SELECT COUNT(*) AS n FROM games WHERE (a = ? OR b = ?) AND phase <> 'over'", uid, uid)[0].n >= 60) throw new Refuse(429, 'You have 60 games going. Finish or cancel a few first.');
       return true;

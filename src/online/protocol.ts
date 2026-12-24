@@ -13,11 +13,17 @@ export const AWAY_MS = 60_000;
 
 export const NAME_RULE = /^[\p{L}\p{M}\p{N}](?:[\p{L}\p{M}\p{N} ._'-]{0,18}[\p{L}\p{M}\p{N}])$/u;
 export const cleanName = (s: string) => s.normalize('NFKC').replace(/\s+/g, ' ').trim();
-/** Two names are the same player if this matches: "Ben" and "ben" can't both exist. */
-export const nameKey = (s: string) => cleanName(s).toLowerCase();
 
 export interface NewTable { kind: Kind; live: boolean; minutes?: number; seat?: SeatNo; map?: string }
+/** A player as others see them: never their email or Google name. */
 export interface Me { id: string; name: string }
+/** new: waiting for the owner. ok: may play online. no: declined or removed. */
+export type Standing = 'new' | 'ok' | 'no';
+/** The signed-in player as their own device sees them. The owner decides who gets in. */
+export interface Mine extends Me { standing: Standing; owner: boolean }
+/** One line of the owner's list, which nobody else can load. */
+export interface Account { id: string; name: string; google: string; email: string; standing: Standing; owner: boolean; asked: number; seen: number }
+export type Decision = 'ok' | 'no' | 'forget';
 
 export type How = 'checkmate' | 'stalemate' | 'draw' | 'agreed' | 'resigned' | 'time' | 'left' | 'won';
 export interface Result { winner: SeatNo | -1; how: How }

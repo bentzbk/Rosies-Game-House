@@ -6,6 +6,12 @@ export interface Env {
   TABLES: DurableObjectNamespace<Table>;
   /** Test copy only: a folder of built files to show at this server's own address. Unset on the real one. */
   SITE?: string;
+  /** The site's Google sign-in client. It is public by nature: Google puts it in the address of its sign-in page. */
+  GOOGLE_CLIENT?: string;
+  /** Google addresses that own the site, separated by commas. A secret, so it is never in the repository. */
+  OWNERS?: string;
+  /** Tests only: the address of a pretend Google (server/test/fake-google.mjs). */
+  FAKE_GOOGLE?: string;
 }
 
 /** A refusal the player should read. */

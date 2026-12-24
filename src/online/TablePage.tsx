@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { ApiError, cancelInvite, invite, join, useMe } from './api';
+import { ApiError, cancelInvite, doneAccepting, invite, join, nowAccepting, useMe, wasAccepting } from './api';
 import { KIND } from './Online';
-import { SignIn } from './SignIn';
+import { Pending, SignIn } from './SignIn';
 import type { Invite } from './protocol';
 import { useTable } from './table';
 import { Btn, Oops, Page, Panel, ShareLink } from './ui';
@@ -20,11 +20,16 @@ export default function TablePage({ id }: { id: string }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const look = useCallback(() => invite(id).then((i) => { setInv(i); setErr(''); }).catch((e: ApiError) => { setErr(e.message); if (e.status === 404) setInv(null); }), [id]);
-  useEffect(() => { setInv(null); void look(); }, [look, me?.id]);
+  useEffect(() => { setInv(null); void look(); }, [look, me?.id, me?.standing]);
   // the sender waits here for the friend, so notice when the invite is taken
   const waiting = inv?.phase === 'open' && inv.mySeat !== null;
   useEffect(() => { if (!waiting) return; const t = window.setInterval(() => { if (!document.hidden) void look(); }, 4000); return () => window.clearInterval(t); }, [waiting, look]);
   const accept = async () => { setBusy(true); try { await join(id); await look(); } catch (e) { setErr((e as Error).message); void invite(id).then(setInv).catch(() => {}); } setBusy(false); };
+  // Someone who signed in to take this invite is seated as soon as they may play, without another tap.
+  const ready = me?.standing === 'ok' && inv?.phase === 'open' && inv.mySeat === null;
+  useEffect(() => { if (ready && wasAccepting(id)) { doneAccepting(); void accept(); } });
+  // Waiting for the owner on this page counts too.
+  useEffect(() => { if (me?.standing === 'new') nowAccepting(id); }, [me?.standing, id]);
 
   if (inv && inv.mySeat !== null && inv.phase !== 'open') return <Room key={id} id={id} />;
   const title = inv ? `${KIND[inv.kind].toUpperCase()} ONLINE` : 'PLAY ONLINE';
@@ -47,8 +52,8 @@ export default function TablePage({ id }: { id: string }) {
   if (inv.phase !== 'open') {
     return (
       <Page title={title} onBack={() => go('#/')}>
-        <Panel><p>{me ? 'Two people are already playing this game.' : `This is ${inv.from}'s ${game} game, and both places are taken. If one of them is yours, sign in.`}</p>{me && <Btn main onClick={toGames}>Start a game of your own</Btn>}</Panel>
-        {!me && <SignIn />}
+        <Panel><p>{me ? 'Two people are already playing this game.' : `This is ${inv.from}'s ${game} game, and both places are taken. If one of them is yours, sign in.`}</p>{me?.standing === 'ok' && <Btn main onClick={toGames}>Start a game of your own</Btn>}</Panel>
+        {me ? <Pending /> : <SignIn />}
       </Page>
     );
   }
@@ -58,10 +63,11 @@ export default function TablePage({ id }: { id: string }) {
         <p className="text-[21px] leading-tight"><b>{inv.from}</b> invites you to play {game}.</p>
         <p>You'd play {pace(inv)}.</p>
         <Oops>{err}</Oops>
-        {me && <Btn main disabled={busy} onClick={() => void accept()}>Play as {me.name}</Btn>}
+        {me?.standing === 'ok' && <Btn main disabled={busy} onClick={() => void accept()}>{busy ? 'One moment…' : `Play as ${me.name}`}</Btn>}
       </Panel>
-      {!me && <SignIn why="Make a player to accept. It takes a name and a password." onDone={() => void accept()} />}
-      {!me && <Panel><p>Just looking? You can play the other games in the house without signing in.</p><Btn onClick={() => go('#/')}>Look around as a guest</Btn></Panel>}
+      {!me && <SignIn why="Sign in with Google to accept." />}
+      {me?.standing !== 'ok' && <Pending />}
+      {me?.standing !== 'ok' && <Panel><p>You can play the other games in the house without an account.</p><Btn onClick={() => go('#/')}>Look around</Btn></Panel>}
     </Page>
   );
 }

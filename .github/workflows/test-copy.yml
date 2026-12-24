@@ -29,22 +29,3 @@ jobs:
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Test copy of ${GITHUB_SHA::7}"
           git -c http.https://github.com/.extraheader="$auth" push -qf "$remote" test-copy
-  server:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Two players on the published game server
-        run: node server/test/two-players.mjs https://rosies-game-house-play.ben-baichmankass.workers.dev
-      - name: An open invite and a game in progress, to look at
-        run: |
-          cat > /tmp/look.mjs <<'E'
-          const B = 'https://rosies-game-house-play.ben-baichmankass.workers.dev/api/';
-          const call = async (p, t, b) => (await fetch(B + p, { method: 'POST', headers: { Authorization: 'Bearer ' + t }, body: JSON.stringify(b ?? {}) })).json();
-          const key = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
-          const { token } = await call('signup', '', { name: 'Test Look ' + Math.random().toString(36).slice(2, 7), key: key() });
-          console.log('INVITE chess', (await call('tables', token, { kind: 'chess', live: false })).id, 'slugs', (await call('tables', token, { kind: 'slugs', live: true, map: 'kitchen' })).id);
-          E
-          node /tmp/look.mjs

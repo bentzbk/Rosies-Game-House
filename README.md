@@ -36,7 +36,7 @@ Work on a branch and open a pull request. The checks (type check, every `scripts
 
 This repository started on December 14, 2026 from a recovered source snapshot, without the old repository's history. Since then the original pictures and sounds, the original map and the dashboard redirect have been restored. The Android project and the old `docs` folder are not in this copy; `capacitor.config.ts` is kept for reference only.
 
-Everyone can play as a guest. Signing in (a name and a password) is only for playing a friend on another device.
+Everyone can play as a guest. Signing in with Google is only for playing a friend on another device, and the owner approves each account on the page `#/players`. There are no passwords. `public/privacy.html` tells players what is kept: change it whenever that changes.
 
 Cloud sync and the old Firebase chess board (`src/games/chess/household.tsx`) are off by default, and the sample environment file has no values. To turn on cloud features, use a separate project with private Firestore rules and a sign-in allowlist tested first. Do not reuse the household backend or copy its data. Vite's `VITE_` settings go into the browser bundle, so never use them for secrets.
 

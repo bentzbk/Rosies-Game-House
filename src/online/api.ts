@@ -1,7 +1,7 @@
 /** Talking to the game server (server/): who is signed in on this device, and the calls the pages make. */
 import { useEffect, useState } from 'react';
 import { isKidsMode } from '../shared/kidsMode';
-import { nameKey, type GameRow, type Invite, type Me, type NewTable } from './protocol';
+import type { Account, Decision, GameRow, Invite, Mine, NewTable } from './protocol';
 
 const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
 const HOME = 'https://rosies-game-house-play.ben-baichmankass.workers.dev';
@@ -13,7 +13,7 @@ export const onlineAllowed = () => !isKidsMode();
 
 // ---------------------------------------------------------------- the player on this device
 
-export interface Session { token: string; me: Me }
+export interface Session { token: string; me: Mine }
 // Not under `rgh:`, so progress sync never copies a sign-in anywhere.
 const KEY = 'rg-player';
 const CHANGED = 'rg-player-changed';
@@ -27,11 +27,13 @@ function setSession(s: Session | null) {
   try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch { /* kept in memory */ }
   window.dispatchEvent(new Event(CHANGED));
 }
-/** The signed-in player, or null for a guest. */
-export function useMe(): Me | null {
-  const [me, setMe] = useState<Me | null>(() => session()?.me ?? null);
+/** The server is always right about who this is: a new name, or the owner's decision. */
+function heard(me: Mine) { const s = session(); if (s && JSON.stringify(s.me) !== JSON.stringify(me)) setSession({ ...s, me }); }
+/** Whoever is signed in here, approved or not. Null for a guest. */
+export function useMe(): Mine | null {
+  const [me, setMe] = useState<Mine | null>(() => session()?.me ?? null);
   useEffect(() => {
-    const f = () => setMe((old) => { const now = session()?.me ?? null; return now?.id === old?.id ? old : now; });
+    const f = () => setMe((old) => { const now = session()?.me ?? null; return JSON.stringify(now) === JSON.stringify(old) ? old : now; });
     window.addEventListener(CHANGED, f); window.addEventListener('storage', f);
     return () => { window.removeEventListener(CHANGED, f); window.removeEventListener('storage', f); };
   }, []);
@@ -52,51 +54,80 @@ async function call<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: unkn
   } catch { throw new ApiError(0, "Can't reach the game server. Check your connection and try again."); }
   const out = await r.json().catch(() => ({}));
   if (!r.ok) {
-    if (r.status === 401 && s && !path.startsWith('sign')) setSession(null); // signed out from another device
+    if (r.status === 401 && s) setSession(null); // signed out, or the account is gone
     throw new ApiError(r.status, out.error || "That didn't work. Try again.");
   }
   return out as T;
 }
 
-/**
- * The password never leaves the device: a slow one-way stretch of it does, tied to the player's name. The server
- * stretches that again with a random salt before storing it.
- */
-async function stretch(name: string, password: string): Promise<string> {
-  const utf = new TextEncoder();
-  const k = await crypto.subtle.importKey('raw', utf.encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf.encode(`rosies-game-house:${nameKey(name)}`), iterations: 310_000 }, k, 256);
-  return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-export const MIN_PASSWORD = 8;
+// ---------------------------------------------------------------- Google
 
-export const signUp = async (name: string, password: string) => setSession(await call<Session>('signup', 'POST', { name, key: await stretch(name, password) }));
-export const signIn = async (name: string, password: string) => setSession(await call<Session>('signin', 'POST', { name, key: await stretch(name, password) }));
+const GOING = 'rg-going';
+interface Going { proof: string; hash: string }
+const hex = (b: ArrayBuffer | Uint8Array) => Array.from(b instanceof Uint8Array ? b : new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+
+/** Leaves for Google's own sign-in page, and remembers where to come back to. */
+export async function goToGoogle(hash = window.location.hash) {
+  const proof = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const c = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(proof)));
+  try { localStorage.setItem(GOING, JSON.stringify({ proof, hash } satisfies Going)); } catch { throw new Error("This browser won't keep you signed in. Turn off private browsing and try again."); }
+  window.location.assign(`${SERVER}/api/google/start?${new URLSearchParams({ c, back: `${location.origin}${location.pathname}${location.search}` })}`);
+}
+/** The invite this person was accepting when they left to sign in, so it goes on by itself afterwards. */
+let accepting: string | null = null;
+export const wasAccepting = (id: string) => accepting === id;
+export const doneAccepting = () => { accepting = null; };
+export const nowAccepting = (id: string) => { accepting = id; };
+
+const WHY: Record<string, string> = {
+  stopped: 'You stopped before Google was done, so nothing has changed.',
+  email: "Google hasn't confirmed that account's email address yet. Confirm it with Google, or use another account.",
+  later: "Google isn't answering. Try again in a minute.",
+};
+/** Back from Google with a one-time code. Returns the page to go on to. */
+export function backFromGoogle(code: string): Promise<string> { return (trading[code] ??= trade(code)); }
+const trading: Record<string, Promise<string>> = {}; // a code works once, however often the page asks
+async function trade(code: string): Promise<string> {
+  let g: Going | null = null;
+  try { g = JSON.parse(localStorage.getItem(GOING) ?? 'null'); } catch { /* none */ }
+  if (!/^[0-9a-f]{64}$/.test(code) || !g) throw new Error(WHY[code] ?? "That sign-in didn't go through. Try again.");
+  setSession(await call<Session>('signin', 'POST', { code, proof: g.proof }));
+  try { localStorage.removeItem(GOING); } catch { /* no matter */ }
+  accepting = /^#\/t\/([a-z0-9]{12})$/.exec(g.hash)?.[1] ?? null;
+  return /^#\/(online|t|players)\b/.test(g.hash) ? g.hash : '#/online';
+}
+export const wentFrom = () => { try { return (JSON.parse(localStorage.getItem(GOING) ?? 'null') as Going | null)?.hash ?? '#/online'; } catch { return '#/online'; } };
+
 export const signOut = async () => { await call('signout', 'POST').catch(() => {}); setSession(null); };
-export const newPassword = async (password: string) => call('password', 'POST', { key: await stretch(session()!.me.name, password) });
-export const myGames = async () => (await call<{ games: GameRow[] }>('me')).games;
+export const rename = async (name: string) => heard((await call<{ me: Mine }>('name', 'POST', { name })).me);
+export interface Standings { me: Mine; games: GameRow[]; asks: number }
+export const mine = async () => { const r = await call<Standings>('me'); heard(r.me); return r; };
+/** For the owner only: the server refuses anyone else. */
+export const accounts = async () => (await call<{ players: Account[] }>('players')).players;
+export const decide = async (id: string, what: Decision) => (await call<{ players: Account[] }>(`players/${id}`, 'POST', { what })).players;
 export const newTable = async (t: NewTable) => (await call<{ id: string }>('tables', 'POST', t)).id;
 export const invite = (id: string) => call<Invite>(`tables/${id}`);
 export const join = (id: string) => call(`tables/${id}/join`, 'POST');
 export const cancelInvite = (id: string) => call(`tables/${id}/cancel`, 'POST');
 
-/** The one link for a game: an invite for whoever opens it first, and the way back in for its two players. */
-export const linkTo = (id: string) => `${location.origin}${location.pathname}#/t/${id}`;
+/** A link to one of the site's pages. A game has one link, `#/t/<id>`: an invite for whoever opens it first, and the way back in for its two players. */
+export const linkTo = (hash: string) => `${location.origin}${location.pathname}${hash}`;
 
-/** Your games, kept fresh while the page is showing. */
+/** Your games, and for the owner how many people are asking to play, kept fresh while the page is showing. */
 export function useGames(every = 60_000) {
-  const me = useMe();
+  const me = useMe(), id = me?.id;
   const [games, setGames] = useState<GameRow[] | null>(null);
+  const [asks, setAsks] = useState(0);
   const [error, setError] = useState('');
   const [n, setN] = useState(0);
   useEffect(() => {
-    if (!me || !onlineAllowed()) { setGames(null); return; }
+    if (!id || !onlineAllowed()) { setGames(null); setAsks(0); return; }
     let dead = false;
-    const get = () => { if (!document.hidden) myGames().then((g) => { if (!dead) { setGames(g); setError(''); } }).catch((e) => { if (!dead) setError(e.message); }); };
+    const get = () => { if (!document.hidden) mine().then((r) => { if (!dead) { setGames(r.games); setAsks(r.asks); setError(''); } }).catch((e) => { if (!dead) setError(e.message); }); };
     get();
     const t = window.setInterval(get, every);
     document.addEventListener('visibilitychange', get);
     return () => { dead = true; window.clearInterval(t); document.removeEventListener('visibilitychange', get); };
-  }, [me, every, n]);
-  return { me, games, error, refresh: () => setN((x) => x + 1) };
+  }, [id, every, n]);
+  return { me, games, asks, error, refresh: () => setN((x) => x + 1) };
 }
