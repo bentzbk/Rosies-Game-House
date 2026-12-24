@@ -1,7 +1,7 @@
 // Slugs: plays whole computer-against-computer matches on every battlefield and checks the rules hold: matches
 // end, nobody gets stuck inside the furniture, crawling sticks to surfaces, and everyone starts on dry ground.
 import { MAPS, W, H, buildMask } from '../src/games/slugs/maps';
-import { DT, Match, R, SLIME, TURN_TIME, USE, WEAPONS, crawl, free, supported, type WeaponId } from '../src/games/slugs/sim';
+import { DT, Match, PHASE_MAX, R, SLIME, TURN_TIME, USE, WEAPONS, crawl, free, mulberry, supported, type WeaponId } from '../src/games/slugs/sim';
 import { Planner, type Skill } from '../src/games/slugs/ai';
 
 let fails = 0;
@@ -12,11 +12,11 @@ function play(map: (typeof MAPS)[number]['id'], seed: number, teams: number, ski
   const tag = `${map} seed ${seed} x${teams}`;
   if (m.slugs.length !== teams * (teams > 2 ? 2 : 3)) bad(`${tag}: only ${m.slugs.length} slugs placed`);
   for (const s of m.slugs) if (!free(m.mask, s.x, s.y, R - 1) || !supported(m.mask, s) || s.y > m.level - 30) bad(`${tag}: bad start for slug ${s.id}`);
-  let steps = 0, turn = -1, plan: Planner | null = null, walked = 0, worst = 0;
+  let steps = 0, turn = -1, since = 0, plan: Planner | null = null, walked = 0, worst = 0;
   const used: Partial<Record<WeaponId, number>> = {};
   while (m.phase !== 'over' && steps < 60 * 60 * 40) {
     if (m.phase === 'aim' && !m.fired) {
-      if (turn !== m.turn) { turn = m.turn; plan = new Planner(m, skill); walked = 0; }
+      if (turn !== m.turn) { turn = m.turn; since = steps; plan = new Planner(m, skill); walked = 0; }
       if (!plan!.done) { const t = performance.now(); plan!.work(3); worst = Math.max(worst, performance.now() - t); }
       else if (walked < plan!.best.steps) { m.move(plan!.best.dir); walked++; }
       else {
@@ -29,12 +29,14 @@ function play(map: (typeof MAPS)[number]['id'], seed: number, teams: number, ski
     }
     m.step();
     steps++;
+    if (steps - since === 60 * 60) bad(`${tag}: turn ${m.turn} is still going after a minute (${m.phase})`);
     m.events.length = 0;
     for (const s of m.slugs) {
       if (![s.x, s.y, s.vx, s.vy, s.hp].every(Number.isFinite)) bad(`${tag}: slug ${s.id} is not a number`);
       if (s.alive && s.stuck && !free(m.mask, s.x, s.y, R - 5)) bad(`${tag}: slug ${s.id} inside the scenery at ${s.x | 0},${s.y | 0} turn ${m.turn}`);
     }
   }
+  if (m.holds) bad(`${tag}: ${m.holds} slugs never came to rest by themselves`);
   if (m.phase !== 'over') bad(`${tag}: never ended (turn ${m.turn}, ${m.phase})`);
   return { turns: m.turn + 1, secs: steps * DT, winner: m.winner, used, worst };
 }
@@ -55,6 +57,40 @@ for (const map of MAPS) {
     for (const [k, v] of Object.entries(r.used)) used[k] = (used[k] ?? 0) + v!;
   }
   console.log(`ok   ${map.id.padEnd(12)} ${(part * 100).toFixed(0)}% solid, ${(turns / N).toFixed(1)} turns a match, wins ${wins.join('/')}, worst think ${worst.toFixed(0)} ms, ${Object.entries(used).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+}
+
+// Every slug thrown onto blasted, jagged scenery comes to rest. (One that kept catching a sharp tip and slipping
+// off again used to hold up the turn for ever.)
+let thrown = 0, held = 0, loose = 0;
+for (const map of MAPS) for (let seed = 1; seed <= 60; seed++) {
+  const rnd = mulberry(seed * 7919);
+  const m = new Match({ map: map.id, seed, teams: [{ cpu: true }, { cpu: true }], perTeam: 6, hotseat: false });
+  const inner = m as unknown as { boom(x: number, y: number, k: string): void; nextTurn(): void };
+  for (let i = 0; i < 22; i++) inner.boom(rnd() * W, 250 + rnd() * 550, ['lemon', 'soap', 'pop', 'paw'][Math.floor(rnd() * 4)]);
+  for (const s of m.slugs) {
+    s.hp = 80; s.stuck = false;
+    do { s.x = 60 + rnd() * (W - 120); s.y = 60 + rnd() * 500; } while (!free(m.mask, s.x, s.y, R));
+    s.vx = (rnd() - 0.5) * 900; s.vy = (rnd() - 0.5) * 600;
+  }
+  m.phase = 'settle';
+  let done = false;
+  inner.nextTurn = () => { done = true; };
+  for (let i = 0; i < 60 * (PHASE_MAX + 2) && !done; i++) { m.step(); m.events.length = 0; }
+  thrown += m.slugs.length; held += m.holds; if (!done) loose++;
+}
+if (loose) bad(`${loose} blasted fields never settled`);
+if (held > 1) bad(`${held}/${thrown} thrown slugs had to be set down by the clock`);
+console.log(`ok   settling: ${thrown} slugs thrown onto blasted scenery, ${held} set down by the clock`);
+
+// The clock really does free a turn that cannot settle, and a slug it set down can still be hit and drown.
+{
+  const m = new Match({ map: 'bathroom', seed: 9, teams: [{ cpu: true }, { cpu: true }], perTeam: 3, hotseat: false });
+  m.fire(-1.2, 0.3);
+  const s = m.slugs[1];
+  for (let i = 0; i < 60 * 40 && m.turn === 0; i++) { s.stuck = false; s.x = 700; s.y = 120; s.vx = s.vy = 0; m.step(); }
+  if (m.turn === 0) bad('a slug that never lands still blocks the turn');
+  s.stuck = s.held = true; s.y = m.level + 5; m.step();
+  if (s.alive) bad('a slug set down by the clock cannot drown');
 }
 
 // A slug can crawl a full turn's slime from any start without coming off or going into the wall.

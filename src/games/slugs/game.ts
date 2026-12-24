@@ -1,6 +1,6 @@
 /**
  * Slugs on screen: menus, camera, touch aiming, the fight and its effects. Everything is drawn on one canvas and
- * fits any screen shape, upright or sideways. The rules live in sim.ts; this file only shows and steers them.
+ * always wide: on an upright phone index.tsx turns it a quarter turn. The rules live in sim.ts; this file only shows and steers them.
  */
 import { t } from '../../shared/kidsMode';
 import { load, save } from '../../shared/storage';
@@ -105,11 +105,9 @@ export class Game {
     this.vw = Math.max(200, w); this.vh = Math.max(200, h); this.dpr = dpr;
     this.cv.width = Math.round(this.vw * dpr); this.cv.height = Math.round(this.vh * dpr);
   }
-  get tall() { return this.vh > this.vw * 1.05; }
   /** UI scale: bigger on tablets and desktops. */
   get u() { return clamp(Math.min(this.vw, this.vh) / 390, 0.82, 1.5); }
-  /** Space the fight is shown in: above the control strip when upright, the whole screen when sideways. */
-  private area() { const bar = this.tall ? 142 * this.u : 0; return { x: 0, y: 0, w: this.vw, h: this.vh - bar, bar }; }
+  private area() { return { w: this.vw, h: this.vh }; }
 
   // ---------------------------------------------------------------- flow
 
@@ -235,6 +233,8 @@ export class Game {
     const m = this.m!;
     if (m.phase !== 'aim' || m.fired) return;
     if (!this.bot) { this.bot = new Planner(m, this.skill); this.botWalk = 0; this.botWait = 1.1; this.botAim = null; }
+    // a computer turn takes a few seconds; if this one is going nowhere, throw something or give the turn up
+    if (m.phaseT > 14) { m.weapon = 'lemon'; const b = this.bot.best; this.shoot(b.at ? -1.2 : b.ang, b.at ? 0.5 : b.pow); if (!m.fired) m.skip(); return; }
     if (!this.bot.done) { this.bot.work(2); this.botWait -= DT; return; }
     this.botWait -= DT;
     if (this.botWait > 0) return;
@@ -326,7 +326,7 @@ export class Game {
 
   // ---------------------------------------------------------------- camera
 
-  private restZoom() { const a = this.area(); return this.tall ? clamp(a.w / 590, 0.5, 1.2) : clamp(Math.min(a.w / 1250, a.h / 560), 0.5, 1.3); }
+  private restZoom() { const a = this.area(); return clamp(Math.min(a.w / 1250, a.h / 560), 0.5, 1.3); }
   private minZoom() { const a = this.area(); return Math.min(a.w / (W + 40), a.h / (H + 20)); }
 
   private camera(dt: number) {
@@ -347,7 +347,7 @@ export class Game {
   private clampCam() {
     const a = this.area(), c = this.cam;
     c.z = clamp(c.z, Math.min(this.minZoom(), this.restZoom()), 2.4);
-    const hw = a.w / 2 / c.z, hh = a.h / 2 / c.z, side = 170, floor = H + 14;
+    const hw = a.w / 2 / c.z, hh = a.h / 2 / c.z, side = 170, floor = H + 14 + (44 * this.u) / c.z;
     c.x = hw * 2 > W + side * 2 ? W / 2 : clamp(c.x, hw - side, W + side - hw);
     c.y = Math.min(c.y, floor - hh);
     if (floor - hh * 2 > -260) c.y = Math.max(c.y, hh - 260);
@@ -557,14 +557,14 @@ export class Game {
   private drawTitle() {
     const u = this.u, w = this.vw, h = this.vh;
     this.backdrop(0.12);
-    const wide = !this.tall, cx = wide ? w * 0.3 : w / 2, size = Math.min(wide ? w * 0.15 : w * 0.27, h * 0.24);
-    this.logo(cx, wide ? h * 0.3 : h * 0.21, size, wide ? w * 0.48 : w - 20);
+    const cx = w * 0.3, size = Math.min(w * 0.15, h * 0.24);
+    this.logo(cx, h * 0.3, size, w * 0.48);
     const sub = t('Slow. Slimy. Heavily armed.', 'איטיות. ריריות. חמושות היטב.');
-    this.text(sub, cx, (wide ? h * 0.3 : h * 0.21) + size * 0.98, 17 * u, '#ffffff', 'center', 700, INK);
-    const sy = wide ? h * 0.79 : h * 0.47, k = Math.min(w / 390, h / 390) * (wide ? 1.7 : 2.3);
+    this.text(sub, cx, h * 0.3 + size * 0.98, 17 * u, '#ffffff', 'center', 700, INK);
+    const sy = h * 0.79, k = Math.min(w / 390, h / 390) * 1.7;
     this.slugArt(cx - 62 * k / 2, sy, k, 0, 1, 'aim'); this.slugArt(cx + 66 * k / 2, sy, k, 1, -1, 'ok', 2);
-    const bw = Math.min(300 * u, w * 0.8), bh = 62 * u, bx = wide ? w * 0.78 - bw / 2 : (w - bw) / 2;
-    let y = wide ? Math.max(14, h / 2 - 145 * u) + 20 * u : h * 0.58;
+    const bw = Math.min(300 * u, w * 0.4), bh = 62 * u, bx = w * 0.78 - bw / 2;
+    let y = Math.max(14, h / 2 - 145 * u) + 20 * u;
     const st = load('slugs', 'stats', { played: 0, won: 0 });
     let by = this.button('mode-solo', bx, y, bw, bh, '#f2b632');
     this.text(t('1 player', 'שחקן אחד'), bx + bw / 2, by + bh * 0.36, 22 * u); this.text(st.won ? t(`against the computer · ${st.won} won`, `נגד המחשב · ${st.won} ניצחונות`) : t('against the computer', 'נגד המחשב'), bx + bw / 2, by + bh * 0.72, 13 * u, INK, 'center', 500);
@@ -587,7 +587,7 @@ export class Game {
   private drawHelp() {
     const u = this.u, w = this.vw, h = this.vh;
     this.backdrop(0.5);
-    const cw = Math.min(w - 20, 640 * u), ch = h - 66 * u, x = (w - cw) / 2, y = 50 * u;
+    const cw = Math.min(w - 20, 690 * u), ch = h - 54 * u, x = (w - cw) / 2, y = 46 * u;
     this.card(x, y, cw, ch - 8);
     const rows: [string, string][] = [
       [t('Crawl', 'זוחלים'), t('Hold the arrows. Slugs stick to walls and ceilings until the slime runs out.', 'מחזיקים את החיצים. חשופיות נדבקות לקירות ולתקרות עד שנגמר הריר.')],
@@ -596,37 +596,33 @@ export class Game {
       [t('Look around', 'מסתכלים'), t('Drag anywhere else to look, pinch to zoom.', 'גוררים במקום אחר כדי להסתכל, וצובטים להגדלה.')],
       [t('Win', 'מנצחים'), t('Be the last team left. Water, lava and turtles all count.', 'נשארים הקבוצה האחרונה. מים, לבה וצבים נחשבים.')],
     ];
-    const two = !this.tall, fs = 14.5 * u;
-    let yy = y + 32 * u;
-    this.text(t('How to play', 'איך משחקים'), w / 2, yy, 24 * u);
-    yy += 32 * u;
-    const he = RTL, al: CanvasTextAlign = he ? 'right' : 'left';
+    const al: CanvasTextAlign = RTL ? 'right' : 'left', colw = (cw - 60 * u) / 2, colX = (i: number) => x + 22 * u + (i % 2) * (colw + 16 * u);
+    let yy = y + 26 * u, low = 0;
+    this.text(t('How to play', 'איך משחקים'), w / 2, yy, 22 * u);
+    yy += 24 * u;
     rows.forEach(([a, b], i) => {
-      const colw = two ? (cw - 60 * u) / 2 : cw - 44 * u, col = two ? i % 2 : 0;
-      const bx = x + 22 * u + col * (colw + 16 * u), tx = he ? bx + colw : bx;
-      this.text(a, tx, yy, 17 * u, '#a8436a', al);
-      const e = this.para(b, tx, yy + 20 * u, colw, fs, INK, al, 500);
-      if (!two || col === 1) yy = Math.max(e, yy + 58 * u) + (two ? 4 : 12) * u;
+      const tx = RTL ? colX(i) + colw : colX(i);
+      this.text(a, tx, yy, 16 * u, '#a8436a', al);
+      low = Math.max(i % 2 ? low : 0, this.para(b, tx, yy + 19 * u, colw, 13.5 * u, INK, al, 500));
+      if (i % 2) yy = low + 5 * u;
     });
-    if (!two) {
-      yy += 2 * u;
-      const step = (cw - 40 * u) / 4;
-      WEAPONS.forEach((q, i) => { const px = x + 20 * u + step * (i % 4) + step / 2, py = yy + 24 * u + Math.floor(i / 4) * 74 * u; if (py + 40 * u > y + ch - 76 * u) return; this.c.save(); this.c.translate(px, py); this.c.scale(1.35 * u, 1.35 * u); drawWeapon(this.c, q, this.time); this.c.restore(); this.text(WEAPON_NAME[q], px, py + 31 * u, 11.5 * u, INK, 'center', 600); });
-    }
-    const bw = 150 * u, by = this.button('home', w / 2 - bw / 2, y + ch - 76 * u, bw, 42 * u, '#f2b632');
-    this.text(t('Sounds: Ben, Mike Koenig, Daniel Simon, John Stracke (CC BY 3.0)', 'צלילים: בן, Mike Koenig, Daniel Simon, John Stracke (CC BY 3.0)'), w / 2, y + ch - 20 * u, 9.5 * u, '#8a7466', 'center', 500);
-    this.text(t('Got it', 'הבנתי'), w / 2, by + 21 * u, 18 * u);
+    // the eight weapons fill the last cell
+    const step = colw / 4;
+    WEAPONS.forEach((q, i) => { const px = colX(1) + step * (i % 4) + step / 2, py = yy + 8 * u + Math.floor(i / 4) * 47 * u; this.c.save(); this.c.translate(px, py); this.c.scale(0.95 * u, 0.95 * u); drawWeapon(this.c, q, this.time); this.c.restore(); this.text(WEAPON_NAME[q], px, py + 22 * u, 10 * u, INK, 'center', 600); });
+    const bw = 150 * u, by = this.button('home', w / 2 - bw / 2, y + ch - 70 * u, bw, 38 * u, '#f2b632');
+    this.text(t('Sounds: Ben, Mike Koenig, Daniel Simon, John Stracke (CC BY 3.0)', 'צלילים: בן, Mike Koenig, Daniel Simon, John Stracke (CC BY 3.0)'), w / 2, y + ch - 18 * u, 9 * u, '#8a7466', 'center', 500);
+    this.text(t('Got it', 'הבנתי'), w / 2, by + 19 * u, 17 * u);
   }
 
   private drawSetup() {
-    const c = this.c, u = this.u, w = this.vw, h = this.vh, wide = !this.tall;
+    const c = this.c, u = this.u, w = this.vw, h = this.vh;
     this.backdrop(0.45);
     if (!this.plan) this.plan = renderStatic();
     // the real house plan is the battlefield picker
     const sx = 3.4 * TILE, sy = 0, sw = 53 * TILE - sx + 3 * TILE, sh = 35.4 * TILE;
-    const mw = wide ? Math.min(w * 0.52, (h - 110 * u) * (sw / sh)) : w - 28, mh = mw * (sh / sw);
-    const x = wide ? w * 0.29 - mw / 2 + 6 : 14, y = wide ? 66 * u : 92 * u;
-    this.text(t('Where will they fight?', 'איפה נלחמים?'), wide ? x + mw / 2 : w / 2, y - 26 * u, 22 * u, '#ffffff', 'center', 700, INK);
+    const mw = Math.min(w * 0.52, (h - 110 * u) * (sw / sh)), mh = mw * (sh / sw);
+    const x = w * 0.29 - mw / 2 + 6, y = 66 * u;
+    this.text(t('Where will they fight?', 'איפה נלחמים?'), x + mw / 2, y - 26 * u, 22 * u, '#ffffff', 'center', 700, INK);
     this.card(x - 6, y - 6, mw + 12, mh + 12, '#24203c');
     c.save(); rr(c, x, y, mw, mh, 12); c.clip(); c.imageSmoothingEnabled = mw / sw < 1; c.drawImage(this.plan, sx, sy, sw, sh, x, y, mw, mh); c.fillStyle = 'rgba(20,14,30,0.34)'; c.fillRect(x, y, mw, mh); c.imageSmoothingEnabled = true;
     const k = mw / sw;
@@ -639,10 +635,8 @@ export class Game {
       this.text(m.name, clamp(rx + rw / 2, x + 34 * u, x + mw - 34 * u), ry + rh - 9 * u, 11.5 * u, '#ffffff', 'center', 700, INK);
     }
     c.restore();
-    const px = wide ? w * 0.6 : 14, pw = wide ? w * 0.38 : w - 28, map = MAPS.find((q) => q.id === this.map)!;
-    let yy = wide ? 66 * u : y + mh + 20 * u;
-    const ph = 214 * u;
-    if (!wide) yy = Math.max(yy, Math.min(yy + 30 * u, h - ph - 26 * u));
+    const px = w * 0.6, pw = w * 0.38, map = MAPS.find((q) => q.id === this.map)!;
+        const ph = 214 * u, yy = Math.max(60 * u, (h - ph) / 2);
     this.card(px, yy, pw, ph);
     this.text(map.name, px + pw / 2, yy + 26 * u, 22 * u);
     this.para(map.line, px + pw / 2, yy + 51 * u, pw - 26 * u, 13.5 * u, '#6b5548', 'center', 500);
@@ -829,7 +823,7 @@ export class Game {
   private pointers() {
     const m = this.m!, a = this.area(), c = this.c, u = this.u;
     if (m.phase === 'over' || m.phase === 'pass') return;
-    const top = 74 * u, bot = this.tall ? 22 * u : 100 * u, side = 20 * u;
+    const top = 74 * u, bot = 100 * u, side = 20 * u;
     for (const s of m.slugs) {
       if (!s.alive) continue;
       const [x, y] = this.toScreen(s.x, s.y);
@@ -840,7 +834,7 @@ export class Game {
   }
 
   private hud() {
-    const c = this.c, m = this.m!, u = this.u, w = this.vw, h = this.vh, a = this.area();
+    const c = this.c, m = this.m!, u = this.u, w = this.vw, h = this.vh;
     const mine = this.human(), aim = m.phase === 'aim';
     // team health along the top
     const n = m.teams.length, tw = Math.min(n > 2 ? 62 * u : 86 * u, (w / 2 - 26 * u - 80) / Math.ceil(n / 2) - 6 * u), full = m.slugs.filter((s) => s.team === 0).length * START_HP;
@@ -873,12 +867,6 @@ export class Game {
     by = this.button('wide', sx, 8 + sb + 12, sb, sb, this.wide ? '#8fcc58' : PAPER);
     c.save(); c.translate(sx + sb / 2, by + sb / 2); c.scale(u, u); c.strokeStyle = INK; c.lineWidth = 2.8; c.lineCap = 'round'; c.lineJoin = 'round'; for (const [ix, iy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.beginPath(); c.moveTo(ix * 10, iy * 4); c.lineTo(ix * 10, iy * 9); c.lineTo(ix * 4, iy * 9); c.stroke(); } c.restore();
 
-    // the control strip: bathroom tiles when upright
-    if (a.bar) {
-      c.save(); c.beginPath(); c.rect(0, a.h, w, a.bar); c.clip();
-      const ts = 28 * u; for (let iy = 0; iy * ts < a.bar; iy++) for (let ix = 0; ix * ts < w; ix++) { const q = (ix * 7 + iy * 13) % 11; c.fillStyle = q === 3 || q === 8 ? '#a9cbc6' : q % 2 ? '#efe2c4' : '#e6d5b0'; c.fillRect(ix * ts, a.h + iy * ts, ts - 1.6, ts - 1.6); }
-      c.restore(); c.fillStyle = INK; c.fillRect(0, a.h - 2, w, 5);
-    }
     const bot = h - 14 * u;
     const bs = 62 * u;
     const showMove = mine && (aim || m.canMove) && m.phase !== 'pass';
@@ -896,16 +884,19 @@ export class Game {
       c.save(); c.translate(wx + ws / 2, q + ws * 0.42); c.scale(1.65 * u, 1.65 * u); drawWeapon(c, m.weapon, this.time); c.restore();
       const am = m.ammo(); this.text(WEAPON_NAME[m.weapon], wx + ws / 2, q + ws - 12 * u, 11 * u, INK, 'center', 700);
       if (Number.isFinite(am)) { c.beginPath(); c.arc(wx + ws - 8 * u, q + 8 * u, 11 * u, 0, P2); c.fillStyle = '#c0386a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke(); this.text(String(am), wx + ws - 8 * u, q + 9 * u, 13 * u, '#ffffff'); }
-      const use = USE[m.weapon], gw = 96 * u, gh = 54 * u, gx = this.tall ? w / 2 - gw / 2 : wx - gw - 14 * u, gy = this.tall ? a.h - gh - 18 * u : bot - gh;
+      const use = USE[m.weapon], gw = 96 * u, gh = 54 * u, gx = wx - gw - 14 * u, gy = bot - gh;
       if (use === 'press') { const p = this.button('go', gx, gy, gw, gh, '#ff8a5a'); this.text(t('Go!', 'סע!'), gx + gw / 2, p + gh / 2, 22 * u); }
       if (use === 'place' && this.spot) { const ok = m.canPlace(this.spot.x, this.spot.y), p = this.button('place', gx, gy, gw, gh, ok ? '#ff8a5a' : '#d8d0bc', ok); this.text(ok ? (m.weapon === 'paw' ? t('Rosie!', 'רוזי!') : t('Go there', 'לשם')) : t('No room', 'אין מקום'), gx + gw / 2, p + gh / 2, 17 * u); }
-      this.hint(use, gx, gy);
+      this.hint(use);
       if (this.tray) this.drawTray(wx + ws, wy - 12 * u);
     }
     if (m.roomba && mine) { const gw = 118 * u, gh = 60 * u, gx = w - gw - 12 * u, gy = bot - gh, p = this.button('boom', gx, gy, gw, gh, '#ff5a4a'); this.text(t('Boom!', 'בום!'), gx + gw / 2, p + gh / 2, 24 * u, '#ffffff', 'center', 700, INK); }
-    if (a.bar && !mine && m.phase !== 'over') { this.text(m.phase === 'aim' ? t('The computer is thinking…', 'המחשב חושב…') : t('Watch out!', 'זהירות!'), w / 2, a.h + a.bar / 2, 18 * u, INK, 'center', 700); }
+    if (!mine && m.phase !== 'over') {
+      const txt = m.phase === 'aim' ? t('The computer is thinking…', 'המחשב חושב…') : t('Watch out!', 'זהירות!');
+      this.text(txt, w / 2, h - 22 * u, 17 * u, '#ffffff', 'center', 700, INK);
+    }
 
-    if (this.banner.life > 0 && m.phase !== 'pass' && m.phase !== 'over') {
+    if (this.banner.life > 0 && !this.tray && m.phase !== 'pass' && m.phase !== 'over') {
       const k = Math.min(1, this.banner.life * 4, (2.6 - this.banner.life) * 6 + 0.2), yy = 108 * u;
       c.globalAlpha = clamp(k, 0, 1);
       this.text(this.banner.text, w / 2, yy, 30 * u, this.banner.team >= 0 ? TEAMS[this.banner.team].body : '#ffffff', 'center', 700, INK);
@@ -917,14 +908,13 @@ export class Game {
     if (this.quit) this.drawQuit();
   }
 
-  private hint(use: string, gx: number, gy: number) {
-    const m = this.m!, u = this.u, a = this.area(), y = (this.tall ? a.h - 20 * u : 0);
+  private hint(use: string) {
+    const m = this.m!, u = this.u;
     if (this.aim || this.tray) return;
     let s = '';
     if (use === 'place' && !this.spot) s = m.weapon === 'paw' ? t('Tap where Rosie should stamp', 'נוגעים איפה שרוזי תדרוך') : t('Tap where to pop up', 'נוגעים איפה לצאת');
     else if (this.taught < 3 && (use === 'throw' || use === 'point')) s = t('Pull back from your slug, then let go', 'מושכים אחורה מהחשופית ומשחררים');
-    if (s) this.text(s, this.vw / 2, this.tall ? y : this.vh - 18 * u, 15 * u, '#ffffff', 'center', 700, INK);
-    void gx; void gy;
+    if (s) this.text(s, this.vw / 2, this.vh - 18 * u, 15 * u, '#ffffff', 'center', 700, INK);
     if (this.taught < 2 && use === 'throw' && m.slug.stuck) {
       // a ghost finger shows the pull
       const c = this.c, [sx, sy] = this.toScreen(m.slug.x, m.slug.y), k = (this.time * 0.55) % 1, d = Math.min(1, k * 1.7) * 62 * u, f = m.slug.face;
@@ -934,7 +924,7 @@ export class Game {
   }
 
   private drawTray(right: number, bottom: number) {
-    const m = this.m!, c = this.c, u = this.u, cols = this.tall ? 4 : 4, cell = Math.min(80 * u, (this.vw - 28) / 4 - 7), gap = 7 * u, rows = 2;
+    const m = this.m!, c = this.c, u = this.u, cols = 4, cell = 80 * u, gap = 7 * u, rows = 2;
     const w = cols * cell + (cols + 1) * gap, tipH = 44 * u, h = rows * (cell * 1.04 + gap) + gap + tipH, x = Math.max(8, right - w), y = Math.max(6, bottom - h);
     this.card(x, y, w, h, '#f4ead0');
     this.hits.push({ id: 'none', x, y, w, h });

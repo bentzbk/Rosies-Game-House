@@ -30,6 +30,8 @@ export interface Slug extends Body {
   face: 1 | -1; hp: number; stuck: boolean; alive: boolean;
   /** seconds since it was last hurt, for the art */
   hurt: number; spin: number; crawl: number; drowned: boolean;
+  /** seconds since it last sat still, and whether it was set down by the clock (so it does not need ground) */
+  loose: number; held: boolean;
 }
 export type ProjKind = 'lemon' | 'soap' | 'tabasco' | 'drop' | 'grain' | 'roomba' | 'paw';
 export interface Proj { id: number; k: ProjKind; x: number; y: number; vx: number; vy: number; r: number; age: number; fuse: number; dir: number; rot: number; by: number; aimY?: number }
@@ -99,7 +101,16 @@ function carve(m: Mask, cx: number, cy: number, r: number) {
   const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) m[y * W + x] = 0;
 }
-export const supported = (m: Mask, b: Body) => !free(m, b.x, b.y, R + 5);
+/** Any ground at all within r. Every point is looked at: a broken edge can end in a tip that `free` samples past. */
+export function touching(m: Mask, x: number, y: number, r: number) {
+  const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(W - 1, Math.ceil(x + r)), y0 = Math.max(0, Math.floor(y - r)), y1 = Math.min(H - 1, Math.ceil(y + r));
+  for (let iy = y0; iy <= y1; iy++) for (let ix = x0; ix <= x1; ix++) if (m[iy * W + ix] === 1 && (ix + 0.5 - x) ** 2 + (iy + 0.5 - y) ** 2 <= r * r) return true;
+  return false;
+}
+export const supported = (m: Mask, b: Body) => touching(m, b.x, b.y, R + 6);
+/** Nothing may keep a turn from ending: a slug still loose after this long is set down where it is. */
+export const LOOSE_MAX = 7;
+export const PHASE_MAX = 24;
 
 const STEP = 2;
 /** One 2-unit crawl along whatever the slug is stuck to: walls, corners, ceilings. */
@@ -109,11 +120,11 @@ export function crawl(m: Mask, b: Body, dir: 1 | -1): boolean {
   for (const r of [R, R - 1.5]) for (let deg = -90; deg <= 170; deg += 10) {
     const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
     let x = b.x + (tx * c + b.ux * s) * STEP, y = b.y + (ty * c + b.uy * s) * STEP;
-    if (x < R || x > W - R || y < R || !free(m, x, y, r)) continue;
+    if (x < R || x > W - R || y < R || !free(m, x, y, r) || !free(m, x, y, R - 4)) continue;
     const n = normal(m, x, y, R + 7);
     if (!n) continue;
     // hug the surface
-    for (let i = 0; i < 4 && free(m, x - n[0], y - n[1], r); i++) { x -= n[0]; y -= n[1]; }
+    for (let i = 0; i < 4 && free(m, x - n[0], y - n[1], r) && free(m, x - n[0], y - n[1], R - 4); i++) { x -= n[0]; y -= n[1]; }
     b.x = x; b.y = y;
     const ux = b.ux * 0.55 + n[0] * 0.45, uy = b.uy * 0.55 + n[1] * 0.45, l = Math.hypot(ux, uy) || 1;
     b.ux = ux / l; b.uy = uy / l;
@@ -186,6 +197,8 @@ export class Match {
   level: number;
   winner = -1; // -1 while playing or on a draw
   fired = false;
+  /** How often the safety net had to set a slug down (0 in a healthy match). */
+  holds = 0;
   rng: () => number;
   private id = 1;
   hotseat: boolean;
@@ -203,7 +216,7 @@ export class Match {
     spots.forEach((p, i) => {
       this.slugs.push({
         id: i, team: i % setup.teams.length, name: names[i], x: p[0], y: p[1], ux: 0, uy: -1, vx: 0, vy: 0,
-        face: p[0] < W / 2 ? 1 : -1, hp: START_HP, stuck: true, alive: true, hurt: 99, spin: 0, crawl: 0, drowned: false,
+        face: p[0] < W / 2 ? 1 : -1, hp: START_HP, stuck: true, alive: true, hurt: 99, spin: 0, crawl: 0, drowned: false, loose: 0, held: false,
       });
     });
     this.nextTurn();
@@ -279,6 +292,8 @@ export class Match {
     this.events.push({ e: 'turn', team: this.team, slug: this.cur });
   }
 
+  /** Gives the turn up without firing. */
+  skip() { if (this.phase === 'aim') this.setPhase('settle'); }
   ready() { if (this.phase === 'pass') this.setPhase('aim'); }
 
   // ---- player actions
@@ -289,6 +304,7 @@ export class Match {
     s.face = dir;
     if (!s.stuck || this.slime <= 0) return;
     if (crawl(this.mask, s, dir)) {
+      s.held = false;
       this.slime -= STEP;
       s.crawl += STEP * dir;
       if (Math.floor(s.crawl / 8) !== Math.floor((s.crawl - STEP * dir) / 8)) this.events.push({ e: 'slime', x: s.x - s.ux * (R + 2), y: s.y - s.uy * (R + 2), team: s.team });
@@ -314,7 +330,7 @@ export class Match {
 
   /** `ang` is where the slug faces, `pow` 0..1. For 'place' weapons pass the point instead. */
   fire(ang: number, pow: number, at?: { x: number; y: number }): boolean {
-    if (this.phase !== 'aim' || this.fired || this.ammo() <= 0) return false;
+    if (this.phase !== 'aim' || this.fired || this.ammo() <= 0 || !Number.isFinite(ang) || !Number.isFinite(pow)) return false;
     const s = this.slug, w = this.weapon;
     if (USE[w] === 'place' && (!at || !this.canPlace(at.x, at.y))) return false;
     if (!s.stuck) return false;
@@ -417,6 +433,11 @@ export class Match {
     for (const s of this.slugs) if (s.alive) this.stepSlug(s, dt);
     this.stepProjs(dt);
     this.stepLeaves(dt);
+    // whatever goes wrong in the air, the match moves on
+    if (this.phase !== 'aim' && this.phase !== 'pass' && this.phase !== 'over' && this.phaseT > PHASE_MAX) {
+      this.projs = [];
+      for (const s of this.slugs) if (s.alive && !s.stuck) this.hold(s);
+    }
     const calm = !this.projs.length && this.slugs.every((s) => !s.alive || s.stuck);
     if (this.phase === 'shot' && calm && this.phaseT > 0.5) this.setPhase('settle');
     else if (this.phase === 'settle' && calm && this.phaseT > 0.7) {
@@ -436,9 +457,13 @@ export class Match {
   private stepSlug(s: Slug, dt: number) {
     s.hurt += dt;
     if (s.stuck) {
-      if (!supported(this.mask, s)) { s.stuck = false; s.vx = s.vy = 0; } else if (!free(this.mask, s.x, s.y, R - 4)) this.unbury(s);
+      s.loose = Math.max(0, s.loose - dt * 4);
+      if (s.held) { /* set down by the clock: stays until something moves it */ } else if (!supported(this.mask, s)) { s.stuck = false; s.vx = s.vy = 0; } else if (!free(this.mask, s.x, s.y, R - 4)) this.unbury(s);
     }
     if (!s.stuck) {
+      s.held = false;
+      s.loose += dt;
+      if (s.loose > LOOSE_MAX) { this.hold(s); return; }
       s.vy += G * dt;
       const sp = Math.hypot(s.vx, s.vy);
       if (sp > 1100) { s.vx *= 1100 / sp; s.vy *= 1100 / sp; }
@@ -474,11 +499,16 @@ export class Match {
       }
     }
   }
+  private hold(s: Slug) {
+    if (!free(this.mask, s.x, s.y, R - 4)) this.unbury(s);
+    this.holds++;
+    s.vx = s.vy = 0; s.ux = 0; s.uy = -1; s.spin = 0; s.loose = 0; s.stuck = true; s.held = true;
+  }
   /** Ground closed over a slug, or a blast pushed it in: walk it out to the nearest open spot. */
   private unbury(s: Slug) {
     for (let r = 2; r < 90; r += 3) for (const [c, k] of RING) {
       const x = s.x + c * r, y = s.y + k * r;
-      if (x > R && x < W - R && free(this.mask, x, y, R)) { s.x = x; s.y = y; s.stuck = false; return; }
+      if (x > R && x < W - R && free(this.mask, x, y, R) && free(this.mask, x, y, R - 4)) { s.x = x; s.y = y; s.stuck = false; return; }
     }
   }
 
