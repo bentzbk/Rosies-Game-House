@@ -4,8 +4,8 @@ import type { Table } from './table';
 export interface Env {
   PLAYERS: DurableObjectNamespace<Players>;
   TABLES: DurableObjectNamespace<Table>;
-  /** Test copy only: a folder of built files to show at this server's own address. Unset on the real one. */
-  SITE?: string;
+  /** Where the site is. Anyone who opens a page at this server's own address is sent there, so links from the trial keep working. */
+  HOME?: string;
   /** The site's Google sign-in client. It is public by nature: Google puts it in the address of its sign-in page. */
   GOOGLE_CLIENT?: string;
   /** Google addresses that own the site, separated by commas. A secret, so it is never in the repository. */

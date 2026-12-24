@@ -4,9 +4,8 @@ import { isKidsMode } from '../shared/kidsMode';
 import type { Account, Decision, GameRow, Invite, Mine, NewTable } from './protocol';
 
 const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
-const HOME = 'https://rosies-game-house-play.ben-baichmankass.workers.dev';
-/** The test copy of the site is served by its own game server; everywhere else uses the one above. */
-export const SERVER: string = env.VITE_GAME_SERVER || (typeof location !== 'undefined' && location.hostname.endsWith('.workers.dev') ? location.origin : HOME);
+/** Every copy of the site uses the one game server, unless a local one is set. */
+export const SERVER: string = env.VITE_GAME_SERVER || 'https://rosies-game-house-play.ben-baichmankass.workers.dev';
 
 /** Kids mode has no accounts and no online play. */
 export const onlineAllowed = () => !isKidsMode();

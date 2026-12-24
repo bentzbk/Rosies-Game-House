@@ -9,7 +9,6 @@ export { Table } from './table';
 // Sign-in travels in a header that only our own page adds, never in a cookie, so any site may ask but none can act as a player.
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Max-Age': '86400' };
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', woff2: 'font/woff2', ico: 'image/x-icon' };
 
 // A sign-in only ever goes back to one of the site's own addresses.
 const HOMES = /^https:\/\/(bentzbk\.github\.io|([a-z0-9-]+\.)?rosies-game-house\.pages\.dev)$|^http:\/\/localhost(:\d+)?$/;
@@ -76,19 +75,14 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   throw new Refuse(404, 'Nothing here.');
 }
 
-/** The test copy of the site. Hidden from search engines. */
-async function site(req: Request, from: string, path: string): Promise<Response> {
-  const name = path === '/' ? 'index.html' : path.slice(1);
-  if (req.method !== 'GET' || /(^|\/)\.|[^\w./-]/.test(name)) return new Response('Not found', { status: 404 });
-  const r = await fetch(from + name, { cf: { cacheTtl: 30 } } as RequestInit);
-  if (!r.ok) return new Response('Not found', { status: 404 });
-  return new Response(r.body, { headers: { 'Content-Type': TYPES[name.split('.').pop()!] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' } });
-}
-
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
-    if (!pathname.startsWith('/api/')) return env.SITE ? site(req, env.SITE, pathname) : new Response("Rosie's Game House: the game server.", { status: pathname === '/' ? 200 : 404 });
+    if (!pathname.startsWith('/api/')) {
+      // the browser carries the part after # along, so an invite opens the same game there
+      if (env.HOME && req.method === 'GET') return Response.redirect(env.HOME + (pathname === '/privacy.html' ? 'privacy.html' : ''), 302);
+      return page("Rosie's Game House: the game server.", pathname === '/' ? 200 : 404);
+    }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const path = pathname.slice(5).split('/');
     if (path[0] === 'google') try { return await google(req, env, path[1]); } catch (e) { if (!(e instanceof Refuse)) console.error(e); return page(e instanceof Refuse ? e.message : 'Something went wrong on our side. Try again.', e instanceof Refuse ? e.status : 500); }

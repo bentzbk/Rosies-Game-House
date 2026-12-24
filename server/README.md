@@ -41,11 +41,10 @@ The three settings are for tests: they swap Google for a pretend one that the te
 
 ## Settings on the published server
 
-- `GOOGLE_CLIENT`: the client ID from the Google Cloud project "Rosie's Game House". Its one redirect address is this server's `/api/google/done`. There is no client secret.
+- `HOME`, in `wrangler.jsonc`: the site's address. Pages opened at the server's own address go there.
+- `GOOGLE_CLIENT`, in `wrangler.jsonc`: the client ID from the Google Cloud project "Rosie's Game House". Its one redirect address is this server's `/api/google/done`. There is no client secret.
 - `OWNERS`: the owner's Google addresses, separated by commas. They approve everyone else and choose the admins. This is a secret: `npx wrangler@4 secret put OWNERS`. Never write it in the repository.
 
 ## Publish it
 
-Merging to `main` publishes the site, but not this server. Publish it from this folder with `npx wrangler@4 deploy --keep-vars`, signed in to the Cloudflare account that owns it. Publish the server before the site when both change. Players and games stay as they are.
-
-The optional `SITE` setting makes the server also show a test copy of the site at its own address, from a folder of built files. Leave it out when there is nothing to try.
+Merging to `main` publishes the site, but not this server. Publish it from this folder with `npx wrangler@4 deploy`, signed in to the Cloudflare account that owns it. Publish the server before the site when both change. Players and games stay as they are.

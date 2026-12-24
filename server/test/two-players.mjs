@@ -50,6 +50,12 @@ const moves = async (a, b, list) => {
   return [w, bl];
 };
 
+// ---- the server's own address
+{
+  const to = async (p) => (await fetch(BASE + p, { redirect: 'manual' })).headers.get('Location') ?? '';
+  const home = await to('/'); ok(/^https:\/\/.+\/$/.test(home) && (await to('/privacy.html')) === home + 'privacy.html' && (await to('/anything')) === home, 'pages at the server\'s address lead to the site');
+}
+
 // ---- signing in, and the owner's say
 ok(boss.me.owner && boss.me.standing === 'ok', 'the owner needs nobody to approve them');
 {
