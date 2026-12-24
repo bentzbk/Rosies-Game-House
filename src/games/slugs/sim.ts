@@ -4,7 +4,8 @@
  * and along ceilings on a limited supply of slime, and only a blast, a hop or a hair dryer gets them off.
  *
  * Two devices can play the same match: with the same Setup and the same inputs at the same ticks, every browser
- * gets the same fight. So only a turn's inputs need sending (see Act, TurnLog and playActs), never positions.
+ * gets the same fight. So a turn travels as its inputs (Act, TurnLog, playActs), and save() and load() carry a
+ * match between turns.
  * Keep it that way: no Math.random or clock in here, trigonometry only from ./fmath, and nothing outside this
  * file may change a Match except through its methods.
  */
@@ -76,13 +77,14 @@ export type Ev =
  *   h  hop                                              s  steer the rocket towards `v` (0..63, a 64th of a turn each, clockwise from right; -1 lets go)
  *   t  turn to face `d` without moving                  b  set off the rocket or the robo-vac
  *   r  "ready" on the pass-the-phone screen             x  give the turn up
+ *   z  nothing done; the turn has got this far (sent along, never recorded)
  */
 export type Act =
   | { n: number; a: 'm'; d: -1 | 1; k: number }
   | { n: number; a: 't'; d: -1 | 1 }
   | { n: number; a: 'f'; w: WeaponId; ang: number; pow: number; x?: number; y?: number }
   | { n: number; a: 's'; v: number }
-  | { n: number; a: 'h' | 'b' | 'r' | 'x' };
+  | { n: number; a: 'h' | 'b' | 'r' | 'x' | 'z' };
 /** Everything another device needs to play a turn, and a fingerprint of the match after it to check both agree. */
 export interface TurnLog { turn: number; team: number; ticks: number; acts: Act[]; sum: number }
 
@@ -231,7 +233,21 @@ export function blastAt(s: { x: number; y: number }, x: number, y: number, k: st
 
 // ---------------------------------------------------------------- match
 
-export interface Setup { map: MapId; seed: number; teams: { cpu: boolean }[]; perTeam: number; hotseat: boolean }
+/** `clock: false` leaves out the time limit on a turn. */
+export interface Setup { map: MapId; seed: number; teams: { cpu: boolean }[]; perTeam: number; hotseat: boolean; clock?: boolean }
+
+/** A match between two turns, as plain JSON of a few KB. The ground is the untouched room plus the holes in it. */
+export interface State {
+  v: 1; map: MapId; rng: number; id: number; t: number; turn: number; team: number; cur: number; wind: number; level: number; over: boolean; winner: number;
+  /** x, y, up x, up y, facing, health, alive, drowned, stuck, held, crawl, name */
+  slugs: number[][];
+  /** ammo in WEAPONS order (-1 = never runs out), then whose go it is within the team */
+  teams: number[][];
+  leaves: number[][]; crates: number[][];
+  /** x, y, r and the index of what made it in BLASTS */
+  holes: number[][];
+}
+const BLASTS = Object.keys(BLAST);
 
 export class Match {
   map: BattleMap;
@@ -261,7 +277,9 @@ export class Match {
   turnTick = 0;
   acts: Act[] = [];
   history: TurnLog[] = [];
-  rng: () => number;
+  /** Every hole blown so far: x, y, r, kind. */
+  holes: [number, number, number, string][] = [];
+  private seed: number;
   private id = 1;
   hotseat: boolean;
 
@@ -269,7 +287,7 @@ export class Match {
     this.map = mapById(setup.map);
     this.mask = buildMask(this.map);
     this.level = this.map.level;
-    this.rng = mulberry(setup.seed);
+    this.seed = setup.seed | 0;
     this.hotseat = setup.hotseat;
     this.teams = setup.teams.map((x) => ({ ammo: { ...AMMO }, cpu: x.cpu, next: 0 }));
     const spots = this.spawnSpots(setup.teams.length * setup.perTeam);
@@ -309,6 +327,53 @@ export class Match {
       gap *= 0.86;
       if (gap < 30) return all.slice(0, n);
     }
+  }
+
+  /** The same numbers as `mulberry`, with a position that can be saved. */
+  private rng = () => {
+    const a = (this.seed = (this.seed + 0x6d2b79f5) | 0);
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+
+  /** Only between turns: right after a turn began, or when the match is over. */
+  save(): State {
+    const b = (v: boolean) => (v ? 1 : 0);
+    return {
+      v: 1, map: this.map.id, rng: this.seed, id: this.id, t: this.t, turn: this.turn, team: this.team, cur: this.cur, wind: this.wind, level: this.level, over: this.phase === 'over', winner: this.winner,
+      slugs: this.slugs.map((s) => [s.x, s.y, s.ux, s.uy, s.face, s.hp, b(s.alive), b(s.drowned), b(s.stuck), b(s.held), s.crawl, s.name]),
+      teams: this.teams.map((q) => [...WEAPONS.map((w) => (Number.isFinite(q.ammo[w]) ? q.ammo[w] : -1)), q.next]),
+      leaves: this.leaves.map((l) => [l.id, l.x, l.y, l.vy, b(l.landed)]),
+      crates: this.crates.map((c) => [c.id, c.x, c.y, c.vy, c.age, b(c.landed), b(c.chute), WEAPONS.indexOf(c.w), c.n]),
+      holes: this.holes.map(([x, y, r, k]) => [x, y, r, BLASTS.indexOf(k)]),
+    };
+  }
+  /** Puts a saved state in place of this match. It may come from someone else's device, so nothing in it is trusted. */
+  load(q: State): boolean {
+    const nums = (a: unknown, n: number): a is number[] => Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v) && Math.abs(v) < 1e10);
+    const list = (a: unknown, n: number, max: number, min = 0): a is number[][] => Array.isArray(a) && a.length >= min && a.length <= max && a.every((r) => nums(r, n));
+    const int = (v: number, lo: number, hi: number) => Number.isInteger(v) && v >= lo && v <= hi;
+    const ns = this.slugs.length, nt = this.teams.length;
+    if (!q || q.v !== 1 || q.map !== this.map.id || !nums([q.rng, q.id, q.t, q.turn, q.team, q.cur, q.wind, q.level, q.winner], 9)) return false;
+    if (!list(q.slugs, 12, ns, ns) || !list(q.teams, WEAPONS.length + 1, nt, nt) || !list(q.leaves, 5, 20) || !list(q.crates, 9, 20) || !list(q.holes, 4, 3000)) return false;
+    if (!int(q.turn, 0, 1e6) || !int(q.team, 0, nt - 1) || !int(q.cur, 0, ns - 1) || !int(q.winner, -1, nt - 1) || Math.abs(q.wind) > WIND_MAX || q.level < 0 || q.level > H) return false;
+    if (!q.slugs.every((r) => r[1] > -5000 && int(r[11], 0, 11) && r[5] <= START_HP * 3) || !q.crates.every((r) => int(r[7], 0, WEAPONS.length - 1)) || !q.holes.every((r) => int(r[3], 0, BLASTS.length - 1) && r[2] > 0 && r[2] <= 200)) return false;
+    this.seed = q.rng | 0; this.id = q.id; this.t = q.t; this.turn = q.turn; this.team = q.team; this.cur = q.cur; this.wind = q.wind; this.level = q.level; this.winner = q.winner;
+    q.slugs.forEach((r, i) => {
+      const [x, y, ux, uy, face, hp, alive, drowned, stuck, held, cr, name] = r;
+      Object.assign(this.slugs[i], { x, y, ux, uy, face: face < 0 ? -1 : 1, hp, alive: !!alive, drowned: !!drowned, stuck: !!stuck, held: !!held, crawl: cr, name, vx: 0, vy: 0, loose: 0, spin: 0 });
+    });
+    q.teams.forEach((r, i) => { WEAPONS.forEach((w, j) => { this.teams[i].ammo[w] = r[j] < 0 ? Infinity : r[j]; }); this.teams[i].next = r[WEAPONS.length]; });
+    this.leaves = q.leaves.map(([id, x, y, vy, landed]) => ({ id, x, y, vy, landed: !!landed }));
+    this.crates = q.crates.map(([id, x, y, vy, age, landed, chute, w, n]) => ({ id, x, y, vy, age, landed: !!landed, chute: !!chute, w: WEAPONS[w], n }));
+    this.holes = q.holes.map(([x, y, r, k]) => [x, y, r, BLASTS[k]]);
+    this.mask = buildMask(this.map);
+    for (const [x, y, r] of this.holes) carve(this.mask, x, y, r);
+    this.projs = []; this.events = []; this.acts = []; this.history = []; this.turnTick = 0;
+    this.slime = SLIME; this.timer = TURN_TIME; this.fired = false; this.weapon = 'lemon';
+    this.setPhase(q.over ? 'over' : this.hotseat && !this.teams[this.team].cpu ? 'pass' : 'aim');
+    return true;
   }
 
   get slug(): Slug { return this.slugs[this.cur]; }
@@ -519,6 +584,7 @@ export class Match {
   private boom(x: number, y: number, k: ProjKind | 'pop' | 'crate') {
     const b = BLAST[k];
     carve(this.mask, x, y, b.r);
+    this.holes.push([x, y, b.r, k]);
     this.events.push({ e: 'boom', x, y, r: b.r, k });
     for (const s of this.slugs) {
       if (!s.alive) continue;
@@ -544,7 +610,7 @@ export class Match {
     this.turnTick++;
     this.phaseT += dt;
     if (this.phase === 'aim') {
-      this.timer -= dt;
+      if (this.setup.clock !== false) this.timer -= dt;
       if (this.timer <= 0) { this.events.push({ e: 'timeout' }); this.setPhase('settle'); }
       if (!this.slug.alive || this.slug.hp <= 0) this.setPhase('settle');
     }
