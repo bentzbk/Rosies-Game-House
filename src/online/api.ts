@@ -27,7 +27,7 @@ function setSession(s: Session | null) {
   try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch { /* kept in memory */ }
   window.dispatchEvent(new Event(CHANGED));
 }
-/** The server is always right about who this is: a new name, or the owner's decision. */
+/** The server is always right about who this is: a new name, or an admin's decision. */
 function heard(me: Mine) { const s = session(); if (s && JSON.stringify(s.me) !== JSON.stringify(me)) setSession({ ...s, me }); }
 /** Whoever is signed in here, approved or not. Null for a guest. */
 export function useMe(): Mine | null {
@@ -102,7 +102,7 @@ export const signOut = async () => { await call('signout', 'POST').catch(() => {
 export const rename = async (name: string) => heard((await call<{ me: Mine }>('name', 'POST', { name })).me);
 export interface Standings { me: Mine; games: GameRow[]; asks: number }
 export const mine = async () => { const r = await call<Standings>('me'); heard(r.me); return r; };
-/** For the owner only: the server refuses anyone else. */
+/** For admins only: the server refuses anyone else, and keeps some decisions for the owner. */
 export const accounts = async () => (await call<{ players: Account[] }>('players')).players;
 export const decide = async (id: string, what: Decision) => (await call<{ players: Account[] }>(`players/${id}`, 'POST', { what })).players;
 export const newTable = async (t: NewTable) => (await call<{ id: string }>('tables', 'POST', t)).id;
@@ -113,7 +113,7 @@ export const cancelInvite = (id: string) => call(`tables/${id}/cancel`, 'POST');
 /** A link to one of the site's pages. A game has one link, `#/t/<id>`: an invite for whoever opens it first, and the way back in for its two players. */
 export const linkTo = (hash: string) => `${location.origin}${location.pathname}${hash}`;
 
-/** Your games, and for the owner how many people are asking to play, kept fresh while the page is showing. */
+/** Your games, and for an admin how many people are asking to play, kept fresh while the page is showing. */
 export function useGames(every = 60_000) {
   const me = useMe(), id = me?.id;
   const [games, setGames] = useState<GameRow[] | null>(null);

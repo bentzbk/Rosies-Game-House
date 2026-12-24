@@ -15,7 +15,7 @@ Google is the only way in. There are no passwords.
 2. Google posts a signed statement to `/api/google/done`. The server checks it (`src/google.ts`) and sends the browser back to the page with a one-time code. That works only at the site's own addresses, listed as `HOMES` in `src/worker.ts`.
 3. The page trades the code and its secret for a sign-in, which it keeps in the browser.
 
-A new account waits until the owner approves it on the page `#/players`. Only the owner can load that list, because it holds each person's Google name and email. Everyone else sees the name a player picked.
+A new account waits until an admin approves it on the page `#/players`. Only admins can load that list, because it holds each person's Google name and email. The owner's accounts are admins and can make any approved player one. Admins approve, decline and remove players. Only the owner makes and unmakes admins, removes one, or deletes an account, and nobody can change the owner's accounts. The server checks all of this in `decide` (`src/players.ts`). Everyone else sees the name a player picked.
 
 It keeps Google's number for the account, name, email, the player's name, sign-ins and games. Unused invites go after 30 days, finished games after 60, and games nobody has touched for a year. Change `public/privacy.html` when any of this changes.
 
@@ -42,7 +42,7 @@ The three settings are for tests: they swap Google for a pretend one that the te
 ## Settings on the published server
 
 - `GOOGLE_CLIENT`: the client ID from the Google Cloud project "Rosie's Game House". Its one redirect address is this server's `/api/google/done`. There is no client secret.
-- `OWNERS`: the owner's Google addresses, separated by commas. They approve everyone else. This is a secret: `npx wrangler@4 secret put OWNERS`. Never write it in the repository.
+- `OWNERS`: the owner's Google addresses, separated by commas. They approve everyone else and choose the admins. This is a secret: `npx wrangler@4 secret put OWNERS`. Never write it in the repository.
 
 ## Publish it
 

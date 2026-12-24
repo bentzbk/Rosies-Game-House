@@ -90,6 +90,24 @@ ok(boss.me.owner && boss.me.standing === 'ok', 'the owner needs nobody to approv
   ok((await call('signin', { body: { name: 'Test', key: key() } })).status === 400, 'a name and password are no way in');
 }
 
+{
+  const kim = await player('Kim'), lou = await player('Lou'), wait = await signIn(person('Wait')), as = (p, id, what) => decide(id, what, p.token), me = async (p) => (await call('me', { token: p.token })).me;
+  ok(!(await me(kim)).admin && (await as(kim, wait.me.id, 'ok')).status === 403, 'an ordinary player approves nobody');
+  ok((await as(kim, kim.id, 'admin')).status === 403, 'nobody makes themselves an admin');
+  ok((await decide(wait.me.id, 'admin')).status === 409, 'someone waiting cannot be made an admin');
+  ok((await decide(kim.id, 'admin')).status === 200 && (await me(kim)).admin && !(await me(kim)).owner, 'the owner makes Kim an admin');
+  const seen = await call('players', { token: kim.token }); ok(seen.players.some((x) => x.id === wait.me.id && x.email.includes('@')) && (await call('me', { token: kim.token })).asks >= 1, 'an admin sees who is asking, with their email');
+  ok((await as(kim, wait.me.id, 'ok')).status === 200 && (await me(wait)).standing === 'ok', 'an admin approves');
+  ok((await as(kim, wait.me.id, 'no')).status === 200 && (await me(wait)).standing === 'no', 'an admin removes a player');
+  for (const what of ['admin', 'player', 'forget']) ok((await as(kim, lou.id, what)).status === 403, `an admin cannot do "${what}"`);
+  ok((await as(kim, kim.id, 'player')).status === 403, 'an admin cannot change their own rank');
+  for (const what of ['no', 'forget', 'player', 'admin']) ok((await as(kim, boss.me.id, what)).status === 409, `an admin cannot do "${what}" to the owner`);
+  ok((await decide(boss.me.id, 'player')).status === 409, 'the owner stays the owner');
+  await decide(lou.id, 'admin'); ok((await as(kim, lou.id, 'no')).status === 403 && (await me(lou)).admin, 'an admin cannot remove another admin');
+  await decide(kim.id, 'player'); ok(!(await me(kim)).admin && (await me(kim)).standing === 'ok' && (await call('players', { token: kim.token })).status === 403 && (await as(kim, wait.me.id, 'ok')).status === 403, 'the owner takes it back, and it ends at once');
+  await decide(lou.id, 'no'); ok((await call('players', { token: lou.token })).status === 403, 'a removed admin sees nothing'); await decide(lou.id, 'ok'); ok((await me(lou)).standing === 'ok' && !(await me(lou)).admin, 'an admin who comes back is an ordinary player');
+}
+
 const ann = await player('Ann'), bob = await player('Bob'), eve = await player('Eve');
 const again = await signIn(ann.p);
 ok(again.me.id === ann.id && again.token !== ann.token, 'the same player signs in on a second device');

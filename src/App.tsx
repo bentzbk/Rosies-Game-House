@@ -16,7 +16,7 @@ const TablePage = lazy(() => import('./online/TablePage'));
  *   #/room/<roomId>  map with a room's games open
  *   #/play/<gameId>  a mini-game
  *   #/online/<game>  sign in, your online games, a new invite
- *   #/players        the owner's list of who may play online
+ *   #/players        the admins' list of who may play online
  *   #/signed/<code>  back from Google's sign-in page
  *   #/t/<id>         one online game: the invite link, and the game itself
  */

@@ -25,7 +25,7 @@ export function SignIn({ why }: { why?: string }) {
         <G />{busy ? 'Opening Google…' : 'Sign in with Google'}
       </button>
       <Oops>{err}</Oops>
-      <p className="text-[15px] opacity-80">Ben sees your Google name and email, and approves each player once. Other players only see the name you play under. <a className="underline" href="privacy.html">What we keep</a></p>
+      <p className="text-[15px] opacity-80">Ben and the site's admins see your Google name and email, and one of them approves each player once. Other players only see the name you play under. <a className="underline" href="privacy.html">What we keep</a></p>
     </Panel>
   );
 }
@@ -41,7 +41,7 @@ export function Signed({ code }: { code: string }) {
   return <Page title="SIGN IN" onBack={() => { window.location.hash = '#/'; }}><Panel>{err ? <><p>{err}</p><Btn main onClick={() => window.location.replace(wentFrom())}>Back</Btn></> : <p>Signing you in…</p>}</Panel></Page>;
 }
 
-/** Signed in, but not a player yet. Notices the owner's yes by itself. */
+/** Signed in, but not a player yet. Notices the yes by itself. */
 export function Pending() {
   const me = useMe();
   const isNew = me?.standing === 'new';
@@ -58,9 +58,9 @@ export function Pending() {
     <Panel>
       {isNew ? (
         <>
-          <p className="text-[21px] leading-tight">Ben has to approve you first.</p>
-          <p>You're signed in as <b>{me.name}</b>, and he can see that you asked. This page goes on by itself once he says yes, and the link you came with keeps working.</p>
-          <WhatsApp text={`I'd like to play in Rosie's Game House. I signed in as ${me.name}. Approve me here:`} link={linkTo('#/players')} label="Tell Ben on WhatsApp" />
+          <p className="text-[21px] leading-tight">Ben or an admin has to approve you first.</p>
+          <p>You're signed in as <b>{me.name}</b>, and they can see that you asked. This page goes on by itself once one of them says yes, and the link you came with keeps working.</p>
+          <WhatsApp text={`I'd like to play in Rosie's Game House. I signed in as ${me.name}. Approve me here:`} link={linkTo('#/players')} label="Ask on WhatsApp" />
         </>
       ) : <p>You're signed in as <b>{me.name}</b>, but this account can't play online here. You can still play every game in the house on this device.</p>}
       <Btn onClick={() => void signOut()}>{isNew ? 'Use another account' : 'Sign out'}</Btn>

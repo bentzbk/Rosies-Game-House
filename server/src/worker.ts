@@ -42,16 +42,17 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   const all = players(env);
   const body = async () => { const s = await req.text(); if (s.length > 2000) throw new Refuse(413, 'Too much at once.'); try { return JSON.parse(s || '{}') as Record<string, unknown>; } catch { throw new Refuse(400, 'That message was garbled.'); } };
   const signed = async () => { const me = await all.whoever(token); if (!me) throw new Refuse(401, 'Sign in first.'); return me; };
-  const need = async () => { const m = await signed(); if (m.standing !== 'ok') throw new Refuse(403, m.standing === 'new' ? 'Ben has to approve you first.' : "This account can't play online here."); return { id: m.id, name: m.name }; };
+  const need = async () => { const m = await signed(); if (m.standing !== 'ok') throw new Refuse(403, m.standing === 'new' ? 'Ben or an admin has to approve you first.' : "This account can't play online here."); return { id: m.id, name: m.name }; };
   const [a, id, act] = path;
 
   if (post && a === 'signin' && !id) { const b = await body(); return json(open(await all.finish(b.code, b.proof))); }
   if (post && a === 'signout' && !id) { if (token) await all.signOut(token); return json({ ok: true }); }
   if (post && a === 'name' && !id) { const me = await signed(), b = await body(); return json({ me: open(await all.rename(me.id, b.name)) }); }
-  if (!post && a === 'me' && !id) { const me = await signed(); return json({ me, games: me.standing === 'ok' ? await all.games(me.id) : [], asks: me.owner ? await all.asks() : 0 }); }
+  if (!post && a === 'me' && !id) { const me = await signed(); return json({ me, games: me.standing === 'ok' ? await all.games(me.id) : [], asks: me.admin ? await all.asks() : 0 }); }
   if (a === 'players') {
-    if (!(await signed()).owner) throw new Refuse(403, 'Only the owner of the site can see this.');
-    if (post && id) { const b = await body(); for (const g of open(await all.decide(id, b.what))) await table(env, g).evict(id); }
+    const by = await signed();
+    if (!by.admin) throw new Refuse(403, 'Only admins can see this.');
+    if (post && id) { const b = await body(); for (const g of open(await all.decide(by.id, id, b.what))) await table(env, g).evict(id); }
     return json({ players: await all.accounts() });
   }
   if (a === 'tables') {

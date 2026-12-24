@@ -28,7 +28,7 @@ export default function TablePage({ id }: { id: string }) {
   // Someone who signed in to take this invite is seated as soon as they may play, without another tap.
   const ready = me?.standing === 'ok' && inv?.phase === 'open' && inv.mySeat === null;
   useEffect(() => { if (ready && wasAccepting(id)) { doneAccepting(); void accept(); } });
-  // Waiting for the owner on this page counts too.
+  // Waiting for an admin on this page counts too.
   useEffect(() => { if (me?.standing === 'new') nowAccepting(id); }, [me?.standing, id]);
 
   if (inv && inv.mySeat !== null && inv.phase !== 'open') return <Room key={id} id={id} />;

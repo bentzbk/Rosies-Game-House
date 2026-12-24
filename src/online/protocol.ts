@@ -17,13 +17,14 @@ export const cleanName = (s: string) => s.normalize('NFKC').replace(/\s+/g, ' ')
 export interface NewTable { kind: Kind; live: boolean; minutes?: number; seat?: SeatNo; map?: string }
 /** A player as others see them: never their email or Google name. */
 export interface Me { id: string; name: string }
-/** new: waiting for the owner. ok: may play online. no: declined or removed. */
+/** new: waiting for a yes. ok: may play online. no: declined or removed. */
 export type Standing = 'new' | 'ok' | 'no';
-/** The signed-in player as their own device sees them. The owner decides who gets in. */
-export interface Mine extends Me { standing: Standing; owner: boolean }
-/** One line of the owner's list, which nobody else can load. */
-export interface Account { id: string; name: string; google: string; email: string; standing: Standing; owner: boolean; asked: number; seen: number }
-export type Decision = 'ok' | 'no' | 'forget';
+/** The signed-in player as their own device sees them. Admins decide who gets in. The owner is an admin who also decides who the other admins are. */
+export interface Mine extends Me { standing: Standing; admin: boolean; owner: boolean }
+/** One line of the admins' list, which nobody else can load. */
+export interface Account { id: string; name: string; google: string; email: string; standing: Standing; admin: boolean; owner: boolean; asked: number; seen: number }
+/** admin and player make and unmake an admin. */
+export type Decision = 'ok' | 'no' | 'forget' | 'admin' | 'player';
 
 export type How = 'checkmate' | 'stalemate' | 'draw' | 'agreed' | 'resigned' | 'time' | 'left' | 'won';
 export interface Result { winner: SeatNo | -1; how: How }

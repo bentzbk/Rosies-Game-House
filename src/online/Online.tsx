@@ -29,7 +29,7 @@ export default function Online({ kind }: { kind: Kind | null }) {
       {now.length > 0 && <Panel><h2 className="font-arcade text-[10px]">YOUR GAMES</h2><List games={now} /></Panel>}
       <NewGame first={kind} />
       {done.length > 0 && <Panel><h2 className="font-arcade text-[10px]">FINISHED</h2><List games={done} /></Panel>}
-      <Account name={me.name} owner={me.owner} />
+      <Account name={me.name} admin={me.admin} />
     </Page>
   );
 }
@@ -82,7 +82,7 @@ function NewGame({ first }: { first: Kind | null }) {
   );
 }
 
-function Account({ name, owner }: { name: string; owner: boolean }) {
+function Account({ name, admin }: { name: string; admin: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [err, setErr] = useState('');
   const save = async (e: React.FormEvent) => {
@@ -105,7 +105,7 @@ function Account({ name, owner }: { name: string; owner: boolean }) {
         <Btn className="flex-1" onClick={() => { setDraft(draft === null ? name : null); setErr(''); }}>{draft === null ? 'Change name' : 'Never mind'}</Btn>
         <Btn className="flex-1" onClick={() => void signOut()}>Sign out</Btn>
       </div>
-      {owner && <Btn onClick={() => go('#/players')}>Who can play</Btn>}
+      {admin && <Btn onClick={() => go('#/players')}>Who can play</Btn>}
       <a className="underline text-[15px]" href="privacy.html">What we keep about players</a>
     </Panel>
   );

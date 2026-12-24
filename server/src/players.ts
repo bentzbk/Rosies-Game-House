@@ -21,7 +21,7 @@ export class Players extends DurableObject<Env> {
     if (ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'salt'").toArray().length) for (const t of ['users', 'sessions', 'games', 'tries']) ctx.storage.sql.exec(`DROP TABLE IF EXISTS ${t}`);
     for (const q of [
       // sub is Google's own number for the account; it stays the same when the address or name changes
-      'CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, sub TEXT NOT NULL UNIQUE, email TEXT NOT NULL, google TEXT NOT NULL, name TEXT NOT NULL, standing TEXT NOT NULL, asked INTEGER NOT NULL, seen INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, sub TEXT NOT NULL UNIQUE, email TEXT NOT NULL, google TEXT NOT NULL, name TEXT NOT NULL, standing TEXT NOT NULL, asked INTEGER NOT NULL, seen INTEGER NOT NULL, admin INTEGER NOT NULL DEFAULT 0)',
       // a sign-in on its way: first to Google (state), then back to the page that asked (code)
       'CREATE TABLE IF NOT EXISTS going (key TEXT PRIMARY KEY, challenge TEXT NOT NULL, back TEXT NOT NULL, nonce TEXT NOT NULL, uid TEXT, until INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, uid TEXT NOT NULL, seen INTEGER NOT NULL)',
@@ -29,6 +29,8 @@ export class Players extends DurableObject<Env> {
       'CREATE INDEX IF NOT EXISTS games_a ON games (a, at)', 'CREATE INDEX IF NOT EXISTS games_b ON games (b, at)',
       'CREATE TABLE IF NOT EXISTS tries (key TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)',
     ]) ctx.storage.sql.exec(q);
+    // accounts made before there were admins
+    if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'admin'").toArray().length) ctx.storage.sql.exec('ALTER TABLE users ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
   }
   private rows(q: string, ...a: (string | number | null)[]) { return this.ctx.storage.sql.exec(q, ...a).toArray(); }
 
@@ -89,7 +91,7 @@ export class Players extends DurableObject<Env> {
       return { me, token: await this.session(me.id) };
     });
   }
-  /** Finds or makes the account. A new one waits for the owner. */
+  /** Finds or makes the account. A new one waits for an admin's yes. */
   private welcome(a: GoogleAccount): string {
     const now = Date.now(), full = a.full.slice(0, 100);
     const old = this.rows('SELECT id FROM users WHERE sub = ?', a.sub)[0];
@@ -103,11 +105,15 @@ export class Players extends DurableObject<Env> {
   // ---------------------------------------------------------------- who is who
 
   private owns(email: string) { return (this.env.OWNERS ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean).includes(email); }
+  /** What an account may do. Only the server's own setting makes an owner, and only an approved player counts as an admin. */
+  private rank(u: Record<string, any>): { standing: Standing; admin: boolean; owner: boolean } {
+    const owner = this.owns(u.email), standing: Standing = owner ? 'ok' : u.standing;
+    return { standing, admin: owner || (standing === 'ok' && u.admin === 1), owner };
+  }
   private mine(uid: string): Mine | null {
     const u = this.rows('SELECT * FROM users WHERE id = ?', uid)[0];
     if (!u) return null;
-    const owner = this.owns(u.email);
-    return { id: u.id, name: u.name, standing: owner ? 'ok' : (u.standing as Standing), owner };
+    return { id: u.id, name: u.name, ...this.rank(u) };
   }
   /** Whoever is signed in on that device, approved or not. */
   async whoever(token: string | null): Promise<Mine | null> {
@@ -133,23 +139,29 @@ export class Players extends DurableObject<Env> {
     });
   }
 
-  // ---------------------------------------------------------------- the owner's list
+  // ---------------------------------------------------------------- the admins' list
 
   asks(): number { return this.rows("SELECT email FROM users WHERE standing = 'new'").filter((u) => !this.owns(u.email)).length; }
   accounts(): Account[] {
-    return this.rows("SELECT id, name, google, email, standing, asked, seen FROM users ORDER BY standing <> 'new', asked DESC").map((u) => { const owner = this.owns(u.email); return { ...u, standing: owner ? 'ok' : u.standing, owner } as Account; });
+    return this.rows("SELECT id, name, google, email, standing, admin, asked, seen FROM users ORDER BY standing <> 'new', asked DESC").map((u) => ({ ...u, ...this.rank(u) }) as Account);
   }
-  /** Returns the games to take them out of, for someone who may no longer play. */
-  decide(uid: string, what: unknown) {
+  /** `by` is the signed-in player who asks for it. Returns the games to take someone out of who may no longer play. */
+  decide(by: string, uid: string, what: unknown) {
     return answer(() => {
-      const u = this.rows('SELECT email FROM users WHERE id = ?', uid)[0];
+      const boss = this.mine(by), u = this.rows('SELECT * FROM users WHERE id = ?', uid)[0];
+      if (!boss?.admin) throw new Refuse(403, 'Only admins can do this.');
       if (!u) throw new Refuse(404, "That player isn't here any more.");
-      if (what !== 'ok' && what !== 'no' && what !== 'forget') throw new Refuse(400, 'Nothing to do.');
-      if (this.owns(u.email)) throw new Refuse(409, "That's your own account.");
-      const d: Decision = what;
+      if (what !== 'ok' && what !== 'no' && what !== 'forget' && what !== 'admin' && what !== 'player') throw new Refuse(400, 'Nothing to do.');
+      const d: Decision = what, them = this.rank(u);
+      if (them.owner) throw new Refuse(409, "The owner's account can't be changed.");
+      if (!boss.owner && (d === 'admin' || d === 'player' || d === 'forget')) throw new Refuse(403, 'Only the owner can do this.');
+      if (!boss.owner && them.admin) throw new Refuse(403, 'Only the owner can change another admin.');
+      if (d === 'admin' && them.standing !== 'ok') throw new Refuse(409, 'Approve them first.');
+      if (d === 'admin' || d === 'player') { this.rows('UPDATE users SET admin = ? WHERE id = ?', d === 'admin' ? 1 : 0, uid); return [] as string[]; }
       if (d === 'ok') { this.rows("UPDATE users SET standing = 'ok' WHERE id = ?", uid); return [] as string[]; }
       const games = this.rows("SELECT id FROM games WHERE (a = ? OR b = ?) AND phase <> 'over'", uid, uid).map((g) => g.id as string);
-      if (d === 'no') this.rows("UPDATE users SET standing = 'no' WHERE id = ?", uid);
+      // someone let back in later starts as an ordinary player
+      if (d === 'no') this.rows("UPDATE users SET standing = 'no', admin = 0 WHERE id = ?", uid);
       else { this.rows('DELETE FROM users WHERE id = ?', uid); this.rows('DELETE FROM sessions WHERE uid = ?', uid); }
       return games;
     });

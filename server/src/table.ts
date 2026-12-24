@@ -91,7 +91,7 @@ export class Table extends DurableObject<Env> {
     });
   }
 
-  /** The owner has taken this player out: their open invite goes, and a game under way goes to the other side. */
+  /** An admin has taken this player out: their open invite goes, and a game under way goes to the other side. */
   async evict(uid: string) {
     const seat = this.g ? this.seatOf(uid) : null;
     if (!this.g || seat === null || this.g.phase === 'over') return;
