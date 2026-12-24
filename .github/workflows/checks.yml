@@ -1,0 +1,32 @@
+name: Checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run lint
+      - name: Game and map checks
+        run: |
+          status=0
+          for f in scripts/check-*.ts; do
+            echo "::group::$f"
+            npx tsx "$f" || { echo "::error::$f failed"; status=1; }
+            echo "::endgroup::"
+          done
+          exit $status
+      - name: Production build
+        run: npm run build
