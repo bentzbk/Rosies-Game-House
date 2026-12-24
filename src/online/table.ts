@@ -13,7 +13,9 @@ export interface TableHandle {
   send(m: ToServer): void;
   /** Slugs only: the other player's moves as they come. */
   onAct(f: (acts: unknown[]) => void): () => void;
-  onTurn(f: (t: TurnRecord) => void): () => void;
+  onTurn(f: (t: TurnRecord, turn: number) => void): () => void;
+  /** A move or turn of mine is on its way to the server. */
+  sending(): boolean;
 }
 
 /** What Slugs gets. Slugs decides what an act and a state are; the server only stores and passes them on. */
@@ -36,7 +38,7 @@ export function useTable(id: string): TableHandle {
   const [s, set] = useState<{ link: Link; table: TableView | null; seat: SeatNo; slugs: SlugsStart | null; at: number; note: string }>({ link: 'connecting', table: null, seat: 0, slugs: null, at: 0, note: '' });
   const ws = useRef<WebSocket | null>(null);
   const held = useRef<Extract<ToServer, { t: 'move' | 'turn' }> | null>(null);
-  const acts = useRef(new Set<(a: unknown[]) => void>()), turns = useRef(new Set<(t: TurnRecord) => void>());
+  const acts = useRef(new Set<(a: unknown[]) => void>()), turns = useRef(new Set<(t: TurnRecord, turn: number) => void>());
 
   useEffect(() => {
     let dead = false, tries = 0, again = 0, beat = 0, lastHeard = 0;
@@ -60,7 +62,7 @@ export function useTable(id: string): TableHandle {
         if (h && m.table.turn !== h.n) held.current = null; else if (h && first) w.send(JSON.stringify(h));
         first = false;
         set((o) => ({ link: 'on', table: m.table, seat: m.t === 'table' ? m.seat : o.seat, slugs: m.t === 'table' && m.slugs ? m.slugs : o.slugs, at: performance.now(), note: o.table?.turn === m.table.turn ? o.note : '' }));
-        if (m.t === 'turn') turns.current.forEach((f) => f(m.turn));
+        if (m.t === 'turn') turns.current.forEach((f) => f(m.turn, m.table.turn));
       };
       w.onclose = () => { if (dead || w !== ws.current) return; set((o) => ({ ...o, link: 'connecting' })); again = window.setTimeout(open, Math.min(8000, 400 * 2 ** tries++)); };
     };
@@ -74,16 +76,24 @@ export function useTable(id: string): TableHandle {
       const asked = Date.now();
       window.setTimeout(() => { if (!dead && w === ws.current && lastHeard < asked && !document.hidden) redo(); }, 5000);
     };
-    open();
+    // "here" means looking at the game: a phone that shows something else for a few seconds counts as away
+    let hide = 0;
+    const seen = () => {
+      window.clearTimeout(hide);
+      if (document.hidden) hide = window.setTimeout(() => { if (!document.hidden || dead) return; const w = ws.current; ws.current = null; window.clearTimeout(again); w?.close(); set((o) => ({ ...o, link: 'connecting' })); }, 3000);
+      else check();
+    };
+    if (!document.hidden) open();
     beat = window.setInterval(check, 20_000);
-    document.addEventListener('visibilitychange', check); window.addEventListener('online', check);
-    return () => { dead = true; window.clearTimeout(again); window.clearInterval(beat); document.removeEventListener('visibilitychange', check); window.removeEventListener('online', check); ws.current?.close(); ws.current = null; };
+    document.addEventListener('visibilitychange', seen); window.addEventListener('online', check);
+    return () => { dead = true; window.clearTimeout(again); window.clearInterval(beat); window.clearTimeout(hide); document.removeEventListener('visibilitychange', seen); window.removeEventListener('online', check); ws.current?.close(); ws.current = null; };
   }, [id]);
 
   const [fns] = useState(() => ({
     send: (m: ToServer) => { if (holds(m)) held.current = m; if (ws.current?.readyState === 1) ws.current.send(JSON.stringify(m)); },
     onAct: (f: (a: unknown[]) => void) => { acts.current.add(f); return () => { acts.current.delete(f); }; },
-    onTurn: (f: (t: TurnRecord) => void) => { turns.current.add(f); return () => { turns.current.delete(f); }; },
+    onTurn: (f: (t: TurnRecord, turn: number) => void) => { turns.current.add(f); return () => { turns.current.delete(f); }; },
+    sending: () => held.current !== null,
   }));
   return { ...s, ...fns };
 }

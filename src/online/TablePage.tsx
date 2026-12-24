@@ -7,6 +7,7 @@ import { useTable } from './table';
 import { Btn, Oops, Page, Panel, ShareLink } from './ui';
 
 const OnlineChess = lazy(() => import('../games/chess/OnlineChess'));
+const OnlineSlugs = lazy(() => import('./OnlineSlugs'));
 
 const go = (hash: string) => { window.location.hash = hash; };
 const toGames = () => go('#/online');
@@ -81,5 +82,5 @@ function Room({ id }: { id: string; key?: string }) {
       </Page>
     );
   }
-  return <Suspense fallback={wait}><OnlineChess h={h} onExit={toGames} /></Suspense>;
+  return <Suspense fallback={wait}>{h.table.kind === 'slugs' ? <OnlineSlugs h={h} onExit={toGames} /> : <OnlineChess h={h} onExit={toGames} />}</Suspense>;
 }

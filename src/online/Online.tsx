@@ -7,8 +7,7 @@ import { Btn, Oops, Page, Panel, Pick } from './ui';
 const go = (hash: string) => { window.location.hash = hash; };
 export const KIND: Record<Kind, string> = { chess: 'Chess', slugs: 'Slugs' };
 const MAPS: [string, string][] = [['bathroom', 'Bathroom'], ['kitchen', 'Kitchen'], ['living-room', 'Living room'], ['yard', 'Yard']];
-/** Games that can be started online. Slugs joins when its own folder supports it. */
-export const ONLINE_KINDS: Kind[] = ['chess'];
+const ONLINE_KINDS: Kind[] = ['chess', 'slugs'];
 
 /** #/online: your games, and a new one. */
 export default function Online({ kind }: { kind: Kind | null }) {
