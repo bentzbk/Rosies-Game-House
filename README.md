@@ -9,7 +9,7 @@ Use Node.js 22 and npm. From this directory:
 ```sh
 npm ci
 npm run lint
-npm run build
+npm run build        # or npm run build:site for the full site with /home/
 npm run preview
 ```
 
