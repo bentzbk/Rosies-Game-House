@@ -27,6 +27,8 @@ Use `npm run dev` for development. The output is in `dist/`. The `#/` hash route
 
 ## How changes land
 
+AI assistants: read `AGENTS.md` first.
+
 Work on a branch and open a pull request. The checks (type check, every `scripts/check-*.ts`, and a production build) run on the pull request. Merging to `main` publishes the site.
 
 ## History of this copy
