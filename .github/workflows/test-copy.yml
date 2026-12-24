@@ -1,0 +1,31 @@
+# Temporary: puts this branch's finished site on the branch test-copy, where the game server's test address reads it.
+# Remove before merging. Once the site is on Cloudflare, every pull request gets its own test address instead.
+name: Test copy
+on:
+  push:
+    branches: [claude/online-play]
+permissions:
+  contents: write
+concurrency:
+  group: test-copy
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:site
+      - name: Put it on the branch test-copy
+        run: |
+          remote=$(git config remote.origin.url)
+          auth=$(git config --get http.https://github.com/.extraheader)
+          cd dist
+          git init -q -b test-copy
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Test copy of ${GITHUB_SHA::7}"
+          git -c http.https://github.com/.extraheader="$auth" push -qf "$remote" test-copy
