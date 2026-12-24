@@ -5,6 +5,6 @@ export const meta: GameMeta = {
   title: 'Coffee Table Chess',
   room: 'living-room',
   spot: 'living-coffee',
-  blurb: 'Two players can share a long chess game, a move whenever each of you has a minute.',
+  blurb: 'Play a friend: on this phone, or online from yours, live or a move at a time.',
   status: 'ready',
 };

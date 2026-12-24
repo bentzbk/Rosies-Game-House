@@ -13,12 +13,20 @@ function replay(m: Match, tag: string) {
   // browsers may round these differently, so the rules must not lean on them
   for (const k of ['sin', 'cos', 'tan', 'atan', 'atan2', 'hypot', 'pow', 'exp', 'log', 'random']) { kept[k] = M[k]; M[k] = () => { throw new Error(`Math.${k} used in the rules`); }; }
   try {
-    const o = new Match(m.setup);
-    for (const l of logs) { replayed++; bytes += JSON.stringify(l).length; if (!playTurn(o, l)) { bad(`${tag}: replaying turn ${l.turn} gave a different match`); break; } }
+    let o = new Match(m.setup);
+    for (const l of logs) { replayed++; bytes += JSON.stringify(l).length; if (!playTurn(o, l)) { bad(`${tag}: replaying turn ${l.turn} gave a different match`); break; }
+      // now and then, go on from a saved copy instead, the way another device would
+      if (l.turn % 4 === 1 && o.phase !== 'over') {
+        const q = new Match({ ...m.setup, seed: 1 }), text = JSON.stringify(o.save());
+        saved = Math.max(saved, text.length);
+        if (!q.load(JSON.parse(text)) || JSON.stringify(q.save()) !== text || q.sum() !== o.sum()) { bad(`${tag}: turn ${l.turn} did not survive saving`); break; }
+        o = q;
+      }
+    }
     if (o.winner !== m.winner) bad(`${tag}: the replay has another winner`);
   } catch (e) { bad(`${tag}: ${String(e)}`); } finally { Object.assign(M, kept); }
 }
-let replayed = 0, bytes = 0;
+let replayed = 0, bytes = 0, saved = 0;
 
 function play(map: (typeof MAPS)[number]['id'], seed: number, teams: number, skill: Skill) {
   const m = new Match({ map, seed, teams: Array.from({ length: teams }, () => ({ cpu: true })), perTeam: teams > 2 ? 2 : 3, hotseat: false });
@@ -78,7 +86,7 @@ for (const map of MAPS) {
   }
   console.log(`ok   ${map.id.padEnd(12)} ${(part * 100).toFixed(0)}% solid, ${(turns / N).toFixed(1)} turns a match, wins ${wins.join('/')}, worst think ${worst.toFixed(0)} ms, ${Object.entries(used).map(([k, v]) => `${k} ${v}`).join(', ')}; rockets ${struck} hits from ${rockets}, parcels ${opened} opened of ${drops}`);
 }
-console.log(`ok   replay: ${replayed} turns came out the same from their inputs alone, ${(bytes / replayed).toFixed(0)} bytes a turn`);
+console.log(`ok   replay: ${replayed} turns came out the same from their inputs alone, ${(bytes / replayed).toFixed(0)} bytes a turn; a saved match takes up to ${(saved / 1024).toFixed(1)} KB`);
 
 // Every slug thrown onto blasted, jagged scenery comes to rest. (One that kept catching a sharp tip and slipping
 // off again used to hold up the turn for ever.)
@@ -189,6 +197,16 @@ for (const w of WEAPONS) {
   }
   if (landed < all) bad(`${all - landed}/${all} parcels never landed`);
   console.log(`ok   parcels: ${all} dropped, all landed`);
+}
+// A saved match comes from someone else's phone, so a broken one is turned away and changes nothing.
+{
+  const m = new Match({ map: 'yard', seed: 8, teams: [{ cpu: false }, { cpu: false }], perTeam: 3, hotseat: false }), good = m.save(), sum = m.sum();
+  const twist: ((q: ReturnType<Match['save']>) => unknown)[] = [
+    () => null, () => ({}), () => [], (q) => ({ ...q, v: 2 }), (q) => ({ ...q, map: 'kitchen' }), (q) => ({ ...q, slugs: q.slugs.slice(1) }), (q) => ({ ...q, turn: -1 }), (q) => ({ ...q, cur: 99 }),
+    (q) => ({ ...q, wind: 1e6 }), (q) => ({ ...q, level: null }), (q) => ({ ...q, holes: [[1, 2, 1e6, 0]] }), (q) => ({ ...q, crates: [[1, 2, 3, 0, 0, 1, 0, 77, 1]] }), (q) => ({ ...q, teams: [['x']] }), (q) => ({ ...q, slugs: q.slugs.map((r) => r.map(() => NaN)) }),
+  ];
+  for (const [i, f] of twist.entries()) if (m.load(f(JSON.parse(JSON.stringify(good))) as typeof good) || m.sum() !== sum) bad(`broken save ${i} was taken`);
+  if (!m.load(good) || m.sum() !== sum) bad('a good save was turned away');
 }
 if (fails) { console.error(`${fails} slugs check(s) failed`); process.exit(1); }
 console.log('slugs OK');

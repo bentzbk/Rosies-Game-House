@@ -3,6 +3,7 @@ import { GAMES, ROOMS } from '../games/registry';
 import { isKidsGame, t } from '../shared/kidsMode';
 import type { GameMeta, RoomId, SpotId } from '../shared/types';
 import { load, save } from '../shared/storage';
+import { useGames } from '../online/api';
 import {
   COLS, ROWS, TILE, DIRS, SPOTS, START, ROOM_AT, findPath, spotAt, tapTarget, walkable,
   type Dir, type Pt,
@@ -364,6 +365,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
           ) : (
             <h1 className="flex-1 font-arcade text-[13px] leading-relaxed tracking-wide">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
           )}
+          {!kids && <PlayerChip />}
           {!kids && (
             <a href="https://home-dashboard-bs.web.app/home/" aria-label="Home dashboard"
               className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
@@ -405,6 +407,19 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
         .gb-dialog .gb-cursor { color: #c0386a; }
       `}</style>
     </div>
+  );
+}
+
+/** Guest or signed in, and whether a friend is waiting for your move. */
+function PlayerChip() {
+  const { me, games, asks } = useGames();
+  const turns = games?.filter((g) => g.phase === 'play' && g.myTurn).length ?? 0;
+  return (
+    <a href={asks ? '#/players' : '#/online'} aria-label={asks ? `${asks} asking to play` : me ? `Online games, signed in as ${me.name}${turns ? `, ${turns} waiting for you` : ''}` : 'Playing as a guest. Sign in to play friends online'}
+      className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] max-w-[130px] truncate focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+      style={turns || asks ? { background: '#f0c040' } : undefined}>
+      {asks ? `${asks} to approve` : me ? (turns ? `Your turn${turns > 1 ? ` ×${turns}` : ''}` : me.name) : 'Sign in'}
+    </a>
   );
 }
 

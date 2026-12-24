@@ -1,0 +1,87 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Slugs from '../games/slugs';
+import type { SlugsTable } from '../games/slugs/online';
+import { LandscapeFrame } from '../shared/LandscapeFrame';
+import { AWAY_MS, other, type SlugsStart } from './protocol';
+import type { OnlineTable, TableHandle } from './table';
+import { Btn, Panel, ShareLink } from './ui';
+
+// a new key starts the game afresh
+const Battle = Slugs as React.ComponentType<React.ComponentProps<typeof Slugs> & { key?: number }>;
+
+/** Slugs between two devices. The game plays the turns; this keeps it in step with the server and shows who is there. */
+export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () => void }) {
+  const t = h.table!, seat = h.seat, them = t.seats[other(seat)] ?? 'your friend';
+  // `start` is what this mounted game began from; a new one starts the game again from the server's copy
+  const [start, setStart] = useState<{ from: SlugsStart; key: number } | null>(null);
+  const known = useRef(0); // turns this device has seen
+  const live = useRef<TableHandle>(h);
+  live.current = h;
+  const listeners = useRef(new Set<{ acts(a: unknown[]): void; turn(r: { seat: 0 | 1; acts: unknown[]; state: unknown }): void }>());
+
+  useEffect(() => {
+    const s = h.slugs;
+    if (!s) return;
+    if (!start) { known.current = s.turn; setStart({ from: s, key: 0 }); return; }
+    if (s.turn === known.current || (s.turn === known.current - 1 && h.sending())) return; // the same, or my last turn is on its way
+    if (s.turn === known.current + 1 && s.last && s.last.seat !== seat) { known.current = s.turn; const { before: _, ...r } = s.last; listeners.current.forEach((l) => l.turn(r)); return; }
+    known.current = s.turn;
+    setStart({ from: s, key: start.key + 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [h.slugs]);
+  useEffect(() => h.onAct((a) => listeners.current.forEach((l) => l.acts(a))), [h.onAct]);
+  useEffect(() => h.onTurn((r, turn) => {
+    if (turn <= known.current) return;
+    known.current = turn;
+    // not on screen yet: begin from this turn instead
+    if (!listeners.current.size) setStart((o) => ({ from: { turn, state: r.state, last: null }, key: (o?.key ?? 0) + 1 }));
+    else listeners.current.forEach((l) => l.turn(r));
+  }), [h.onTurn]);
+
+  const online = useMemo<OnlineTable | null>(() => start && {
+    seat, names: [t.seats[0] ?? '', t.seats[1] ?? ''], live: t.live, seed: t.seed, options: { map: t.options.map ?? 'bathroom' }, start: start.from,
+    stream: (acts) => { if (live.current.table?.live) live.current.send({ t: 'act', n: known.current, acts }); },
+    endTurn: (x) => { live.current.send({ t: 'turn', n: known.current, ...x }); known.current++; },
+    listen: (l) => { listeners.current.add(l); return () => { listeners.current.delete(l); }; },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start]);
+
+  const [leaving, setLeaving] = useState(false);
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => { const x = window.setInterval(() => setNow(performance.now()), 1000); return () => window.clearInterval(x); }, []);
+  const [asked, setAsked] = useState(false);
+  useEffect(() => { if (asked && t.rematch) window.location.hash = `#/t/${t.rematch}`; }, [asked, t.rematch]);
+
+  const over = t.phase === 'over', gone = !t.here[other(seat)], theirs = !over && t.toMove !== seat;
+  const awayFor = gone ? t.away[other(seat)] + (now - h.at) : 0;
+  const early = over && (t.result!.how === 'resigned' || t.result!.how === 'left');
+  // let the last throw land before the ending covers it
+  const [settled, setSettled] = useState(over);
+  useEffect(() => { if (!over) { setSettled(false); return; } const x = window.setTimeout(() => setSettled(true), early ? 0 : 6000); return () => window.clearTimeout(x); }, [over, early]);
+
+  let sheet: React.ReactNode = null, line = '';
+  if (over && settled) {
+    const won = t.result!.winner === seat, why = t.result!.how === 'resigned' ? (won ? `${them} gave up. ` : 'You gave up. ') : t.result!.how === 'left' ? (won ? `${them} left. ` : 'You were away too long. ') : '';
+    sheet = <><p className="text-[20px]">{why}{t.result!.winner === -1 ? 'Nobody wins.' : won ? 'You win!' : `${them} wins.`}</p><div className="flex gap-2"><Btn main className="flex-1" onClick={() => { if (t.rematch) window.location.hash = `#/t/${t.rematch}`; else { setAsked(true); h.send({ t: 'rematch' }); } }}>{t.rematch ? 'Go to the rematch' : 'Rematch'}</Btn><Btn className="flex-1" onClick={onExit}>Your games</Btn></div></>;
+  } else if (leaving) {
+    sheet = <><p>{t.live ? `${them} can claim the win if you stay away on your turn.` : 'The battle waits for you under your games.'}</p>{theirs && !t.live && <ShareLink id={t.id} text="Your turn in our Slugs battle:" label={`Nudge ${them} on WhatsApp`} />}<div className="flex gap-2"><Btn main className="flex-1" onClick={() => setLeaving(false)}>Stay</Btn><Btn className="flex-1" onClick={onExit}>Leave</Btn><Btn className="flex-1" onClick={() => { h.send({ t: 'resign' }); setLeaving(false); }}>Give up</Btn></div></>;
+  } else if (!over && h.link !== 'on') line = 'Reconnecting… Nothing is lost.';
+  else if (theirs && t.live && gone) line = awayFor >= AWAY_MS ? 'claim' : `${them} dropped out. Waiting ${Math.max(1, Math.ceil((AWAY_MS - awayFor) / 1000))} s for them to come back.`;
+
+  if (!online) return null;
+  return (
+    <div className="fixed inset-0">
+      <Battle key={start!.key} onExit={() => { if (over) onExit(); else setLeaving(true); }} online={online as unknown as SlugsTable} />
+      {(sheet || line) && (
+        <div className={`absolute inset-0 z-30 ${sheet ? 'bg-black/50' : 'pointer-events-none'}`}>
+          <LandscapeFrame>
+            <div className={`w-full h-full flex justify-center font-pixel text-[17px] ${sheet ? 'items-center p-3' : 'items-end pb-2'}`}>
+              {sheet ? <div role="dialog" aria-modal="true" className="w-full max-w-[420px]"><Panel>{sheet}</Panel></div>
+                : <div role="status" className="gb-panel px-3 py-2 pointer-events-auto">{line === 'claim' ? <span className="flex items-center gap-3">{them} is gone. <Btn main onClick={() => h.send({ t: 'claim' })}>Claim the win</Btn></span> : line}</div>}
+            </div>
+          </LandscapeFrame>
+        </div>
+      )}
+    </div>
+  );
+}

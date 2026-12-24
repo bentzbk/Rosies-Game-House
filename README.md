@@ -13,13 +13,14 @@ npm run build        # or npm run build:site for the full site with /home/
 npm run preview
 ```
 
-Use `npm run dev` for development. The output is in `dist/`. The `#/` hash router and relative asset paths work from a static host or repository subpath. Use `/?chess-demo#/play/chess` to test the local chess demo.
+Use `npm run dev` for development. The output is in `dist/`. The `#/` hash router and relative asset paths work from a static host or repository subpath. Use `/?chess-demo#/play/chess` to open chess for two players on one device.
 
 ## Where things live
 
 - `src/games/<id>/`: one folder per game, with `meta.ts` (title, room, map spot, blurb) and `index.tsx`. Games are registered in `src/games/registry.ts`.
 - `src/map/`: the house map. `layout.ts` holds the rooms and the game spots.
 - `src/shared/`: shared code, including saved progress (`storage.ts`), optional cloud sync (`sync.ts`) and kids mode (`kidsMode.ts`).
+- `src/online/`: sign-in, invite links and online games for two devices. `server/` is the server behind it, see [server/README.md](server/README.md).
 - `scripts/check-*.ts`: checks for the map and each game. Run one with `npx tsx scripts/check-map.ts`.
 - `public/assets/`: pictures and sounds. Credits are in `CREDITS.md`.
 - `home/`: the `/home/` redirect to the household dashboard, plus `2-index.html`, a reference copy of the dashboard page that is not deployed from here.
@@ -35,7 +36,9 @@ Work on a branch and open a pull request. The checks (type check, every `scripts
 
 This repository started on December 14, 2026 from a recovered source snapshot, without the old repository's history. Since then the original pictures and sounds, the original map and the dashboard redirect have been restored. The Android project and the old `docs` folder are not in this copy; `capacitor.config.ts` is kept for reference only.
 
-Cloud sync and online chess are off by default, and the sample environment file has no values. To turn on cloud features, use a separate project with private Firestore rules and a sign-in allowlist tested first. Do not reuse the household backend or copy its data. Vite's `VITE_` settings go into the browser bundle, so never use them for secrets.
+Everyone can play as a guest. Signing in with Google is only for playing a friend on another device, and the owner or an admin approves each account on the page `#/players`. There are no passwords. `public/privacy.html` tells players what is kept: change it whenever that changes.
+
+Cloud sync and the old Firebase chess board (`src/games/chess/household.tsx`) are off by default, and the sample environment file has no values. To turn on cloud features, use a separate project with private Firestore rules and a sign-in allowlist tested first. Do not reuse the household backend or copy its data. Vite's `VITE_` settings go into the browser bundle, so never use them for secrets.
 
 ### House map and dashboard
 
