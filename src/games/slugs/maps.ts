@@ -192,7 +192,7 @@ function paintShape(mask: Uint8Array, s: Shape) {
       const r = Math.min(s.r ?? 0, s.w / 2, s.h / 2);
       const dx = Math.max(s.x + r - px, px - (s.x + s.w - r), 0), dy = Math.max(s.y + r - py, py - (s.y + s.h - r), 0);
       inside = r > 0 ? dx * dx + dy * dy <= r * r : true;
-    } else if (s.s === 'ell') inside = ((px - s.x) / s.rx) ** 2 + ((py - s.y) / s.ry) ** 2 <= 1;
+    } else if (s.s === 'ell') { const u = (px - s.x) / s.rx, v = (py - s.y) / s.ry; inside = u * u + v * v <= 1; }
     else {
       inside = false;
       for (let i = 0, j = s.p.length - 1; i < s.p.length; j = i++) {

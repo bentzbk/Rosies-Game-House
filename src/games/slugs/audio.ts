@@ -19,7 +19,7 @@ export class Sfx {
   private bufs: Partial<Record<Clip, { b: AudioBuffer; n: number }>> = {};
   private loaded = false;
   private last: Record<string, number> = {};
-  private hum: { o: OscillatorNode; g: GainNode } | null = null;
+  private hum: { k: string; o: AudioScheduledSourceNode } | null = null;
 
   /** Browsers only allow sound after a touch, so call this from one. */
   unlock() {
@@ -37,8 +37,8 @@ export class Sfx {
       }).catch(() => { /* the synth sounds still play */ });
     }
   }
-  toggle() { this.muted = !this.muted; save('slugs', 'muted', this.muted); if (this.muted) { this.vac(false); void this.ctx?.suspend(); } else this.unlock(); }
-  close() { this.vac(false); void this.ctx?.close().catch(() => {}); this.ctx = null; }
+  toggle() { this.muted = !this.muted; save('slugs', 'muted', this.muted); if (this.muted) { this.motor(null); void this.ctx?.suspend(); } else this.unlock(); }
+  close() { this.motor(null); void this.ctx?.close().catch(() => {}); this.ctx = null; }
 
   private gate(key: string, gap: number) {
     if (this.muted || !this.ctx || !this.out) return false;
@@ -83,11 +83,19 @@ export class Sfx {
   tick() { if (this.gate('tick', 0.4)) this.tone(900, 860, 0.05, 0.12, 'square'); }
   yum() { if (!this.clip('crunch') && this.gate('yum', 0.2)) this.tone(500, 900, 0.2, 0.2); if (this.gate('yum2', 0.2)) { this.tone(660, 660, 0.1, 0.12, 'triangle', 0.25); this.tone(880, 880, 0.16, 0.12, 'triangle', 0.35); } }
   turn() { if (this.gate('turn', 0.3)) { this.tone(440, 440, 0.09, 0.12, 'triangle'); this.tone(660, 660, 0.14, 0.12, 'triangle', 0.1); } }
-  vac(on: boolean) {
-    if (on && !this.hum && this.gate('vac', 0)) {
-      const c = this.ctx!, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
-      o.type = 'sawtooth'; o.frequency.value = 118; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0.09;
-      o.connect(f); f.connect(g); g.connect(this.out!); o.start(); this.hum = { o, g };
-    } else if (!on && this.hum) { try { this.hum.o.stop(); } catch { /* already stopped */ } this.hum = null; }
+  bell() { if (this.gate('bell', 0.3)) for (const [f, at] of [[880, 0], [698, 0.22]] as const) { this.tone(f, f, 0.45, 0.16, 'sine', at); this.tone(f * 2, f * 2, 0.2, 0.05, 'triangle', at); } }
+  /** The running noise of whatever is being driven. */
+  motor(k: 'vac' | 'rocket' | null) {
+    if (this.hum && this.hum.k !== k) { try { this.hum.o.stop(); } catch { /* already stopped */ } this.hum = null; }
+    if (!k || this.hum || !this.gate('motor', 0)) return;
+    const c = this.ctx!, g = c.createGain(), f = c.createBiquadFilter();
+    let o: AudioScheduledSourceNode;
+    if (k === 'vac') { const w = c.createOscillator(); w.type = 'sawtooth'; w.frequency.value = 118; o = w; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0.09; }
+    else {
+      const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0), n = c.createBufferSource();
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      n.buffer = b; n.loop = true; o = n; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.8; g.gain.value = 0.2;
+    }
+    o.connect(f); f.connect(g); g.connect(this.out!); o.start(); this.hum = { k, o };
   }
 }

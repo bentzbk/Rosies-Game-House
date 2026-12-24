@@ -18,6 +18,7 @@ export const NAMES: string[] = [
 export const WEAPON_NAME: Record<WeaponId, string> = {
   lemon: t('Lemon', 'לימון'), soap: t('Wet soap', 'סבון רטוב'), salt: t('Salt', 'מלח'), dryer: t('Hair dryer', 'פן'),
   tabasco: t('Hot sauce', 'רוטב חריף'), roomba: t('Robo-vac', 'שואב רובוטי'), drain: t('Down the drain', 'דרך הניקוז'), paw: t("Rosie's paw", 'הכפה של רוזי'),
+  rocket: t('Hairspray rocket', 'טיל ספריי'), melon: t('Watermelon', 'אבטיח'), socks: t('Dirty socks', 'גרביים מלוכלכים'),
 };
 export const WEAPON_TIP: Record<WeaponId, string> = {
   lemon: t('Goes off where it lands. The breeze pushes it.', 'מתפוצץ איפה שהוא נוחת. הרוח דוחפת אותו.'),
@@ -28,6 +29,9 @@ export const WEAPON_TIP: Record<WeaponId, string> = {
   roomba: t('Drives off the way you face. Tap to set it off.', 'נוסע לכיוון שאליו פונים. נוגעים כדי לפוצץ.'),
   drain: t('Pop up anywhere there is room.', 'יוצאים בכל מקום פנוי.'),
   paw: t('Choose a spot. Rosie does the rest.', 'בוחרים מקום. רוזי תעשה את השאר.'),
+  rocket: t('Aim, let go, then hold the screen where it should fly.', 'מכוונים, משחררים, ואז מחזיקים את האצבע לאן שהוא צריך לטוס.'),
+  melon: t('One enormous splat. Only from parcels.', 'התרסקות ענקית אחת. רק מחבילות.'),
+  socks: t('Five of them, from above. Only from parcels.', 'חמישה, מלמעלה. רק מחבילות.'),
 };
 
 const P2 = Math.PI * 2;
@@ -153,9 +157,46 @@ export function drawWeapon(c: Ctx, w: WeaponId | ProjKind, time = 0) {
       c.strokeStyle = '#8fcc58'; c.lineWidth = 3; c.beginPath(); c.arc(0, -8, 4, Math.PI, 0.4); c.stroke();
       break;
     case 'paw': paw(c, 0, 0, 0.42, false); break;
+    case 'rocket': // a hairspray can on its side, nozzle last
+      for (const d of [-1, 1]) { c.beginPath(); c.moveTo(-6, d * 4); c.lineTo(-15, d * 11); c.lineTo(-13, d * 3); c.closePath(); c.fillStyle = '#e8453e'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.2; c.stroke(); }
+      c.beginPath(); c.moveTo(7, -6); c.quadraticCurveTo(18, -5, 18, 0); c.quadraticCurveTo(18, 5, 7, 6); c.closePath(); c.fillStyle = '#c4ccd0'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.4; c.stroke();
+      boxy(c, -14, -6, 22, 12, 2.5, '#9a7ad6'); boxy(c, -8, -6, 9, 12, 0, '#fbf6e6', 1.6); boxy(c, -18, -3.4, 5, 6.8, 1.6, '#4a4a55', 2);
+      c.strokeStyle = '#e8739a'; c.lineWidth = 2; c.beginPath(); c.moveTo(-6, 2); c.quadraticCurveTo(-4, -4, -3, 0); c.quadraticCurveTo(-2, 3, -0.6, -2); c.stroke();
+      break;
+    case 'melon':
+      oval(c, 0, 0, 14.5, 11.5, '#58a038'); c.save(); c.beginPath(); c.ellipse(0, 0, 14, 11, 0, 0, P2); c.clip(); c.strokeStyle = '#2f6a26'; c.lineWidth = 3; for (const x of [-9, -3, 3, 9]) { c.beginPath(); c.moveTo(x * 0.5, -12); c.quadraticCurveTo(x * 1.7, 0, x * 0.5, 12); c.stroke(); } c.restore();
+      oval(c, 0, 0, 14.5, 11.5, 'rgba(0,0,0,0)'); c.fillStyle = 'rgba(255,255,255,0.5)'; c.beginPath(); c.ellipse(-5, -5.5, 4, 1.8, -0.5, 0, P2); c.fill();
+      c.strokeStyle = '#6b4a2a'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(0, -11); c.quadraticCurveTo(1, -16, 5, -15); c.stroke();
+      break;
+    case 'socks': c.save(); c.translate(-5, -2); c.rotate(-0.2); sock(c, '#4fb6b0'); c.restore(); c.save(); c.translate(5, 2); c.rotate(0.15); sock(c, '#e8739a'); c.restore(); break;
+    case 'sock': c.scale(1.15, 1.15); sock(c, '#fbf6e6'); break;
     case 'drop': oval(c, 0, 0, 4.4, 5, '#ff7a2a', 1.8); oval(c, 0, 1, 2, 2.4, '#ffd84a', 0); break;
     case 'grain': c.fillStyle = '#ffffff'; c.strokeStyle = INK; c.lineWidth = 0.8; c.fillRect(-2, -2, 4, 4); c.strokeRect(-2, -2, 4, 4); break;
   }
+  c.restore();
+}
+
+function sock(c: Ctx, stripe: string) {
+  c.beginPath(); c.moveTo(-5, -12); c.lineTo(4, -12); c.lineTo(4, 0); c.quadraticCurveTo(12, 2, 12, 7); c.quadraticCurveTo(11, 11, 4, 11); c.quadraticCurveTo(-6, 11, -5.5, 2); c.closePath();
+  c.fillStyle = '#fbf6e6'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.4; c.stroke();
+  c.fillStyle = stripe === '#fbf6e6' ? '#d8453e' : stripe; c.fillRect(-4, -9.6, 7, 2.6); c.fillRect(-4, -5.2, 7, 2.2);
+  c.fillStyle = 'rgba(120,96,50,0.45)'; c.beginPath(); c.ellipse(7, 8, 3.4, 2, 0, 0, P2); c.fill();
+}
+/** A cardboard parcel, on a parachute made from a tea towel while it falls. (x, y) is its middle. */
+export function drawCrate(c: Ctx, x: number, y: number, time: number, chute: boolean, seed: number) {
+  c.save();
+  c.translate(x, y); c.lineJoin = 'round';
+  if (chute) {
+    c.translate(0, -50); c.rotate(Math.sin(time * 2 + seed) * 0.12); c.translate(0, 50);
+    c.strokeStyle = INK; c.lineWidth = 1.8; for (const a of [-34, -12, 12, 34]) { c.beginPath(); c.moveTo(a, -58); c.lineTo(a * 0.3, -13); c.stroke(); }
+    const top = () => { c.beginPath(); c.moveTo(-38, -56); c.bezierCurveTo(-36, -96, 36, -96, 38, -56); c.quadraticCurveTo(25, -64, 13, -56); c.quadraticCurveTo(0, -64, -13, -56); c.quadraticCurveTo(-25, -64, -38, -56); c.closePath(); };
+    top(); c.fillStyle = '#fbf6e6'; c.fill(); c.save(); top(); c.clip(); c.strokeStyle = '#d8453e'; c.lineWidth = 4; for (const a of [-26, 0, 26]) { c.beginPath(); c.moveTo(a, -54); c.quadraticCurveTo(a * 0.9, -76, a * 0.4, -92); c.stroke(); } c.beginPath(); c.moveTo(-40, -68); c.quadraticCurveTo(0, -78, 40, -68); c.stroke(); c.restore();
+    top(); c.strokeStyle = INK; c.lineWidth = 2.8; c.stroke();
+  }
+  boxy(c, -15, -13, 30, 27, 2.5, '#d2a066', 2.8); c.fillStyle = '#b98548'; c.fillRect(-13.6, -11.6, 27.2, 5); c.fillStyle = '#f0dcae'; c.fillRect(-3.4, -11.6, 6.8, 24);
+  c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-15, -6); c.lineTo(15, -6); c.stroke();
+  const L = 1 + Math.sin(time * 5 + seed) * 0.06; c.translate(0, 4); c.scale(L, L); oval(c, 0, 0, 6.4, 6.4, '#ffe14a', 1.8);
+  c.fillStyle = INK; c.font = "700 10px Fredoka, Rubik, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 0, 0.8);
   c.restore();
 }
 

@@ -1,11 +1,13 @@
 /** The computer player: tries lots of throws in its head on the real physics, then aims a bit worse on purpose. */
 import {
-  BLAST, DT, MAX_SPEED, Match, R, SLIME, W, blastAt, bounceSoap, crawl, flyProj, free, mulberry, muzzle, solid,
+  BLAST, DT, MAX_SPEED, Match, R, ROCKET_FUEL, SLIME, W, blastAt, bounceSoap, crawl, flyProj, flyRocket, free, heading, heave, mulberry, muzzle, solid,
   type Body, type ProjKind, type Slug, type WeaponId,
 } from './sim';
 
 export type Skill = 0 | 1 | 2;
-export interface Plan { dir: 1 | -1; steps: number; weapon: WeaponId; ang: number; pow: number; at?: { x: number; y: number }; score: number }
+export interface Plan { dir: 1 | -1; steps: number; weapon: WeaponId; ang: number; pow: number; at?: { x: number; y: number }; score: number;
+  /** places the rocket is steered through, the last one being the target */
+  route?: { x: number; y: number }[] }
 
 const AIM_ERR = [0.13, 0.05, 0.014];
 const TRIES = [70, 130, 200];
@@ -17,25 +19,35 @@ export class Planner {
   private rng: () => number;
   private foes: Slug[];
   private me: Slug;
+  private leg = 0;
+  /** Worth of what lies on the way to the spot being thought about. */
+  private bonus = 0;
 
   constructor(private m: Match, private skill: Skill) {
     this.rng = mulberry(m.setup.seed * 31 + m.turn * 977 + 5);
     this.me = m.slug;
     this.foes = m.slugs.filter((s) => s.alive && s.team !== this.me.team);
     // places to shoot from: here, and up to four crawls away
-    const spots: { b: Body; dir: 1 | -1; steps: number }[] = [{ b: { ...this.me }, dir: this.me.face, steps: 0 }];
+    const spots: { b: Body; dir: 1 | -1; steps: number; bonus: number }[] = [{ b: { ...this.me }, dir: this.me.face, steps: 0, bonus: 0 }];
     if (skill > 0) for (const dir of [1, -1] as const) {
       const b: Body = { x: this.me.x, y: this.me.y, ux: this.me.ux, uy: this.me.uy };
+      let bonus = 0;
       for (let i = 1; i <= SLIME / 2 - 6; i++) {
         if (!crawl(m.mask, b, dir)) break;
         if (b.y > m.level - 40) break;
-        if ((i === 60 || i === 135) && b.uy < -0.3) spots.push({ b: { ...b }, dir, steps: i });
+        // a parcel or some lettuce on the way is worth a walk
+        const treat = !bonus && (m.crates.some((c) => c.landed && Math.hypot(c.x - b.x, c.y - b.y) < R + 15) || m.leaves.some((l) => l.landed && Math.hypot(l.x - b.x, l.y - b.y) < R + 13));
+        if (treat) bonus = 16;
+        if (treat || ((i === 60 || i === 135) && b.uy < -0.3)) spots.push({ b: { ...b }, dir, steps: i, bonus });
       }
     }
     for (const s of spots) {
       const n = Math.round(TRIES[skill] / (s.steps ? 2 : 1));
-      for (let k = 0; k < n; k += 10) this.jobs.push(() => this.throws(s.b, s.dir, s.steps, 10));
-      if (skill > 0) this.jobs.push(() => this.close(s.b, s.dir, s.steps));
+      const at = (f: () => void) => this.jobs.push(() => { this.bonus = s.bonus; f(); this.bonus = 0; });
+      for (let k = 0; k < n; k += 10) at(() => this.throws(s.b, s.dir, s.steps, 10));
+      if (skill > 0) at(() => this.close(s.b, s.dir, s.steps));
+      // nobody gets a rocket up the shell on the very first turns
+      if (this.has('rocket') && m.turn >= (skill ? 2 : 5)) for (let k = 0; k < (s.steps ? 4 : 4 + skill * 4); k++) at(() => this.rocket(s.b, s.dir, s.steps, 3));
     }
     this.jobs.push(() => this.special());
     for (let k = 0; k < 6; k++) this.jobs.push(() => this.refine());
@@ -47,7 +59,7 @@ export class Planner {
     if (!this.jobs.length && !this.done) this.finish();
   }
 
-  private offer(p: Plan) { if (p.score > this.best.score) this.best = p; }
+  private offer(p: Plan) { p.score += this.bonus; if (p.score > this.best.score) this.best = p; }
   private has(w: WeaponId) { return this.m.teams[this.me.team].ammo[w] > 0; }
 
   private value(x: number, y: number, k: string, me: Body): number {
@@ -70,7 +82,7 @@ export class Planner {
   private shot(b: Body, w: WeaponId, ang: number, pow: number): number {
     const k = w as ProjKind;
     const [x, y] = muzzle(b, ang);
-    const v = MAX_SPEED * Math.max(0.12, pow);
+    const v = MAX_SPEED * Math.max(0.12, pow) * heave(w);
     const p = { k, x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, r: 7 };
     const dt = DT * 1.0, m = this.m;
     if (!free(m.mask, x, y, 6)) return -60;
@@ -100,9 +112,41 @@ export class Planner {
     for (let i = 0; i < n; i++) {
       const ang = -Math.PI * (this.rng() * 1.24 - 0.12), pow = 0.25 + this.rng() * 0.75;
       const r = this.rng();
-      const w: WeaponId = r < 0.22 && this.has('soap') ? 'soap' : r < 0.36 && this.skill > 0 && this.has('tabasco') ? 'tabasco' : 'lemon';
+      const w: WeaponId = r > 0.75 && this.has('melon') ? 'melon' : r < 0.22 && this.has('soap') ? 'soap' : r < 0.36 && this.skill > 0 && this.has('tabasco') ? 'tabasco' : 'lemon';
       this.offer({ dir, steps, weapon: w, ang, pow, score: this.shot(b, w, ang, pow) - steps * 0.02 });
     }
+  }
+
+  /** Rocket flights: straight for a slug, or over some point in the open first. */
+  private rocket(b: Body, dir: 1 | -1, steps: number, n: number) {
+    const m = this.m;
+    for (let i = 0; i < n; i++) {
+      const f = this.foes[Math.floor(this.rng() * this.foes.length)];
+      const route = [{ x: f.x, y: f.y }];
+      if (this.rng() < 0.75) {
+        const x = b.x + (f.x - b.x) * (0.2 + this.rng() * 0.9), y = 40 + this.rng() * Math.max(80, f.y - 60);
+        if (!free(m.mask, x, y, 20)) continue;
+        route.unshift({ x, y });
+      }
+      const ang = Math.atan2(route[0].y - b.y, route[0].x - b.x) + (this.rng() - 0.5) * 1.2, [mx, my] = muzzle(b, ang);
+      if (!free(m.mask, mx, my, 7)) continue;
+      const p = { x: mx, y: my, vx: Math.cos(ang) * 170, vy: Math.sin(ang) * 170, ang, want: -1, fuse: ROCKET_FUEL };
+      let leg = 0, hit = false;
+      for (let q = 0; q < 460 && !hit && p.y < m.level && p.x > -200 && p.x < W + 200; q++) {
+        if (leg < route.length - 1 && Math.hypot(route[leg].x - p.x, route[leg].y - p.y) < 45) leg++;
+        p.want = heading(route[leg].x - p.x, route[leg].y - p.y);
+        flyRocket(p, DT);
+        for (let j = 0; j < 2 && !hit; j++) { p.x += (p.vx * DT) / 2; p.y += (p.vy * DT) / 2; hit = solid(m.mask, p.x, p.y) || this.foes.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < R + 6); }
+      }
+      if (hit) this.offer({ dir, steps, weapon: 'rocket', ang, pow: 1, route, score: this.value(p.x, p.y, 'rocket', b) - 10 - steps * 0.02 });
+    }
+  }
+  /** Steers the flying rocket; call before every step while it is up. */
+  drive() {
+    const p = this.m.rocket, r = this.best.route;
+    if (!p || !r) return;
+    if (this.leg < r.length - 1 && Math.hypot(r[this.leg].x - p.x, r[this.leg].y - p.y) < 45) this.leg++;
+    this.m.steer(heading(r[this.leg].x - p.x, r[this.leg].y - p.y));
   }
 
   /** Salt and the hair dryer, for neighbours. */
@@ -129,6 +173,16 @@ export class Planner {
   }
 
   private special() {
+    if (this.has('socks')) for (const f of this.foes) {
+      let v = 0;
+      for (let i = -2; i <= 2; i++) {
+        const x = f.x + i * 46;
+        let y = -60;
+        while (y < this.m.level && !solid(this.m.mask, x, y) && !this.m.slugs.some((s) => s.alive && Math.hypot(s.x - x, s.y - y) < R + 8)) y += 6;
+        if (y < this.m.level) v += this.value(x, y, 'sock', this.me);
+      }
+      this.offer({ dir: 1, steps: 0, weapon: 'socks', ang: 0, pow: 1, at: { x: f.x, y: f.y }, score: v - 6 });
+    }
     if (this.skill > 0 && this.has('paw')) for (const f of this.foes) {
       let y = f.y - 46;
       while (y < this.m.level && !solid(this.m.mask, f.x, y + 24) && !solid(this.m.mask, f.x - 22, y + 18) && !solid(this.m.mask, f.x + 22, y + 18) && Math.abs(y - f.y) > 34) y += 6;
@@ -138,7 +192,7 @@ export class Planner {
 
   private refine() {
     const b0 = this.best;
-    if (!['lemon', 'soap', 'tabasco'].includes(b0.weapon) || b0.at) return;
+    if (!['lemon', 'soap', 'tabasco', 'melon'].includes(b0.weapon) || b0.at) return;
     const b: Body = { x: this.me.x, y: this.me.y, ux: this.me.ux, uy: this.me.uy };
     for (let i = 0; i < b0.steps; i++) crawl(this.m.mask, b, b0.dir);
     for (let i = 0; i < 12; i++) {
@@ -154,7 +208,7 @@ export class Planner {
     const b = this.best;
     // a friendly computer does not pull off its very best shot right away
     const calm = this.m.turn < 2 ? 1.6 : 1;
-    if (!b.at) { b.ang += g() * e * calm; if (b.weapon !== 'salt' && b.weapon !== 'dryer') b.pow = Math.max(0.15, Math.min(1, b.pow + g() * e * 0.7 * calm)); }
+    if (!b.at) { b.ang += g() * e * calm; if (b.route) { const off = [70, 26, 5][this.skill] * calm; b.route = b.route.map((q) => ({ x: q.x + g() * off, y: q.y + g() * off })); } else if (b.weapon !== 'salt' && b.weapon !== 'dryer') b.pow = Math.max(0.15, Math.min(1, b.pow + g() * e * 0.7 * calm)); }
     else if (this.skill < 2) b.at.x += g() * 26;
   }
 }

@@ -7,12 +7,12 @@ import { load, save } from '../../shared/storage';
 import { roundEnded } from '../../shared/playLimit';
 import { renderStatic } from '../../map/art';
 import { ROOM_BOXES, TILE } from '../../map/layout';
-import { drawLettuce, drawSlug, drawTurtle, drawWeapon, NAMES, paw, TEAMS, WEAPON_NAME, WEAPON_TIP, type Mood } from './actors';
+import { drawCrate, drawLettuce, drawSlug, drawTurtle, drawWeapon, NAMES, paw, TEAMS, WEAPON_NAME, WEAPON_TIP, type Mood } from './actors';
 import { Planner, type Skill } from './ai';
 import { Sfx } from './audio';
 import { MAPS, type Liquid, type MapId } from './maps';
 import { INK, PAD, PAD_TOP, TS, paintTerrain, paintWall, punch, rr, smear, type Ctx } from './scenery';
-import { DT, H, MAX_SPEED, Match, R, SLIME, START_HP, TURN_TIME, USE, W, WEAPONS, flyProj, muzzle, solid, type Ev, type ProjKind, type Slug, type WeaponId } from './sim';
+import { DT, H, MAX_SPEED, Match, R, SLIME, START_HP, ROCKET_FUEL, STEERS, TURN_TIME, USE, W, WEAPONS, flyProj, heading, heave, muzzle, solid, type Ev, type ProjKind, type Slug, type WeaponId } from './sim';
 
 export const FONT = "Fredoka, Rubik, 'Trebuchet MS', system-ui, sans-serif";
 const PAPER = '#fbf6e6';
@@ -34,6 +34,7 @@ const LINES = {
   self: [t('That was mine.', 'זה היה שלי.'), t('Bad plan.', 'תוכנית גרועה.')],
   last: [t('Tell my lettuce I loved her', 'תגידו לחסה שלי שאהבתי אותה'), t('So... dry...', 'כל כך... יבש...'), t('Bury me somewhere damp', 'תקברו אותי במקום לח'), t('I had two days to retirement', 'יומיים לפני הפנסיה')],
   paw: [t('Good girl?', 'כלבה טובה?'), t('WHO LET THE DOG IN', 'מי הכניס את הכלבה')],
+  parcel: [t('Mine!', 'שלי!'), t('Ooh, a parcel!', 'או, חבילה!'), t('I ordered this.', 'אני הזמנתי את זה.')],
   up: [t('My turn.', 'תורי.'), t('Let me at them.', 'תנו לי אותם.'), t('Slowly, slowly.', 'לאט לאט.'), t('Watch this.', 'תראו את זה.')],
 };
 const LIQ: Record<Liquid, { top: string; deep: string; foam: string; rise: string }> = {
@@ -45,6 +46,7 @@ const LIQ: Record<Liquid, { top: string; deep: string; foam: string; rise: strin
 const BLAST_COL: Record<string, string[]> = {
   lemon: ['#ffe14a', '#fff6a8', '#f2b632'], soap: ['#ffffff', '#fbc8da', '#bfe6f2'], tabasco: ['#ff5a2a', '#ffb03a', '#c03030'], drop: ['#ff7a2a', '#ffd84a'],
   roomba: ['#8a8a96', '#ffb03a', '#4a4a55'], paw: ['#f4f2ee', '#d8cdb8', '#a4a4a4'], pop: ['#8fcc58', '#c4e890', '#58a038'],
+  rocket: ['#ffb03a', '#9a7ad6', '#e8453e'], melon: ['#e8453e', '#ff8a7a', '#58a038', '#2b1d16'], sock: ['#d8cf9a', '#a8b060', '#fbf6e6'], crate: ['#d2a066', '#f0dcae', '#ffb03a'],
 };
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
@@ -140,7 +142,7 @@ export class Game {
   /** Back button: true when it was used inside the game. */
   back(): boolean {
     if (this.screen === 'play' && this.m && this.m.phase !== 'over' && !this.quit) { this.quit = true; return true; }
-    if (this.screen === 'play' || this.screen === 'setup' || this.screen === 'help') { this.quit = false; this.m = null; this.screen = 'title'; this.sfx.vac(false); return true; }
+    if (this.screen === 'play' || this.screen === 'setup' || this.screen === 'help') { this.quit = false; this.m = null; this.screen = 'title'; this.sfx.motor(null); return true; }
     return false;
   }
 
@@ -163,7 +165,7 @@ export class Game {
         m.events.length = 0;
       }
     }
-    this.sfx.vac(!!m.roomba && !this.quit);
+    this.sfx.motor(this.quit ? null : m.roomba ? 'vac' : m.rocket && m.rocket.fuse > 0 ? 'rocket' : null);
     if (m.phase === 'over') this.overT += dt;
     for (const s of m.slugs) { const v = this.shown.get(s.id) ?? s.hp; this.shown.set(s.id, Math.abs(v - s.hp) < 0.5 ? s.hp : ease(v, s.hp, 5, dt)); }
     // effects
@@ -193,6 +195,7 @@ export class Game {
     const m = this.m!;
     if (m.phase === 'over' || m.phase === 'pass') return;
     if (!this.human()) { this.think(); return; }
+    if (m.rocket) { this.fly(); return; }
     let dir: -1 | 0 | 1 = 0;
     for (const p of this.pressed.values()) { if (p.id === 'left') dir = -1; if (p.id === 'right') dir = 1; }
     if (this.keys.has('ArrowLeft') || this.keys.has('a')) dir = -1;
@@ -209,6 +212,16 @@ export class Game {
         if (this.charge >= 0) { this.charge = Math.min(1, this.charge + DT / 1.3); a.pow = this.charge; if (this.charge >= 1) this.release(); }
       }
     }
+  }
+  /** Steers the rocket: it turns towards a finger held anywhere on the screen, or with the arrow keys. */
+  private fly() {
+    const m = this.m!, p = m.rocket!;
+    const left = this.keys.has('ArrowLeft') || this.keys.has('a'), right = this.keys.has('ArrowRight') || this.keys.has('d');
+    if (left || right) { m.steer((heading(Math.cos(p.ang), Math.sin(p.ang)) + (left ? -6 : 6) + STEERS) % STEERS); return; }
+    const f = [...this.pressed.values()].find((q) => q.id === 'steer');
+    if (!f) { m.steer(-1); return; }
+    const [sx, sy] = this.toScreen(p.x, p.y), dx = f.x - sx, dy = f.y - sy;
+    if (Math.hypot(dx, dy) > 22 * this.u) m.steer(heading(dx, dy));
   }
   private kbAim() {
     if (!this.aim) { const l = this.lastAng.get(this.m!.cur); this.aim = { ang: l?.ang ?? (this.m!.slug.face > 0 ? -0.7 : -Math.PI + 0.7), pow: 0.5 }; }
@@ -231,6 +244,7 @@ export class Game {
 
   private think() {
     const m = this.m!;
+    if (m.rocket) this.bot?.drive();
     if (m.phase !== 'aim' || m.fired) return;
     if (!this.bot) { this.bot = new Planner(m, this.skill); this.botWalk = 0; this.botWait = 1.1; this.botAim = null; }
     // a computer turn takes a few seconds; if this one is going nowhere, throw something or give the turn up
@@ -264,12 +278,13 @@ export class Game {
         const s = m.slugs[e.slug], cpu = m.teams[e.team].cpu;
         this.bot = null; this.aim = null; this.spot = null; this.tray = false; this.charge = -1; this.free = m.turn === 0 ? this.free : 0;
         this.banner = { text: NAMES[s.name], sub: cpu ? t('computer', 'מחשב') : this.mode === 'solo' ? t('your slug', 'החשופית שלך') : TEAMS[e.team].name, life: 2.2, team: e.team };
+        if (m.crates.some((q) => q.age === 0)) this.banner.sub += ` · ${t('special delivery!', 'משלוח מיוחד!')}`;
         if (Math.random() < 0.5) this.say(s.id, pick(LINES.up));
         this.sfx.turn();
         break;
       }
       case 'fire':
-        if (e.w === 'salt') this.sfx.salt(); else if (e.w === 'dryer') this.sfx.dryer(); else if (e.w === 'paw') this.sfx.clip('bark'); else if (e.w === 'drain') this.sfx.gulp(); else this.sfx.toss(0.6);
+        if (e.w === 'salt') this.sfx.salt(); else if (e.w === 'dryer') this.sfx.dryer(); else if (e.w === 'paw') this.sfx.clip('bark'); else if (e.w === 'socks') this.sfx.clip('squeak'); else if (e.w === 'drain') this.sfx.gulp(); else this.sfx.toss(0.6);
         if (e.w === 'dryer') for (let i = 0; i < 46; i++) { const a = e.ang + (Math.random() - 0.5) * 0.8, v = 300 + Math.random() * 400; this.bits.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0, life: 0.5, max: 0.5, r: 3 + Math.random() * 5, col: 'rgba(255,255,255,0.8)', kind: 'puff' }); }
         break;
       case 'boom': {
@@ -309,9 +324,17 @@ export class Game {
       case 'teleport': this.burst(e.x0, e.y0, 16, ['#bfe6f2', '#ffffff'], 160, 'bubble', -40); this.burst(e.x, e.y, 16, ['#bfe6f2', '#ffffff'], 160, 'bubble', -40); break;
       case 'rise': this.banner = { text: t('Uh oh', 'אוי ואבוי'), sub: LIQ[m.map.liquid].rise, life: 2.6, team: -1 }; this.sfx.splash(true); break;
       case 'leaf': this.pops.push({ x: this.cam.x, y: this.cam.y - 120, text: t('Lettuce!', 'חסה!'), col: '#c4e890', life: 1.4 }); break;
+      case 'crate': this.sfx.bell(); break;
+      case 'open': {
+        this.sfx.clip('pop', 0); this.sfx.yum();
+        this.burst(e.x, e.y, 14, ['#d2a066', '#f0dcae', '#ffe14a'], 200);
+        this.pops.push({ x: e.x, y: e.y - 56, text: `${WEAPON_NAME[e.w]}${e.n > 1 ? ` ×${e.n}` : ''}`, col: '#ffe14a', life: 2.2 });
+        this.say(e.id, pick(LINES.parcel));
+        break;
+      }
       case 'timeout': this.pops.push({ x: m.slug.x, y: m.slug.y - 50, text: t('Too slow!', 'לאט מדי!'), col: '#ffffff', life: 1.6 }); this.aim = null; this.charge = -1; break;
       case 'over': {
-        this.sfx.vac(false);
+        this.sfx.motor(null);
         const won = m.winner >= 0 && !m.teams[m.winner].cpu;
         if (won) this.sfx.clip('win', 0); else this.sfx.clip('bark', 0);
         const st = load('slugs', 'stats', { played: 0, won: 0 });
@@ -337,8 +360,11 @@ export class Game {
     let x = m.slug.x, y = m.slug.y - 40, z = this.restZoom(), k = 4;
     const lead = m.projs.length ? m.projs.reduce((p, q) => (q.k === 'grain' ? p : !p || p.k === 'grain' || q.id < p.id ? q : p), m.projs[0]) : null;
     if (m.phase === 'over') { const w = m.slugs.find((s) => s.team === m.winner && s.alive); if (w) { x = w.x; y = w.y - 20; z *= 1.25; } }
+    else if (lead?.k === 'rocket') { x = lead.x + lead.vx * 0.3; y = clamp(lead.y + lead.vy * 0.25, -120, H); k = 5; z = Math.max(this.minZoom(), z * 0.72); }
     else if (lead) { x = lead.x + lead.vx * 0.12; y = clamp(lead.y, -160, H) + clamp(lead.vy * 0.06, -60, 60); k = 7; z *= lead.k === 'paw' ? 0.92 : 0.95; if (lead.k === 'paw') y = clamp(lead.y + 200, 200, 600); }
     else if (m.phase === 'shot' || m.phase === 'settle') { const f = m.slugs.find((s) => s.alive && !s.stuck) ?? m.slugs.filter((s) => s.hurt < 1.6).sort((p, q) => p.hurt - q.hurt)[0]; if (f) { x = f.x; y = f.y - 20; k = 5; } else if (m.phase === 'settle') { x = this.cam.x; y = this.cam.y; } }
+    // a glance at a parcel as it comes in
+    else if (m.phase === 'aim' && !this.aim && m.phaseT < 1.7 && m.slime === SLIME && m.crates.some((q) => q.age < 1.7)) { const q = m.crates.find((o) => o.age < 1.7)!; x = q.x; y = q.y + 120; k = 6; z *= 0.85; }
     else if (this.aim) { const q = this.aim.pow * a.w * 0.24 / this.cam.z; x += Math.cos(this.aim.ang) * q; y += Math.sin(this.aim.ang) * q * 0.7; z *= 1 - this.aim.pow * 0.12; }
     if (this.wide && !lead) { x = W / 2; y = H / 2; z = this.minZoom(); }
     if (this.free <= 0 || lead) { this.cam.x = ease(this.cam.x, x, k, dt); this.cam.y = ease(this.cam.y, y, k, dt); this.cam.z = ease(this.cam.z, z, 3, dt); }
@@ -368,6 +394,7 @@ export class Game {
       const [sx, sy] = this.toScreen(m.slug.x, m.slug.y);
       const near = Math.hypot(x - sx, y - sy) < 92 * this.u;
       if (this.tray) { this.tray = false; id = 'none'; }
+      else if (m.rocket && this.human()) id = 'steer';
       else if (m.phase === 'aim' && this.human() && USE[m.weapon] !== 'place' && USE[m.weapon] !== 'press' && near && m.slug.stuck && ![...this.pressed.values()].some((p) => p.id === 'aim')) id = 'aim';
       else id = 'pan';
     }
@@ -392,7 +419,7 @@ export class Game {
       // pull back like a catapult: the shot leaves the other way
       const ax = p.sx - x, ay = p.sy - y, d = Math.hypot(ax, ay), dead = 16 * this.u;
       this.aim = d < dead ? null : { ang: Math.atan2(ay, ax), pow: clamp((d - dead) / (118 * this.u), 0.05, 1) };
-      if (this.aim && Math.abs(ax) > 4) this.m.slug.face = ax > 0 ? 1 : -1;
+      if (this.aim && Math.abs(ax) > 4) this.m.face(ax > 0 ? 1 : -1);
     }
   }
   up(pid: number, x: number, y: number, cancel = false) {
@@ -428,7 +455,7 @@ export class Game {
     if (m.phase === 'over' && name === 'Enter') { this.tap('again'); return true; }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(name)) { this.keys.add(name); return true; }
     if (name === ' ') {
-      if (m.roomba && this.human()) m.detonate();
+      if ((m.roomba || m.rocket) && this.human()) m.detonate();
       else if (m.phase === 'aim' && this.human()) {
         if (USE[m.weapon] === 'press') this.shoot(0, 1);
         else if (USE[m.weapon] === 'place') this.tap('place');
@@ -440,7 +467,8 @@ export class Game {
     }
     if (name === 'Enter' || name === 'h') { if (this.human()) m.hop(); return true; }
     if (name === 'm') { this.tap('wide'); return true; }
-    if (name >= '1' && name <= '8') { this.tap(`w-${WEAPONS[Number(name) - 1]}`); return true; }
+    const nth = '1234567890-'.indexOf(name);
+    if (name.length === 1 && nth >= 0 && WEAPONS[nth]) { this.tap(`w-${WEAPONS[nth]}`); return true; }
     return false;
   }
 
@@ -606,9 +634,10 @@ export class Game {
       low = Math.max(i % 2 ? low : 0, this.para(b, tx, yy + 19 * u, colw, 13.5 * u, INK, al, 500));
       if (i % 2) yy = low + 5 * u;
     });
-    // the eight weapons fill the last cell
-    const step = colw / 4;
-    WEAPONS.forEach((q, i) => { const px = colX(1) + step * (i % 4) + step / 2, py = yy + 8 * u + Math.floor(i / 4) * 47 * u; this.c.save(); this.c.translate(px, py); this.c.scale(0.95 * u, 0.95 * u); drawWeapon(this.c, q, this.time); this.c.restore(); this.text(WEAPON_NAME[q], px, py + 22 * u, 10 * u, INK, 'center', 600); });
+    // the weapons fill the last cell
+    const step = colw / 6;
+    WEAPONS.forEach((q, i) => { const px = colX(1) + step * (i % 6) + step / 2, py = yy + 6 * u + Math.floor(i / 6) * 36 * u; this.c.save(); this.c.translate(px, py); this.c.scale(0.95 * u, 0.95 * u); drawWeapon(this.c, q, this.time); this.c.restore(); });
+    this.para(t('Parcels bring more of these. Touch one to open it.', 'חבילות מביאות עוד כאלה. נוגעים בחבילה כדי לפתוח.'), RTL ? colX(1) + colw : colX(1), yy + 66 * u, colw, 12.5 * u, INK, al, 500);
     const bw = 150 * u, by = this.button('home', w / 2 - bw / 2, y + ch - 70 * u, bw, 38 * u, '#f2b632');
     this.text(t('Sounds: Ben, Mike Koenig, Daniel Simon, John Stracke (CC BY 3.0)', 'צלילים: בן, Mike Koenig, Daniel Simon, John Stracke (CC BY 3.0)'), w / 2, y + ch - 18 * u, 9 * u, '#8a7466', 'center', 500);
     this.text(t('Got it', 'הבנתי'), w / 2, by + 19 * u, 17 * u);
@@ -687,6 +716,7 @@ export class Game {
     if (this.turtle.t >= 0) { const q = Math.sin(Math.min(1, this.turtle.t / 1.9) * Math.PI); drawTurtle(c, this.turtle.x - 20, m.level + 34 - q * 46, 1.2, (Math.sin(this.turtle.t * 16) + 1) / 2); }
     c.drawImage(this.terrain!, 0, 0, W, H);
     for (const l of m.leaves) drawLettuce(c, l.x, l.y, this.time, !l.landed);
+    for (const q of m.crates) drawCrate(c, q.x, q.y, this.time, q.chute, q.id);
     const order = m.slugs.filter((s) => s.alive).sort((p, q) => Number(p.id === m.cur) - Number(q.id === m.cur));
     for (const s of order) this.drawOne(s);
     for (const p of m.projs) {
@@ -694,8 +724,21 @@ export class Game {
       if (p.k === 'paw') { c.restore(); paw(c, p.x, p.y, 1.5, true); continue; }
       if (p.k !== 'roomba' && p.k !== 'grain' && p.k !== 'drop') c.rotate(p.rot);
       if (p.k === 'roomba') { c.translate(0, 2); c.scale(p.dir * 1.25, 1.25); }
+      if (p.k === 'rocket') {
+        c.scale(1.3, 1.3); if (Math.cos(p.rot) < 0) c.scale(1, -1);
+        if (p.fuse > 0) { const f = 16 + Math.random() * 12; c.beginPath(); c.moveTo(-17, -5); c.quadraticCurveTo(-24, -7, -18 - f, 0); c.quadraticCurveTo(-24, 7, -17, 5); c.closePath(); c.fillStyle = '#ffb03a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); c.beginPath(); c.ellipse(-21, 0, 5, 2.4, 0, 0, P2); c.fillStyle = '#fff6a8'; c.fill(); }
+      }
+      if (p.k === 'melon') c.scale(1.25, 1.25);
       drawWeapon(c, p.k as ProjKind, this.time);
       c.restore();
+      if (p.k === 'rocket') {
+        if (p.fuse > 0) {
+          this.bits.push({ x: p.x - Math.cos(p.ang) * 34, y: p.y - Math.sin(p.ang) * 34, vx: -p.vx * 0.2, vy: -p.vy * 0.2, g: 0, life: 0.55, max: 0.55, r: 4 + Math.random() * 3, col: 'rgba(245,238,250,0.8)', kind: 'puff' });
+          // what is left in the can, as a ring
+          for (const [cc, lw, f] of [[INK, 8, 1], ['#8fe06a', 4, clamp(p.fuse / ROCKET_FUEL, 0, 1)]] as const) { c.strokeStyle = p.fuse < 1.5 && cc !== INK ? '#ff5a4a' : cc; c.lineWidth = lw; c.beginPath(); c.arc(p.x, p.y, 40, -Math.PI / 2, -Math.PI / 2 + P2 * f); c.stroke(); }
+          if (p.want >= 0 && this.human()) { const a = (p.want / STEERS) * P2; c.save(); c.translate(p.x, p.y); c.rotate(a); c.beginPath(); c.moveTo(68, 0); c.lineTo(50, -10); c.lineTo(50, 10); c.closePath(); c.fillStyle = '#ffe14a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke(); c.restore(); }
+        }
+      }
       if (p.k === 'soap' || p.k === 'roomba') this.text(String(Math.ceil(p.fuse)), p.x, p.y - 24, 17, '#ffffff', 'center', 700, INK);
       if (p.k === 'tabasco' || p.k === 'drop') this.bits.push({ x: p.x, y: p.y, vx: 0, vy: -20, g: 0, life: 0.3, max: 0.3, r: 4, col: '#ffb03a', kind: 'puff' });
       if (p.k === 'soap' && Math.random() < 0.3) this.bits.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 30, vy: -30, g: -20, life: 0.9, max: 0.9, r: 3 + Math.random() * 3, col: 'rgba(255,255,255,0.8)', kind: 'bubble' });
@@ -740,6 +783,7 @@ export class Game {
       const [hx, hy] = muzzle(s, g);
       c.save(); c.translate(hx, hy + 1);
       if (USE[m.weapon] === 'point') { c.rotate(g); if (Math.cos(g) < 0) c.scale(1, -1); }
+      if (m.weapon === 'melon') c.translate(0, -4);
       if (m.weapon === 'roomba') { c.translate(0, -16); c.scale(s.face, 1); }
       c.scale(0.86, 0.86); drawWeapon(c, m.weapon, this.time); c.restore();
     }
@@ -776,6 +820,10 @@ export class Game {
     const w = m.weapon;
     if (this.spot && USE[w] === 'place') {
       const ok = m.canPlace(this.spot.x, this.spot.y), { x, y } = this.spot, r = 24 + Math.sin(this.time * 6) * 3, col = ok ? '#8fe06a' : '#ff5a4a';
+      if (w === 'socks') {
+        for (let i = -2; i <= 2; i++) { const sx = x + i * 46; let y = 0; while (y < m.level && !solid(m.mask, sx, y)) y += 6; for (const [cc, lw] of [[INK, 6], ['#ffffff', 2.6]] as const) { c.strokeStyle = cc; c.lineWidth = lw; c.setLineDash([14, 14]); c.lineDashOffset = -this.time * 60; c.beginPath(); c.moveTo(sx, -PAD_TOP); c.lineTo(sx, y); c.stroke(); } c.setLineDash([]); c.save(); c.translate(sx, y); drawWeapon(c, 'sock', this.time); c.restore(); }
+        return;
+      }
       if (w === 'paw') { for (const [cc, lw] of [[INK, 7], ['#ffffff', 3]] as const) { c.strokeStyle = cc; c.lineWidth = lw; c.setLineDash([16, 14]); c.lineDashOffset = -this.time * 60; c.beginPath(); c.moveTo(x, -PAD_TOP); c.lineTo(x, y); c.stroke(); } c.setLineDash([]); c.globalAlpha = 0.6; paw(c, x, y, 1, false); c.globalAlpha = 1; }
       else { c.save(); c.translate(x, y); c.globalAlpha = 0.65; drawSlug(c, s.team, { t: this.time, crawl: 0, mood: 'ok', look: [0.7, 0], hp: 80, seed: 1 }); c.restore(); }
       for (const [cc, lw] of [[INK, 8], [col, 4]] as const) { c.strokeStyle = cc; c.lineWidth = lw; c.beginPath(); c.arc(x, y, r + 10, 0, P2); c.stroke(); }
@@ -783,6 +831,10 @@ export class Game {
     }
     if (!this.aim) return;
     const { ang, pow } = this.aim, [mx, my] = muzzle(s, ang);
+    if (w === 'rocket') {
+      for (let i = 1; i <= 9; i++) { const d = i * 22, r = 6 - i * 0.4; c.beginPath(); c.arc(mx + Math.cos(ang) * d, my + Math.sin(ang) * d, r, 0, P2); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.4; c.stroke(); }
+      return;
+    }
     if (USE[w] === 'point') {
       const len = w === 'salt' ? 200 : 210, half = w === 'salt' ? 0.25 : 0.42;
       c.beginPath(); c.moveTo(mx, my); c.arc(mx, my, len, ang - half, ang + half); c.closePath();
@@ -790,7 +842,7 @@ export class Game {
       return;
     }
     // the first part of the flight only: judging the rest is the game
-    const p = { k: w as ProjKind, x: mx, y: my, vx: Math.cos(ang) * MAX_SPEED * Math.max(0.12, pow), vy: Math.sin(ang) * MAX_SPEED * Math.max(0.12, pow) };
+    const v0 = MAX_SPEED * Math.max(0.12, pow) * heave(w), p = { k: w as ProjKind, x: mx, y: my, vx: Math.cos(ang) * v0, vy: Math.sin(ang) * v0 };
     const show = this.taught < 3 ? 44 : 30;
     for (let i = 1; i <= show; i++) {
       flyProj(p, m.wind, DT * 1.4); p.x += p.vx * DT * 1.4; p.y += p.vy * DT * 1.4;
@@ -824,12 +876,14 @@ export class Game {
     const m = this.m!, a = this.area(), c = this.c, u = this.u;
     if (m.phase === 'over' || m.phase === 'pass') return;
     const top = 74 * u, bot = 100 * u, side = 20 * u;
-    for (const s of m.slugs) {
-      if (!s.alive) continue;
+    for (const s of [...m.slugs, ...m.crates]) {
+      if ('alive' in s && !s.alive) continue;
       const [x, y] = this.toScreen(s.x, s.y);
       if (x > -8 && x < a.w + 8 && y > 0 && y < a.h) continue;
       const ex = clamp(x, side, a.w - side), ey = clamp(y, top, a.h - bot), an = Math.atan2(y - ey, x - ex);
-      c.save(); c.translate(ex, ey); c.rotate(an); c.scale(u, u); c.beginPath(); c.moveTo(13, 0); c.lineTo(-7, -9); c.lineTo(-7, 9); c.closePath(); c.fillStyle = TEAMS[s.team].body; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke(); c.restore();
+      c.save(); c.translate(ex, ey); c.rotate(an); c.scale(u, u); c.beginPath(); c.moveTo(13, 0); c.lineTo(-7, -9); c.lineTo(-7, 9); c.closePath(); c.fillStyle = 'team' in s ? TEAMS[s.team].body : '#d2a066'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke();
+      if (!('team' in s)) { c.rotate(-an); c.translate(-Math.cos(an) * 20, -Math.sin(an) * 20); c.scale(0.7, 0.7); drawCrate(c, 0, 0, this.time, false, s.id); }
+      c.restore();
     }
   }
 
@@ -882,15 +936,16 @@ export class Game {
     if (mine && aim) {
       const ws = 82 * u, wx = w - ws - 12 * u, wy = bot - ws, q = this.button('weapon', wx, wy, ws, ws, PAPER);
       c.save(); c.translate(wx + ws / 2, q + ws * 0.42); c.scale(1.65 * u, 1.65 * u); drawWeapon(c, m.weapon, this.time); c.restore();
-      const am = m.ammo(); this.text(WEAPON_NAME[m.weapon], wx + ws / 2, q + ws - 12 * u, 11 * u, INK, 'center', 700);
+      const am = m.ammo(); c.font = `700 11px ${FONT}`; this.text(WEAPON_NAME[m.weapon], wx + ws / 2, q + ws - 12 * u, Math.min(11 * u, (11 * (ws - 12)) / c.measureText(WEAPON_NAME[m.weapon]).width), INK, 'center', 700);
       if (Number.isFinite(am)) { c.beginPath(); c.arc(wx + ws - 8 * u, q + 8 * u, 11 * u, 0, P2); c.fillStyle = '#c0386a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke(); this.text(String(am), wx + ws - 8 * u, q + 9 * u, 13 * u, '#ffffff'); }
       const use = USE[m.weapon], gw = 96 * u, gh = 54 * u, gx = wx - gw - 14 * u, gy = bot - gh;
       if (use === 'press') { const p = this.button('go', gx, gy, gw, gh, '#ff8a5a'); this.text(t('Go!', 'סע!'), gx + gw / 2, p + gh / 2, 22 * u); }
-      if (use === 'place' && this.spot) { const ok = m.canPlace(this.spot.x, this.spot.y), p = this.button('place', gx, gy, gw, gh, ok ? '#ff8a5a' : '#d8d0bc', ok); this.text(ok ? (m.weapon === 'paw' ? t('Rosie!', 'רוזי!') : t('Go there', 'לשם')) : t('No room', 'אין מקום'), gx + gw / 2, p + gh / 2, 17 * u); }
+      if (use === 'place' && this.spot) { const ok = m.canPlace(this.spot.x, this.spot.y), p = this.button('place', gx, gy, gw, gh, ok ? '#ff8a5a' : '#d8d0bc', ok); this.text(ok ? (m.weapon === 'socks' ? t('Drop!', 'להפיל!') : m.weapon === 'paw' ? t('Rosie!', 'רוזי!') : t('Go there', 'לשם')) : t('No room', 'אין מקום'), gx + gw / 2, p + gh / 2, 17 * u); }
       this.hint(use);
       if (this.tray) this.drawTray(wx + ws, wy - 12 * u);
     }
-    if (m.roomba && mine) { const gw = 118 * u, gh = 60 * u, gx = w - gw - 12 * u, gy = bot - gh, p = this.button('boom', gx, gy, gw, gh, '#ff5a4a'); this.text(t('Boom!', 'בום!'), gx + gw / 2, p + gh / 2, 24 * u, '#ffffff', 'center', 700, INK); }
+    if (m.rocket && mine && m.rocket.fuse > 0 && ![...this.pressed.values()].some((q) => q.id === 'steer')) this.text(t('Hold the screen where it should fly', 'מחזיקים אצבע לאן שהוא צריך לטוס'), w / 2, h - 22 * u, 17 * u, '#ffffff', 'center', 700, INK);
+    if ((m.roomba || (m.rocket && m.rocket.fuse > 0)) && mine) { const gw = 118 * u, gh = 60 * u, gx = w - gw - 12 * u, gy = bot - gh, p = this.button('boom', gx, gy, gw, gh, '#ff5a4a'); this.text(t('Boom!', 'בום!'), gx + gw / 2, p + gh / 2, 24 * u, '#ffffff', 'center', 700, INK); }
     if (!mine && m.phase !== 'over') {
       const txt = m.phase === 'aim' ? t('The computer is thinking…', 'המחשב חושב…') : t('Watch out!', 'זהירות!');
       this.text(txt, w / 2, h - 22 * u, 17 * u, '#ffffff', 'center', 700, INK);
@@ -912,7 +967,7 @@ export class Game {
     const m = this.m!, u = this.u;
     if (this.aim || this.tray) return;
     let s = '';
-    if (use === 'place' && !this.spot) s = m.weapon === 'paw' ? t('Tap where Rosie should stamp', 'נוגעים איפה שרוזי תדרוך') : t('Tap where to pop up', 'נוגעים איפה לצאת');
+    if (use === 'place' && !this.spot) s = m.weapon === 'socks' ? t('Tap where the socks should land', 'נוגעים איפה שהגרביים ינחתו') : m.weapon === 'paw' ? t('Tap where Rosie should stamp', 'נוגעים איפה שרוזי תדרוך') : t('Tap where to pop up', 'נוגעים איפה לצאת');
     else if (this.taught < 3 && (use === 'throw' || use === 'point')) s = t('Pull back from your slug, then let go', 'מושכים אחורה מהחשופית ומשחררים');
     if (s) this.text(s, this.vw / 2, this.vh - 18 * u, 15 * u, '#ffffff', 'center', 700, INK);
     if (this.taught < 2 && use === 'throw' && m.slug.stuck) {
@@ -924,7 +979,7 @@ export class Game {
   }
 
   private drawTray(right: number, bottom: number) {
-    const m = this.m!, c = this.c, u = this.u, cols = 4, cell = 80 * u, gap = 7 * u, rows = 2;
+    const m = this.m!, c = this.c, u = this.u, cols = 6, gap = 7 * u, cell = Math.min(80 * u, (this.vw - 24) / cols - gap - 2), rows = Math.ceil(WEAPONS.length / cols);
     const w = cols * cell + (cols + 1) * gap, tipH = 44 * u, h = rows * (cell * 1.04 + gap) + gap + tipH, x = Math.max(8, right - w), y = Math.max(6, bottom - h);
     this.card(x, y, w, h, '#f4ead0');
     this.hits.push({ id: 'none', x, y, w, h });
@@ -932,7 +987,7 @@ export class Game {
       const cx = x + gap + (i % cols) * (cell + gap), cy = y + gap + Math.floor(i / cols) * (cell * 1.04 + gap), am = m.ammo(q), on = am > 0;
       const p = this.button(`w-${q}`, cx, cy, cell, cell * 0.98, q === m.weapon ? '#8fcc58' : '#ffffff', on);
       c.save(); c.globalAlpha = on ? 1 : 0.35; c.translate(cx + cell / 2, p + cell * 0.4); c.scale(1.35 * u, 1.35 * u); drawWeapon(c, q, this.time); c.restore();
-      c.font = `700 10.5px ${FONT}`; const size = Math.min(10.5 * u, (10.5 * (cell - 6)) / Math.max(1, c.measureText(WEAPON_NAME[q]).width));
+      c.font = `700 10.5px ${FONT}`; const size = Math.min(10.5 * u, (10.5 * (cell - 8)) / Math.max(1, c.measureText(WEAPON_NAME[q]).width));
       this.text(WEAPON_NAME[q], cx + cell / 2, p + cell * 0.84, size, INK, 'center', 700);
       if (Number.isFinite(am)) this.text(`×${am}`, cx + cell - 12 * u, p + 13 * u, 12 * u, '#a8436a');
     });
