@@ -29,3 +29,12 @@ jobs:
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Test copy of ${GITHUB_SHA::7}"
           git -c http.https://github.com/.extraheader="$auth" push -qf "$remote" test-copy
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Two players on the published game server
+        run: node server/test/two-players.mjs https://rosies-game-house-play.ben-baichmankass.workers.dev
