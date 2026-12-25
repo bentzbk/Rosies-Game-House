@@ -1,32 +1,12 @@
-import {readConfiguration,prepareGoogle,requestToken,chooseSpreadsheet,metadata,readSection} from '../shared/drive-client.js';
 import {shareSummary,SHEET as shareSheet} from './share.js';
 
-const get = id => document.getElementById(id);
-const ui = Object.fromEntries(['dashboard','gate','connect','status','workbook','source','tabs','content','lock'].map(id => [id,get(id)]));
 const tabsFirst = ['Overview','Bookings & deadlines','Flights','Budget'];
-let config, state, expireTimer;
-let generation = 0;
 
 function node(tag, text, cls) {
   const el = document.createElement(tag);
   if (text !== undefined) el.textContent = String(text);
   if (cls) el.className = cls;
   return el;
-}
-
-function reset(message='') {
-  generation++;
-  state?.controller?.abort();
-  state = undefined;
-  clearTimeout(expireTimer);
-  ui.dashboard.hidden = true;
-  ui.workbook.textContent = '';
-  ui.source.removeAttribute('href');
-  ui.tabs.replaceChildren();
-  ui.content.replaceChildren();
-  ui.gate.hidden = false;
-  ui.connect.disabled = !config;
-  ui.status.textContent = message;
 }
 
 function valueNode(value) {
@@ -78,65 +58,16 @@ function renderSection(title, values) {
   return frag;
 }
 
-async function show(tab) {
-  if (!state) return;
-  const target=state;
-  target.controller?.abort();
-  const controller=new AbortController();
-  target.controller=controller;
-  ui.tabs.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.textContent===tab)));
-  ui.content.replaceChildren(node('p','Loading this section…','muted'));
-  try {
-    const flagged = tab==='Share summary';
-    const data = flagged && !target.shareReady ? {} : await readSection(target.id,flagged?shareSheet:tab,target.session,controller.signal);
-    if (state===target && !controller.signal.aborted) ui.content.replaceChildren(flagged ? shareSummary(data.values) : renderSection(tab,data.values));
-  } catch(error) {
-    if (state===target && !controller.signal.aborted) ui.content.replaceChildren(node('p',error.message,'status'));
-  }
-}
-
-async function connect() {
-  if (!config || ui.connect.disabled) return;
-  const attempt=++generation;
-  ui.connect.disabled=true;
-  ui.status.textContent='Choose your Google account, then select the trip tracker.';
-  try {
-    const session=await requestToken(config);
-    if (attempt!==generation) return;
-    const id=await chooseSpreadsheet(config,session.token);
-    if (attempt!==generation) return;
-    const book=await metadata(id,session);
-    if (attempt!==generation) return;
-    const tabs=(book.sheets??[]).filter(s=>!s.properties?.hidden).map(s=>s.properties?.title);
-    const fromGoogle=tabs.filter(t=>typeof t==='string' && t!==shareSheet && !/^archive(?:\b|\s)/i.test(t));
-    if (!fromGoogle.includes('Overview') || !fromGoogle.includes('Bookings & deadlines')) throw new Error('That does not look like the trip tracker. Choose the trip tracker in Google Drive.');
-    const labels=[...tabsFirst.filter(t=>fromGoogle.includes(t)),'Share summary',...fromGoogle.filter(t=>!tabsFirst.includes(t))];
-    state={id,session,shareReady:tabs.includes(shareSheet)};
-    expireTimer=setTimeout(()=>reset('Google access expired. Reconnect to continue.'),Math.max(0, session.expires-Date.now()));
-    ui.workbook.textContent=book.properties?.title || 'Trip tracker';
-    ui.source.href=`https://docs.google.com/spreadsheets/d/${id}/edit`;
-    ui.tabs.replaceChildren(...labels.map(t=>{
-      const button=node('button',t); button.type='button'; button.setAttribute('aria-pressed','false'); button.addEventListener('click',()=>void show(t)); return button;
-    }));
-    ui.gate.hidden=true;
-    ui.dashboard.hidden=false;
-    await show(labels[0]);
-  } catch(error) {
-    if (attempt===generation) reset(error.message || 'Could not open the tracker.');
-  }
-}
-
-ui.connect.disabled=true;
-ui.connect.addEventListener('click',()=>void connect());
-ui.lock.addEventListener('click',()=>reset('Dashboard locked.'));
-window.addEventListener('pagehide',()=>reset());
-ui.status.textContent='Checking whether Google Drive is configured…';
-try {
-  config=await readConfiguration();
-  await prepareGoogle();
-  ui.status.textContent='';
-  ui.connect.disabled=false;
-} catch(error) {
-  config=undefined;
-  ui.status.textContent=error.message || 'Google Drive connection is unavailable.';
-}
+export const trip = {
+  title: 'Trip Dashboard', description: 'Plans, bookings, tasks and budget in one place.',
+  gateTitle: 'Open your private tracker', fileLabel: 'your trip tracker', sourceLabel: 'Open tracker',
+  sections(tabs) {
+    const fromGoogle=tabs.filter(t=>t!==shareSheet && !/^archive(?:\b|\s)/i.test(t));
+    if (!fromGoogle.includes('Overview') || !fromGoogle.includes('Bookings & deadlines')) return null;
+    return [...tabsFirst.filter(t=>fromGoogle.includes(t)), 'Share summary', ...fromGoogle.filter(t=>!tabsFirst.includes(t))];
+  },
+  async render({label,tabs,read}) {
+    if (label==='Share summary') return shareSummary(tabs.includes(shareSheet)?await read(shareSheet):undefined);
+    return renderSection(label,await read(label));
+  },
+};
