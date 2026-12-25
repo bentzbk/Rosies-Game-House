@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'self' https://accounts.google.com/gsi/style; connect-src 'self' https://sheets.googleapis.com https://accounts.google.com https://apis.google.com; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Trip Dashboard</title>
+<link rel="stylesheet" href="../shared/dashboard.css">
+<script type="module" src="./trip.js"></script>
+</head>
+<body><main class="shell">
+<header class="hero"><div class="kicker">PRIVATE WORKSPACE</div><h1>Trip Dashboard</h1><p>Plans, bookings, tasks and budget in one place.</p></header>
+<section class="surface" id="gate" aria-labelledby="gate-title"><div class="kicker">SIGN-IN REQUIRED</div><h2 id="gate-title">Open your private tracker</h2><p>No trip details are stored on this site. Connect to Google and choose your trip tracker to see them here.</p><button type="button" id="connect">Connect Google Drive</button><p id="status" class="status" role="status" aria-live="polite"></p></section>
+<section id="dashboard" hidden aria-label="Private trip">
+<div class="toolbar"><p id="workbook"></p><div><a id="source" target="_blank" rel="noopener noreferrer">Open tracker</a><button type="button" id="lock">Lock</button></div></div>
+<nav class="tabs" id="tabs" aria-label="Trip sections"></nav>
+<div class="surface content" id="content" aria-live="polite"></div>
+</section>
+</main></body></html>
