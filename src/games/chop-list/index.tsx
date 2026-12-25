@@ -14,7 +14,7 @@ const CSS = `
 .g-chop { position: fixed; inset: 0; overflow: hidden; background: #25272c; color: #2b1d14; font: 500 17px/1.35 "Fredoka", "Rubik", system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .g-chop * { box-sizing: border-box; }
 .g-chop canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.g-chop .cl-bar { position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; pointer-events: none; }
+.g-chop .cl-bar { position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; pointer-events: none; z-index: 2; }
 .g-chop .cl-bar button { pointer-events: auto; }
 .g-chop .cl-side { display: flex; gap: 6px; align-items: center; min-width: 88px; }
 .g-chop .cl-side.end { justify-content: flex-end; }
@@ -25,7 +25,7 @@ const CSS = `
 .g-chop .cl-score span { font-size: 12.5px; }
 .g-chop .cl-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 60px 14px 14px; background: rgba(20,14,10,.45); }
 .g-chop .cl-card { width: 100%; max-width: 400px; max-height: 100%; display: flex; flex-direction: column; background: #fff8e6; border: 3px solid #2b1d14; border-radius: 20px; box-shadow: 0 6px 0 #2b1d14; padding: 20px 20px 18px; overflow: hidden; }
-.g-chop .cl-roll { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; min-height: 0; }
+.g-chop .cl-roll { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; min-height: 0; margin: 0 -4px; padding: 0 4px 6px; }
 .g-chop h1, .g-chop h2 { margin: 0; font-weight: 700; line-height: 1.1; text-wrap: balance; }
 .g-chop h1 { font-size: 36px; } .g-chop h2 { font-size: 27px; }
 .g-chop p { margin: 8px 0 0; }
@@ -39,12 +39,13 @@ const CSS = `
 .g-chop .cl-list { list-style: none; margin: 4px 0 0; padding: 0; }
 .g-chop .cl-list li { display: flex; gap: 9px; align-items: baseline; padding: 5px 0; border-bottom: 1.5px dashed #e2cfa9; font-size: 18px; }
 .g-chop .cl-list li span { flex: none; width: 16px; font-weight: 700; color: #3f8a34; }
-.g-chop .cl-list li bdi { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.g-chop .cl-list li bdi { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: left; }
+[dir="rtl"] .g-chop .cl-list li bdi { text-align: right; }
 .g-chop .cl-sec { margin-top: 13px; font-size: 14px; font-weight: 700; color: #8a6231; }
 .g-chop .cl-miss { margin-top: 12px; padding: 9px 13px 11px; border-radius: 14px; background: #ffe0d6; }
 .g-chop .cl-miss .cl-sec { margin-top: 0; color: #b0301f; }
 .g-chop .cl-miss li { border-color: #f0b8a8; font-weight: 700; font-size: 20px; } .g-chop .cl-miss li:last-child { border: 0; padding-bottom: 0; } .g-chop .cl-miss li span { color: #b0301f; }
-@media (max-height: 480px) { .g-chop .cl-over { padding-top: 10px; } .g-chop .cl-card { max-width: 560px; padding: 14px 18px; } .g-chop h1 { font-size: 28px; } }
+@media (max-height: 480px) { .g-chop .cl-over { padding-top: 10px; } .g-chop .cl-card { max-width: min(560px, calc(100% - 190px)); padding: 14px 18px; } .g-chop h1 { font-size: 28px; } }
 `;
 
 const sectionName = (s: Section): string => ({
