@@ -25,6 +25,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:site
+      - name: Configure Google connection for dashboards
+        env:
+          DASHBOARD_GOOGLE_CONFIG: ${{ secrets.DASHBOARD_GOOGLE_CONFIG }}
+        run: node scripts/configure-dashboard-pages.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
