@@ -20,7 +20,7 @@ Leave other people's branches and pull requests alone unless your task says othe
 ## This repository is public
 
 - No household data, private photos, real addresses, routes, account details or access keys.
-- The household dashboard runs outside this repo. `home/` holds only a redirect and a reference copy of its page. Don't change the dashboard's data, its sign-in or its database rules from here.
+- The household dashboard runs outside this repo. `home/` holds only a redirect and a reference copy of its page. Don't change the dashboard's data, its sign-in or its database rules from here. Chop List may read the open Shopping items (see README), and nothing here may write to that database.
 - Vite's `VITE_` settings are built into the page that visitors download, so never put secrets in them.
 
 ## Build and check

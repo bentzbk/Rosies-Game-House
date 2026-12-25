@@ -14,6 +14,7 @@ export type SpotId =
   | 'bunny-wall'
   | 'kitchen-cabinets'
   | 'kitchen-counter'
+  | 'kitchen-fridge'
   | 'bathroom-floor'
   | 'bathroom-drain'
   | 'turtle-pool';
