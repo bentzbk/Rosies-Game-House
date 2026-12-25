@@ -17,7 +17,7 @@ function loadScript(url) {
 }
 
 export async function readConfiguration() {
-  const response = await fetch('../shared/google-config.json', {cache:'no-store', credentials:'omit', redirect:'error'});
+  const response = await fetch(new URL('./google-config.json', import.meta.url), {cache:'no-store', credentials:'omit', redirect:'error'});
   if (!response.ok) throw new Error('Google Drive connection has not been configured.');
   const cfg = await response.json();
   if (!/^[A-Za-z0-9.-]+\.apps\.googleusercontent\.com$/.test(cfg.clientId ?? '') ||
@@ -37,7 +37,7 @@ export async function prepareGoogle() {
   });
 }
 
-export function requestToken(cfg) {
+export function requestToken(cfg, prompt = 'select_account') {
   return new Promise((resolve, reject) => {
     const fail = () => reject(new Error('Google access was cancelled or declined.'));
     const oauth = globalThis.google.accounts.oauth2;
@@ -47,24 +47,38 @@ export function requestToken(cfg) {
       if (!Number.isFinite(ttl) || ttl <= 0) return fail();
       resolve({token:response.access_token, expires:Date.now()+Math.min(ttl,3600)*1000});
     }});
-    client.requestAccessToken({prompt:'select_account'});
+    client.requestAccessToken({prompt});
   });
 }
 
-export function chooseSpreadsheet(cfg, token) {
+export function chooseSpreadsheet(cfg, token, signal) {
   return new Promise((resolve, reject) => {
     const picker = globalThis.google.picker;
     const view = new picker.DocsView(picker.ViewId.SPREADSHEETS).setMode(picker.DocsViewMode.LIST);
+    let modal, finished=false;
+    const end=(error,id)=>{
+      if (finished) return;
+      finished=true;
+      signal?.removeEventListener('abort',abort);
+      if(error) reject(error); else resolve(id);
+    };
+    const abort=()=>{
+      end(new DOMException('File selection cancelled.','AbortError'));
+      modal?.setVisible(false);
+    };
+    if(signal?.aborted) {abort();return;}
     const callback = data => {
-      if (data[picker.Response.ACTION] === picker.Action.CANCEL) return reject(new Error('No file selected.'));
+      if (data[picker.Response.ACTION] === picker.Action.CANCEL) return end(new Error('No file selected.'));
       if (data[picker.Response.ACTION] !== picker.Action.PICKED) return;
       const item = data[picker.Response.DOCUMENTS]?.[0];
       const id = item?.[picker.Document.ID];
-      if (typeof id !== 'string' || !ID.test(id)) return reject(new Error('Choose a Google spreadsheet.'));
-      resolve(id);
+      if (typeof id !== 'string' || !ID.test(id)) return end(new Error('Choose a Google spreadsheet.'));
+      end(undefined,id);
     };
-    new picker.PickerBuilder().addView(view).setOAuthToken(token).setDeveloperKey(cfg.browserKey)
-      .setAppId(cfg.projectNumber).setOrigin(location.origin).setCallback(callback).build().setVisible(true);
+    modal=new picker.PickerBuilder().addView(view).setOAuthToken(token).setDeveloperKey(cfg.browserKey)
+      .setAppId(cfg.projectNumber).setOrigin(location.origin).setCallback(callback).build();
+    signal?.addEventListener('abort',abort,{once:true});
+    modal.setVisible(true);
   });
 }
 
@@ -75,7 +89,8 @@ async function getSheets(id, suffix, params, session, signal) {
     method:'GET', headers:{Authorization:`Bearer ${session.token}`},
     cache:'no-store', credentials:'omit', redirect:'error', signal,
   });
-  if ([401,403,404].includes(response.status)) throw new Error('This Google account cannot open the selected tracker.');
+  if (response.status===401) throw Object.assign(new Error('Google access ended. Reconnect to continue.'),{code:'SIGN_IN'});
+  if ([403,404].includes(response.status)) throw Object.assign(new Error('This Google account cannot open the selected spreadsheet.'),{code:'NO_ACCESS'});
   if (!response.ok) throw new Error('Google Sheets did not load. Try again.');
   return response.json();
 }

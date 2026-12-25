@@ -8,14 +8,24 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'self' https://accounts.google.com/gsi/style; connect-src 'self' https://sheets.googleapis.com https://accounts.google.com https://apis.google.com; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Trip Dashboard</title>
 <link rel="stylesheet" href="../shared/dashboard.css">
-<script type="module" src="./trip.js"></script>
+<link rel="stylesheet" href="../shared/directory.css">
+<script type="module" src="../shared/workspace.js"></script>
 </head>
 <body><main class="shell">
-<header class="hero"><div class="kicker">PRIVATE WORKSPACE</div><h1>Trip Dashboard</h1><p>Plans, bookings, tasks and budget in one place.</p></header>
-<section class="surface" id="gate" aria-labelledby="gate-title"><div class="kicker">SIGN-IN REQUIRED</div><h2 id="gate-title">Open your private tracker</h2><p>No trip details are stored on this site. Connect to Google and choose your trip tracker to see them here.</p><button type="button" id="connect">Connect Google Drive</button><p id="status" class="status" role="status" aria-live="polite"></p></section>
-<section id="dashboard" hidden aria-label="Private trip">
-<div class="toolbar"><p id="workbook"></p><div><a id="source" target="_blank" rel="noopener noreferrer">Open tracker</a><button type="button" id="lock">Lock</button></div></div>
-<nav class="tabs" id="tabs" aria-label="Trip sections"></nav>
+<nav aria-label="Workspace" class="workspace-bar"><a id="home-link" href="../">Dashboard directory</a><button type="button" id="lock" hidden>Lock workspace</button></nav>
+<header class="hero"><div class="kicker">PRIVATE WORKSPACE</div><h1 id="page-title" tabindex="-1">Trip Dashboard</h1><p id="page-description">Plans, bookings, tasks and budget in one place.</p></header>
+<section class="surface" id="gate" aria-labelledby="gate-title" hidden><div class="kicker" id="gate-kicker">SIGN-IN REQUIRED</div><h2 id="gate-title">Connect Google Drive</h2><p id="gate-description"></p><div class="workspace-actions"><button type="button" id="connect" disabled>Connect Google Drive</button><button type="button" id="switch-account" hidden>Use another Google account</button></div><label class="remember-choice"><input id="remember" type="checkbox"> Remember my spreadsheet choices in this browser</label><p class="muted small">This saves only file references, never your Google token or spreadsheet contents. Leave it off on a shared device.</p></section>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<nav aria-label="Dashboards" id="directory" class="cards directory" hidden>
+<a class="item directory-card" id="trip-link" href="../trip/"><span class="kicker">TRAVEL</span><strong>Trip</strong><span>Itinerary, bookings, packing and a summary you can share.</span><span class="open-label">Open trip dashboard <span aria-hidden="true">→</span></span></a>
+<div class="item directory-card"><span class="kicker">MONEY</span><strong>Finance</strong><span>Recorded income, spending and balances.</span><span class="availability">Not available here yet</span></div>
+<div class="item directory-card"><span class="kicker">JOB SEARCH</span><strong>Jobs</strong><span>Roles, applications, replies and packets.</span><span class="availability">Not available here yet</span></div>
+</nav>
+<section id="dashboard" hidden aria-label="Private dashboard">
+<div class="toolbar"><p id="workbook"></p><div><a id="source" target="_blank" rel="noopener noreferrer">Open workbook</a><button type="button" id="change-file">Choose another sheet</button></div></div>
+<nav class="tabs" id="tabs" aria-label="Dashboard sections"></nav>
 <div class="surface content" id="content" aria-live="polite"></div>
 </section>
+<noscript><p>These dashboards need JavaScript to connect to your spreadsheet. No spreadsheet details are available when JavaScript is off.</p></noscript>
+<footer class="directory-footer"><a id="privacy-link" href="../privacy/">Privacy policy</a></footer>
 </main></body></html>
