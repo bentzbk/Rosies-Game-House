@@ -40,6 +40,10 @@ Everyone can play as a guest. Signing in with Google is only for playing a frien
 
 Cloud sync and the old Firebase chess board (`src/games/chess/household.tsx`) are off by default, and the sample environment file has no values. To turn on cloud features, use a separate project with private Firestore rules and a sign-in allowlist tested first. Do not reuse the household backend or copy its data. Vite's `VITE_` settings go into the browser bundle, so never use them for secrets.
 
+### The shopping list in Chop List
+
+Chop List is the one place where this site talks to the household dashboard, at Ben's request. `src/games/chop-list/household.ts` asks the dashboard's Firebase project for the open items of the Shopping list, after a sign-in with a Google account that the dashboard already accepts. It is read only, the items stay in memory while the game is open, and guests get a made-up practice list. The dashboard's own database rules decide who may read. For the sign-in window to open, the site's address has to be on that project's list of authorized domains (Firebase, Authentication, Settings). Never put real list items in this repo, its tests or a pull request.
+
 ### House map and dashboard
 
 The game map uses the original hand-drawn floor-plan layout. No other real-world household data (addresses, routes, venues, accounts) belongs in this repo.
