@@ -33,6 +33,8 @@ What the two sides say to each other is in `src/online/protocol.ts`.
 cd server
 npx wrangler@4 dev --var GOOGLE_CLIENT:test-client --var OWNERS:owner@example.com --var FAKE_GOOGLE:http://localhost:8799
 node test/two-players.mjs http://localhost:8787      # plays whole games between two connections
+# alerts: start the server with these too, then run test/alerts.mjs
+#   --var LISTS_PROJECT:test-lists --var HOUSEHOLD:one@example.com,two@example.com $(node test/keys.mjs --vars)
 ```
 
 To use a local server from the site: `VITE_GAME_SERVER=http://localhost:8787 npm run dev`. The Checks workflow runs the same test on every pull request.
@@ -44,6 +46,12 @@ The three settings are for tests: they swap Google for a pretend one that the te
 - `HOME`, in `wrangler.jsonc`: the site's address. Pages opened at the server's own address go there.
 - `GOOGLE_CLIENT`, in `wrangler.jsonc`: the client ID from the Google Cloud project "Rosie's Game House". Its one redirect address is this server's `/api/google/done`. There is no client secret.
 - `OWNERS`: the owner's Google addresses, separated by commas. They approve everyone else and choose the admins. This is a secret: `npx wrangler@4 secret put OWNERS`. Never write it in the repository.
+
+## Alerts
+
+Phones that ask for it hear about their turn, a taken invite, a rematch and the end of a game, unless they have that game open. The home lists' page can also tell the rest of the household what was added to the shopping list (`/api/home/added`). It shows its Firebase sign-in, and only the addresses in `HOUSEHOLD` count. What is sent can be read only by the phone (`src/push.ts`), and it goes only to browsers' own delivery services.
+
+Alerts are off until the server has its keys: run `node test/keys.mjs` once, put `VAPID_PUBLIC` in `wrangler.jsonc`, and give `VAPID_PRIVATE` and `HOUSEHOLD` with `npx wrangler@4 secret put`. `LISTS_PROJECT` is the Firebase project of the lists. New keys mean that everyone has to turn alerts on again.
 
 ## Publish it
 

@@ -25,3 +25,23 @@ jobs:
           name: app
           path: dist
           include-hidden-files: false
+  # Only when the commit message says [publish].
+  publish:
+    needs: build
+    if: contains(github.event.head_commit.message, '[publish]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: dist
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/238787107763/locations/global/workloadIdentityPools/github/providers/game-house
+          service_account: github-publisher@home-dashboard-bs.iam.gserviceaccount.com
+      # A channel is a separate copy at its own address. The live pages are a different channel, which this never names.
+      - run: npx --yes firebase-tools@14 hosting:channel:deploy app-test --project home-dashboard-bs --expires 30d --no-authorized-domains

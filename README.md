@@ -32,6 +32,17 @@ AI assistants: read `AGENTS.md` first.
 
 Work on a branch and open a pull request. The checks (type check, every `scripts/check-*.ts`, and a production build) run on the pull request. Merging to `main` publishes the site.
 
+## The installable app
+
+`npm run build:app` makes the same site as an app that installs from the browser, works offline and updates itself. The GitHub Pages build doesn't include it.
+
+- `app/build.mjs` adds the household dashboard at `/home/`, brings the fonts and the Firebase code into the site, adds `app/app.js` to every page and lists every file in `sw.js`.
+- `app/sw.js` keeps all of it on the device. A new version is fetched in the background, only the files that changed, and the page switches over on the house map or on a dashboard, never in the middle of a game.
+- `app/app.js` handles updates, installing and alerts, and refreshes the home lists while someone is on the games.
+- `node app/test.mjs dist` plays the whole thing through: install, no connection, a new version.
+- A dashboard that reads from Drive keeps its last copy with `public/dashboards/shared/offline-copy.js`. Use the same file for a new dashboard.
+- The branch `claude/phone-app` can be put at a test address in Firebase (`.github/workflows/test-app.yml`, commit message with `[publish]`).
+
 ## History of this copy
 
 This repository started on December 14, 2026 from a recovered source snapshot, without the old repository's history. Since then the original pictures and sounds, the original map and the dashboard redirect have been restored. The Android project and the old `docs` folder are not in this copy; `capacitor.config.ts` is kept for reference only.
