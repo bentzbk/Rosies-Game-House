@@ -34,12 +34,13 @@ export function Waiting({ t, seat, onExit, children }: { t: TableView; seat: Sea
 }
 
 /** The end of a game: play again without leaving it. One tap asks and goes in; the other player sees that here and follows. */
-export function Ending({ t, seat, text, onExit, onRematch }: { t: TableView; seat: SeatNo; text: string; onExit: () => void; onRematch: () => void }) {
+export function Ending({ t, seat, text, onExit, onRematch, note }: { t: TableView; seat: SeatNo; text: string; onExit: () => void; onRematch: () => void; note?: string }) {
   const them = t.seats[other(seat)] ?? 'Your friend';
   return (
     <Panel className="font-pixel text-[17px] leading-snug text-start">
       <p data-testid="banner" role="status" className="text-[21px] leading-tight">{text}</p>
       {t.rematch && <p><b>{them}</b> wants a rematch and is waiting in the new game.</p>}
+      <Oops>{note}</Oops>
       <div className="flex gap-2">
         <Btn main className="flex-1" onClick={onRematch}>{t.rematch ? 'Play again' : 'Rematch'}</Btn>
         <Btn className="flex-1" onClick={onExit}>Your games</Btn>

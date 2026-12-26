@@ -112,6 +112,8 @@ export class Game {
   private beat = 0;
   /** Leaves an online game. */
   onLeave: () => void = () => {};
+  /** Another round of an online game, with the same friend. */
+  onAgain: () => void = () => {};
 
   constructor(private cv: HTMLCanvasElement) { this.c = cv.getContext('2d')!; }
 
@@ -558,7 +560,7 @@ export class Game {
     const m = this.m;
     if (this.screen !== 'play' || !m) { if (name === 'Enter' || name === ' ') { if (this.screen === 'title') this.tap(`mode-${this.mode}`); else if (this.screen === 'setup') this.tap('start'); else this.tap('home'); return true; } return false; }
     if (m.phase === 'pass' && (name === ' ' || name === 'Enter')) { m.ready(); return true; }
-    if (m.phase === 'over' && name === 'Enter') { this.tap(this.net ? 'home' : 'again'); return true; }
+    if (m.phase === 'over' && name === 'Enter') { this.tap('again'); return true; }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(name)) { this.keys.add(name); return true; }
     if (name === ' ') {
       if ((m.roomba || m.rocket) && this.human()) m.detonate();
@@ -585,6 +587,7 @@ export class Game {
     else if (id === 'online') window.location.hash = '#/online/slugs';
     else if (id === 'help') this.screen = 'help';
     else if (id === 'home' && this.net) this.onLeave();
+    else if (id === 'again' && this.net) this.onAgain();
     else if (id === 'skip' && this.watch?.final) this.settle(this.watch.final);
     else if (id === 'home') { this.m = null; this.quit = false; this.screen = 'title'; }
     else if (id === 'sound') this.sfx.toggle();
@@ -1163,8 +1166,8 @@ export class Game {
     const left = win >= 0 ? m.alive(win).length : 0;
     this.text(win < 0 ? t('The house is quiet again.', 'שוב שקט בבית.') : t(`${left} still slimy after ${m.turn + 1} turns`, `${left} נשארו אחרי ${m.turn + 1} תורות`), w / 2, y + 64 * u, 14 * u, INK, 'center', 500);
     if (win >= 0) for (let i = 0; i < left; i++) this.slugArt(w / 2 + (i - (left - 1) / 2) * 76 * u, y + 130 * u, 1.15 * u, win, 1, 'happy', i * 2);
-    if (this.net) { const q = this.button('home', x + 20 * u, y + 176 * u, cw - 40 * u, 48 * u, '#f2b632'); this.text(t('Done', 'סיימנו'), w / 2, q + 24 * u, 21 * u); return; }
-    let by = this.button('again', x + 20 * u, y + 158 * u, cw - 40 * u, 48 * u, '#f2b632'); this.text(t('Again!', 'עוד פעם!'), w / 2, by + 24 * u, 21 * u);
+    let by = this.button('again', x + 20 * u, y + 158 * u, cw - 40 * u, 48 * u, '#f2b632'); this.text(this.net ? t('Another round', 'עוד סיבוב') : t('Again!', 'עוד פעם!'), w / 2, by + 24 * u, 21 * u);
+    if (this.net) { by = this.button('home', x + 20 * u, y + 216 * u, cw - 40 * u, 38 * u, '#ffffff'); this.text(t('Done', 'סיימנו'), w / 2, by + 19 * u, 14.5 * u); return; }
     const hw = (cw - 50 * u) / 2;
     by = this.button('setup', x + 20 * u, y + 216 * u, hw, 38 * u, '#ffffff'); this.text(t('Another room', 'חדר אחר'), x + 20 * u + hw / 2, by + 19 * u, 14.5 * u);
     by = this.button('home', x + 30 * u + hw, y + 216 * u, hw, 38 * u, '#ffffff'); this.text(t('Menu', 'תפריט'), x + 30 * u + hw * 1.5, by + 19 * u, 14.5 * u);

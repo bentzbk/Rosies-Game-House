@@ -12,9 +12,9 @@ const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600
  * Slugs: a turn-based battle between two to four teams of slugs, with things from the house. Always landscape.
  * With `online` it goes straight into that game against another device; give it a new `key` to open another one.
  */
-export default function Slugs({ onExit, online }: GameProps & { online?: SlugsTable }) {
-  const leave = useRef(onExit);
-  leave.current = onExit;
+export default function Slugs({ onExit, online, onAgain }: GameProps & { online?: SlugsTable; onAgain?: () => void }) {
+  const leave = useRef(onExit), again = useRef(onAgain);
+  leave.current = onExit; again.current = onAgain;
   const host = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -35,6 +35,7 @@ export default function Slugs({ onExit, online }: GameProps & { online?: SlugsTa
     const fit = () => { if (el.clientWidth && el.clientHeight) g.resize(el.clientWidth, el.clientHeight, Math.min(2, window.devicePixelRatio || 1)); };
     fit();
     g.onLeave = () => leave.current();
+    g.onAgain = () => again.current?.();
     if (online) g.join(online);
     const ro = new ResizeObserver(fit);
     ro.observe(el);
