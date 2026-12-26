@@ -2,7 +2,7 @@
 
 Accounts, invite links and two-player games for the site. It is one Cloudflare Worker, `rosies-game-house-play`, with two kinds of Durable Object:
 
-- `Players` (`src/players.ts`), one for everybody: accounts, sign-ins and each player's list of games.
+- `Players` (`src/players.ts`), one for everybody: accounts, sign-ins, each player's list of games, and the way to the house's lights and vacuum.
 - `Table` (`src/table.ts`), one for each game: both seats, whose turn it is, the clock and the last turn.
 
 It runs on Cloudflare's free plan, which allows 100,000 requests a day. Over the limit it stops until midnight UTC, and nothing is charged.
@@ -33,8 +33,9 @@ What the two sides say to each other is in `src/online/protocol.ts`.
 cd server
 npx wrangler@4 dev --var GOOGLE_CLIENT:test-client --var OWNERS:owner@example.com --var FAKE_GOOGLE:http://localhost:8799
 node test/two-players.mjs http://localhost:8787      # plays whole games between two connections
-# alerts: start the server with --var LISTS_PROJECT:test-lists too, then
+# alerts, and lights and vacuum: start the server with --var LISTS_PROJECT:test-lists too, and wait ten seconds between tests
 node test/alerts.mjs http://localhost:8787
+node test/devices.mjs http://localhost:8787
 ```
 
 To use a local server from the site: `VITE_GAME_SERVER=http://localhost:8787 npm run dev`. The Checks workflow runs the same test on every pull request.
@@ -56,6 +57,18 @@ Phones that ask for it hear about their turn, a taken invite, a rematch and the 
 What is sent can be read only by the phone (`src/push.ts`), and it goes only to browsers' own delivery services.
 
 The server makes the pair of keys that alerts are signed with the first time they are needed, and keeps them in `Players`. If they are ever lost, everyone has to turn alerts on again. `LISTS_PROJECT` in `wrangler.jsonc` is the Firebase project of the lists.
+
+## Lights and vacuum
+
+Google shows a home's devices only to an app on an Android phone that is signed in to that home. So one phone at home is the link, and everyone else just uses the page (`src/devices.ts`, and `#devices` in `home/2-index.html`). No device is named in this repository, and nothing shows on the page until a link has sent its list. A device added to the home later shows up by itself.
+
+1. The link makes a secret of 32 random bytes, written as 64 hex letters, and keeps it. It opens `home/#devices/link/<SHA-256 of that text>`, and someone of the household says yes there. The secret itself never leaves the phone except to this server. There is one link at a time; a new one takes over.
+2. The link opens a WebSocket at `/api/link/ws` with `Authorization: Bearer <secret>`. It gets a 401 until step 1 is done.
+3. It sends `{"t":"all","devices":[...]}` when it connects and when devices come or go, and `{"t":"one","device":{...}}` when one changes. A device is `{id, name, room, kind, online, on, doing, acts}`. `kind` is `light`, `plug`, `switch`, `fan`, `vacuum` or `other`; `acts` are the ones it can do of `on`, `off`, `start`, `pause`, `dock`; `doing` is for vacuums: `docked`, `cleaning`, `paused`, `returning`, `stuck`. The server drops everything else, so locks, doors, alarms and ovens can't get onto the page.
+4. A tap comes as `{"t":"do","n":...,"id":...,"act":...,"until":...}`. The link does it only before `until` (milliseconds since 1970), and answers `{"t":"did","n":...,"ok":true}`, or `"ok":false` with `"why":"offline"` if the device can't be reached. Taps aren't kept for later: with the link offline, the page says so.
+5. The link may send the text `ping` at any time and gets `pong`.
+
+Pages ask at `POST /api/home/devices` with their Firebase sign-in, like the hearts, so only the household can look or switch. The body is empty to look, `{id, act}` to switch, `{link}` or `{unlink: true}`. The server keeps the devices' names, rooms and last state until the phone is unlinked.
 
 ## Publish it
 
