@@ -44,6 +44,15 @@ Work on a branch and open a pull request. The checks (type check, every `scripts
 - A dashboard that reads from Drive keeps its last copy with `public/dashboards/shared/offline-copy.js`. Use the same file for a new dashboard.
 - The branch `claude/phone-app` can be put at a test address in Firebase (`.github/workflows/test-app.yml`, commit message with `[publish]`).
 
+### A trip in the app
+
+The phone's Trips page shows entries of type `trip` from the private lists. Nothing about a real trip belongs in this repo, and `home/demo.js` only has a made-up one. An entry has `text` (its name), `from` and `to` (days, like `2030-01-31`) and two pieces of JSON kept as text:
+
+- `data`: `{stops, pack}`. A stop has `id`, `name`, `icon`, `from`, `to` and `days`, and may have `city` (for the map links), `who`, `main` (gives it the big card), `line`, `stay` (a name, then lines), `open` (what isn't settled) and `know`. A day is `[day, title, [[time, what, note, state], ...]]`, and a state is `booked`, `idea`, `open` or nothing.
+- `places`: `[[stop id, kind, name, where, hours, note], ...]`.
+
+Leave out booking codes, prices, phone numbers and the addresses of private homes.
+
 ## History of this copy
 
 This repository started on December 14, 2026 from a recovered source snapshot, without the old repository's history. Since then the original pictures and sounds, the original map and the dashboard redirect have been restored. The Android project and the old `docs` folder are not in this copy; `capacitor.config.ts` is kept for reference only.
