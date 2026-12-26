@@ -44,4 +44,7 @@ jobs:
           workload_identity_provider: projects/238787107763/locations/global/workloadIdentityPools/github/providers/game-house
           service_account: github-publisher@home-dashboard-bs.iam.gserviceaccount.com
       # A channel is a separate copy at its own address. The live pages are a different channel, which this never names.
-      - run: npx --yes firebase-tools@14 hosting:channel:deploy app-test --project home-dashboard-bs --expires 30d --no-authorized-domains
+      - run: |
+          set -o pipefail
+          npx --yes firebase-tools@14 hosting:channel:deploy app-test --project home-dashboard-bs --expires 30d --no-authorized-domains | tee out.txt
+          grep -o 'https://[a-z0-9.-]*\.web\.app' out.txt | sort -u >> "$GITHUB_STEP_SUMMARY"
