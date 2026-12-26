@@ -69,10 +69,12 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
   const [settled, setSettled] = useState(over);
   useEffect(() => { if (!over) { setSettled(false); return; } const x = window.setTimeout(() => setSettled(true), early ? 0 : 6000); return () => window.clearTimeout(x); }, [over, early]);
 
+  const rematch = () => { if (t.rematch) window.location.hash = `#/t/${t.rematch}`; else { setAsked(true); h.send({ t: 'rematch' }); } };
+
   let sheet: React.ReactNode = null, line = '';
   if (wait) { /* the waiting screen says it all */ } else if (over && settled) {
     const won = t.result!.winner === seat, why = t.result!.how === 'resigned' ? (won ? `${them} gave up. ` : 'You gave up. ') : t.result!.how === 'left' ? (won ? `${them} left. ` : 'You were away too long. ') : '';
-    sheet = <Ending t={t} seat={seat} text={`${why}${t.result!.winner === -1 ? 'Nobody wins.' : won ? 'You win!' : `${them} wins.`}`} onExit={onExit} onRematch={() => { if (t.rematch) window.location.hash = `#/t/${t.rematch}`; else { setAsked(true); h.send({ t: 'rematch' }); } }} />;
+    sheet = <Ending t={t} seat={seat} text={`${why}${t.result!.winner === -1 ? 'Nobody wins.' : won ? 'You win!' : `${them} wins.`}`} onExit={onExit} onRematch={rematch} note={h.note} />;
   } else if (leaving) {
     sheet = <Panel><p>{t.live ? `${them} can claim the win if you stay away on your turn.` : 'The battle waits for you under your games.'}</p>{theirs && !t.live && <ShareLink id={t.id} text="Your turn in our Slugs battle:" label={`Nudge ${them} on WhatsApp`} />}<div className="flex gap-2"><Btn main className="flex-1" onClick={() => setLeaving(false)}>Stay</Btn><Btn className="flex-1" onClick={onExit}>Leave</Btn><Btn className="flex-1" onClick={() => { h.send({ t: 'resign' }); setLeaving(false); }}>Give up</Btn></div></Panel>;
   } else if (!over && h.link !== 'on') line = 'Reconnecting… Nothing is lost.';
@@ -96,7 +98,7 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
   }
   return (
     <div className="fixed inset-0">
-      <Battle key={start!.key} onExit={() => { if (over) onExit(); else setLeaving(true); }} online={online as unknown as SlugsTable} />
+      <Battle key={start!.key} onExit={() => { if (over) onExit(); else setLeaving(true); }} onAgain={() => { if (over) { setSettled(true); rematch(); } }} online={online as unknown as SlugsTable} />
       {(sheet || line) && (
         <div className={`absolute inset-0 z-30 ${sheet ? 'bg-black/50' : 'pointer-events-none'}`}>
           <LandscapeFrame>
