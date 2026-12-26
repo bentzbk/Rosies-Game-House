@@ -99,6 +99,20 @@ ok((await pb.next('a turn while out of reach')).title === 'Your turn in Slugs', 
 say(gb, turn(3)); await pa.quiet('no alert for someone watching the battle');
 await leave(ga); await leave(gb);
 
+// ---- live: whoever isn't there hears that the other one is
+const live = (await call('tables', { token: a.token, body: { kind: 'chess', live: true, minutes: 5, seat: 0 } })).id;
+let la = await seat(a, live);
+say(la, { t: 'away' }); await sleep(100); // Ann locks her phone, and the line stays open
+await call(`tables/${live}/join`, { token: b.token, method: 'POST' });
+const here = await pa.next('a friend in the live game');
+ok(here.title === `${b.me.name} is here to play` && here.page === `#/t/${live}`, 'the one who waits with a locked phone hears that the friend came');
+let lb = await seat(b, live); await pa.quiet('but only once');
+await leave(la); await leave(lb); la = await seat(a, live);
+const calls = await pb.next('Ann in the live game'); await pb2.next('the same'); ok(calls.title === `${a.me.name} is waiting for you`, 'and the other way round');
+await leave(la); la = await seat(a, live); await pb.quiet('not at every coming and going'); say(la, { t: 'resign' }); await pb.next('the end'); await pb2.next('the end');
+say(la, { t: 'rematch' }); const re = await pb.next('the rematch'); await pb2.next('the rematch'); ok(re.title === `${a.me.name} wants a rematch` && re.page !== `#/t/${live}`, 'a wish for a rematch reaches someone who has left');
+lb = await seat(b, re.page.slice(4)); await pa.next('Bob in the rematch'); await leave(la); await leave(lb);
+
 dead.add('bob-tablet');
 sb2.ws.send('ping'); // as every open page does
 sb2.ws.send(JSON.stringify({ t: 'resign' }));

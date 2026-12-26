@@ -5,6 +5,7 @@ import { LandscapeFrame } from '../shared/LandscapeFrame';
 import { AWAY_MS, other, type SlugsStart } from './protocol';
 import type { OnlineTable, TableHandle } from './table';
 import { Btn, Panel, ShareLink } from './ui';
+import { Ending, Waiting } from './Waiting';
 
 // a new key starts the game afresh
 const Battle = Slugs as React.ComponentType<React.ComponentProps<typeof Slugs> & { key?: number }>;
@@ -14,6 +15,7 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
   const t = h.table!, seat = h.seat, them = t.seats[other(seat)] ?? 'your friend';
   // `start` is what this mounted game began from; a new one starts the game again from the server's copy
   const [start, setStart] = useState<{ from: SlugsStart; key: number } | null>(null);
+  const [first, setFirst] = useState(false); // plays the first turn without waiting for the other one to watch
   const known = useRef(0); // turns this device has seen
   const live = useRef<TableHandle>(h);
   live.current = h;
@@ -44,7 +46,15 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
     endTurn: (x) => { live.current.send({ t: 'turn', n: known.current, ...x }); known.current++; },
     listen: (l) => { listeners.current.add(l); return () => { listeners.current.delete(l); }; },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [start]);
+  }, [start, t.seats[0], t.seats[1]]);
+  // The other one isn't in yet. The battlefield shows as they would see it from the side, so no turn runs behind the waiting screen.
+  const apart = t.live && t.phase === 'play' && t.met === false;
+  const wait = t.phase === 'open' || t.phase === 'wait' || (apart && t.turn === 0 && !(first && t.toMove === seat));
+  const preview = useMemo(() => ({
+    seat: 1 as const, names: ['', ''] as [string, string], live: false, seed: t.seed, options: { map: t.options.map ?? 'bathroom' }, start: { turn: 0, state: null, last: null },
+    stream() {}, endTurn() {}, listen: () => () => {},
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [t.id]);
 
   const [leaving, setLeaving] = useState(false);
   const [now, setNow] = useState(() => performance.now());
@@ -60,15 +70,30 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
   useEffect(() => { if (!over) { setSettled(false); return; } const x = window.setTimeout(() => setSettled(true), early ? 0 : 6000); return () => window.clearTimeout(x); }, [over, early]);
 
   let sheet: React.ReactNode = null, line = '';
-  if (over && settled) {
+  if (wait) { /* the waiting screen says it all */ } else if (over && settled) {
     const won = t.result!.winner === seat, why = t.result!.how === 'resigned' ? (won ? `${them} gave up. ` : 'You gave up. ') : t.result!.how === 'left' ? (won ? `${them} left. ` : 'You were away too long. ') : '';
-    sheet = <><p className="text-[20px]">{why}{t.result!.winner === -1 ? 'Nobody wins.' : won ? 'You win!' : `${them} wins.`}</p><div className="flex gap-2"><Btn main className="flex-1" onClick={() => { if (t.rematch) window.location.hash = `#/t/${t.rematch}`; else { setAsked(true); h.send({ t: 'rematch' }); } }}>{t.rematch ? 'Go to the rematch' : 'Rematch'}</Btn><Btn className="flex-1" onClick={onExit}>Your games</Btn></div></>;
+    sheet = <Ending t={t} seat={seat} text={`${why}${t.result!.winner === -1 ? 'Nobody wins.' : won ? 'You win!' : `${them} wins.`}`} onExit={onExit} onRematch={() => { if (t.rematch) window.location.hash = `#/t/${t.rematch}`; else { setAsked(true); h.send({ t: 'rematch' }); } }} />;
   } else if (leaving) {
-    sheet = <><p>{t.live ? `${them} can claim the win if you stay away on your turn.` : 'The battle waits for you under your games.'}</p>{theirs && !t.live && <ShareLink id={t.id} text="Your turn in our Slugs battle:" label={`Nudge ${them} on WhatsApp`} />}<div className="flex gap-2"><Btn main className="flex-1" onClick={() => setLeaving(false)}>Stay</Btn><Btn className="flex-1" onClick={onExit}>Leave</Btn><Btn className="flex-1" onClick={() => { h.send({ t: 'resign' }); setLeaving(false); }}>Give up</Btn></div></>;
+    sheet = <Panel><p>{t.live ? `${them} can claim the win if you stay away on your turn.` : 'The battle waits for you under your games.'}</p>{theirs && !t.live && <ShareLink id={t.id} text="Your turn in our Slugs battle:" label={`Nudge ${them} on WhatsApp`} />}<div className="flex gap-2"><Btn main className="flex-1" onClick={() => setLeaving(false)}>Stay</Btn><Btn className="flex-1" onClick={onExit}>Leave</Btn><Btn className="flex-1" onClick={() => { h.send({ t: 'resign' }); setLeaving(false); }}>Give up</Btn></div></Panel>;
   } else if (!over && h.link !== 'on') line = 'Reconnecting… Nothing is lost.';
+  else if (theirs && gone && apart) line = `${them} isn't here right now. The game waits for them.`;
   else if (theirs && t.live && gone) line = awayFor >= AWAY_MS ? 'claim' : `${them} dropped out. Waiting ${Math.max(1, Math.ceil((AWAY_MS - awayFor) / 1000))} s for them to come back.`;
 
   if (!online) return null;
+  if (wait) {
+    return (
+      <div className="fixed inset-0">
+        <Battle key={-1} onExit={onExit} online={preview as unknown as SlugsTable} />
+        <div className="absolute inset-0 z-30 bg-black/50 overflow-y-auto">
+          <div className="min-h-full flex items-center justify-center p-3">
+            <div className="w-full max-w-[420px]">
+              <Waiting t={t} seat={seat} onExit={onExit}>{apart && t.toMove === seat && <Btn main onClick={() => setFirst(true)}>You go first: start now</Btn>}</Waiting>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="fixed inset-0">
       <Battle key={start!.key} onExit={() => { if (over) onExit(); else setLeaving(true); }} online={online as unknown as SlugsTable} />
@@ -76,7 +101,7 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
         <div className={`absolute inset-0 z-30 ${sheet ? 'bg-black/50' : 'pointer-events-none'}`}>
           <LandscapeFrame>
             <div className={`w-full h-full flex justify-center font-pixel text-[17px] ${sheet ? 'items-center p-3' : 'items-end pb-2'}`}>
-              {sheet ? <div role="dialog" aria-modal="true" className="w-full max-w-[420px]"><Panel>{sheet}</Panel></div>
+              {sheet ? <div role="dialog" aria-modal="true" className="w-full max-w-[420px]">{sheet}</div>
                 : <div role="status" className="gb-panel px-3 py-2 pointer-events-auto">{line === 'claim' ? <span className="flex items-center gap-3">{them} is gone. <Btn main onClick={() => h.send({ t: 'claim' })}>Claim the win</Btn></span> : line}</div>}
             </div>
           </LandscapeFrame>

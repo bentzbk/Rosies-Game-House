@@ -9,6 +9,12 @@ import { Refuse, answer, newId, open, players, table, type Env } from './env';
 const DAY = 86_400_000;
 const KEEP_INVITE = 30 * DAY, KEEP_OVER = 60 * DAY, KEEP_IDLE = 365 * DAY;
 const MAX_STATE = 400_000;
+/** A phone that is showing the game asks after the line every 20 s. One that has been silent for longer than this isn't there. */
+const SILENT = 45_000;
+/** A glance at another app doesn't count as leaving. */
+const GLANCE = 3_500;
+/** "They're waiting for you" goes out this often at most. */
+const CALL_AGAIN = 3 * 60_000;
 
 interface Saved {
   id: string; kind: Kind; live: boolean; phase: Phase;
@@ -22,13 +28,22 @@ interface Saved {
   clock?: { left: [number, number]; since: number };
   draw: SeatNo | null; rematch: string | null;
   gone: [number, number]; // when each player's last connection closed, 0 while here
+  /**
+   * Live games. `came`: who has opened the game at least once; it starts when both have, not only when they look at the
+   * same moment. `met`: they have been here together since, so clocks may run and an absence counts. Games from before
+   * these existed have neither, and count as both.
+   */
+  came?: [boolean, boolean]; met?: boolean;
+  /** When each player was last told that the other one is waiting. */
+  called?: [number, number];
   at: number;
 }
-interface Pin { seat: SeatNo; at?: number }
+/** `away`: when this phone's screen went off or to another app, 0 while it shows the game. */
+interface Pin { seat: SeatNo; at?: number; away?: number }
 
 /**
  * One two-player game. The same object serves both ways of playing: everything is stored after each turn, so
- * "live" only adds the clock and the wait for both players, and a dropped connection never loses a game.
+ * "live" only adds the clock and a start that waits for both, and a dropped connection never loses a game.
  * Chess moves are checked against the rules here. Slugs turns come from the player whose turn it is.
  */
 export class Table extends DurableObject<Env> {
@@ -41,7 +56,7 @@ export class Table extends DurableObject<Env> {
 
   // ---------------------------------------------------------------- making and joining
 
-  create(id: string, me: Me, o: NewTable, friend: Me | null = null) {
+  create(id: string, me: Me, o: NewTable, friend: Me | null = null, call = true) {
     return answer(async () => {
       if (this.g) throw new Refuse(409, 'That game exists already.');
       if (o.kind !== 'chess' && o.kind !== 'slugs') throw new Refuse(400, 'Pick a game.');
@@ -58,16 +73,17 @@ export class Table extends DurableObject<Env> {
         ...(chess ? { chess: { pos: startPos(), from: -1, to: -1, moves: [] } } : {}),
         ...(minutes ? { clock: { left: [minutes * 60_000, minutes * 60_000], since: 0 } } : {}),
         draw: null, rematch: null, gone: [now, now], at: now,
+        ...(live ? { came: (host === 0 ? [true, false] : [false, true]) as [boolean, boolean], met: false } : {}),
       };
       await this.keep();
-      if (friend) this.nudge(other(host), `${me.name} wants to play again`, this.g.toMove === other(host) && !live ? 'You go first.' : 'Open the game to join.');
+      if (friend) { if (call) this.nudge(other(host), `${me.name} wants a rematch`, live ? `They're in the new ${this.gameName()} game, waiting for you.` : this.g.toMove === other(host) ? 'You go first.' : 'They go first.'); this.g.called = host === 0 ? [0, now] : [now, 0]; }
       return id;
     });
   }
   invite(uid: string | null): Invite | null {
     const g = this.g;
     if (!g) return null;
-    return { id: g.id, kind: g.kind, live: g.live, minutes: g.options.minutes, phase: g.phase, from: g.seats[g.host]!.name, mySeat: this.seatOf(uid) };
+    return { id: g.id, kind: g.kind, live: g.live, minutes: g.options.minutes, phase: g.phase, from: g.seats[g.host]!.name, fromHere: this.here(g.host), mySeat: this.seatOf(uid) };
   }
   join(me: Me) {
     return answer(async () => {
@@ -75,11 +91,14 @@ export class Table extends DurableObject<Env> {
       if (this.seatOf(me.id) !== null) return true;
       if (g.phase !== 'open') throw new Refuse(409, 'Someone else already took this invite. Ask for a new one.');
       g.seats[other(g.host)] = me;
-      g.phase = g.live ? 'wait' : 'play';
+      // whoever made the invite has a place in the game already, so taking it is all that was missing
+      g.phase = 'play';
+      if (g.live) { g.came = [true, true]; g.met = false; }
       g.at = Date.now();
+      g.called = g.host === 0 ? [g.at, 0] : [0, g.at];
       await this.keep();
       this.tell();
-      this.nudge(g.host, `${me.name} took your invite`, g.live ? 'The game starts when you are both there.' : g.toMove === g.host ? 'You go first.' : 'They go first.');
+      this.nudge(g.host, g.live ? `${me.name} is here to play` : `${me.name} took your invite`, g.live ? `Open your live ${this.gameName()} game. ${me.name} is in it.` : g.toMove === g.host ? 'You go first.' : 'They go first.');
       return true;
     });
   }
@@ -126,17 +145,29 @@ export class Table extends DurableObject<Env> {
   /** An alert for a player who doesn't have the game open. Nobody waits for it. */
   private nudge(seat: SeatNo, title: string, body: string) {
     const g = this.g!, them = g.seats[seat];
-    if (!them || this.looking(seat)) return;
+    if (!them || this.here(seat)) return;
     this.ctx.waitUntil(players(this.env).alert([them.id], { title, body, page: `#/t/${g.id}`, tag: g.id }).catch((e) => console.error(e)));
-  }
-  /** Whether the game is in front of them. Their page asks every 20 seconds, so a silent one is a phone that lost its signal. */
-  private looking(seat: SeatNo) {
-    return this.pins().some((p) => p.pin?.seat === seat && Date.now() - Math.max(p.pin.at ?? 0, this.ctx.getWebSocketAutoResponseTimestamp(p.ws)?.getTime() ?? 0) < 45_000);
   }
   private name(seat: SeatNo) { return this.g!.seats[seat]?.name ?? 'Your friend'; }
   private gameName() { return this.g!.kind === 'chess' ? 'chess' : 'Slugs'; }
   /** When the side to move runs out of time. */
-  private flagAt() { const g = this.g!; return g.phase === 'play' && g.clock ? g.clock.since + g.clock.left[g.toMove] : null; }
+  private flagAt() { const g = this.g!; return this.ticking() ? g.clock!.since + g.clock!.left[g.toMove] : null; }
+  private ticking() { const g = this.g!; return g.phase === 'play' && !!g.clock && g.met !== false; }
+  /** Starts a live game once both have come, and its clock once they are here together. True when something began. */
+  private begin(): boolean {
+    const g = this.g!, was = `${g.phase}${g.met}`;
+    if (!g.live) return false;
+    if (g.phase === 'wait' && (!g.came || (g.came[0] && g.came[1]))) { g.phase = 'play'; g.met = false; g.at = Date.now(); }
+    if (g.phase === 'play' && g.met === false && this.here(0) && this.here(1)) { g.met = true; g.at = Date.now(); if (g.clock) g.clock.since = g.at; }
+    return was !== `${g.phase}${g.met}`;
+  }
+  /** One of them is in the live game and the other isn't: let the other know, but not over and over. */
+  private callOver(from: SeatNo) {
+    const g = this.g!, to = other(from), now = Date.now();
+    if (!g.live || (g.phase !== 'wait' && g.phase !== 'play') || this.here(to) || now - (g.called?.[to] ?? 0) < CALL_AGAIN) return;
+    g.called = g.called ?? [0, 0]; g.called[to] = now;
+    this.nudge(to, `${this.name(from)} is waiting for you`, `Open your live ${this.gameName()} game to play.`);
+  }
   private async flagged() {
     const g = this.g!, at = this.flagAt();
     if (at === null || Date.now() < at) return false;
@@ -167,19 +198,27 @@ export class Table extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
   }
   private pins() { return this.ctx.getWebSockets().filter((w) => w.readyState === 1).map((ws) => ({ ws, pin: ws.deserializeAttachment() as Pin | null })); }
-  private here(seat: SeatNo, not?: ServerSocket) { return this.pins().some((p) => p.ws !== not && p.pin?.seat === seat); }
+  /** Looking at the game right now. A phone that locks often leaves its line open, so an open line alone proves nothing. */
+  private here(seat: SeatNo, not?: ServerSocket) { return this.pins().some((p) => p.ws !== not && p.pin?.seat === seat && !p.pin.away && Date.now() - this.heard(p.ws, p.pin) < SILENT); }
+  private heard(ws: ServerSocket, pin: Pin) { return Math.max(pin.at ?? 0, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0); }
+  /** How long a player has been away, whether their phone said so, hung up, or just went silent. */
+  private awayFor(seat: SeatNo) {
+    if (this.here(seat)) return 0;
+    const silent = this.pins().filter((p) => p.pin?.seat === seat).map((p) => p.pin!.away || this.heard(p.ws, p.pin!));
+    return Math.max(0, Date.now() - (this.g!.gone[seat] || Math.max(this.g!.at, ...silent)));
+  }
   private send(seat: SeatNo | null, m: ToClient, not?: ServerSocket) {
     const s = JSON.stringify(m);
     for (const p of this.pins()) if (p.pin && p.ws !== not && (seat === null || p.pin.seat === seat)) try { p.ws.send(s); } catch { /* it just closed */ }
   }
   private view(): TableView {
     const g = this.g!, now = Date.now(), here: [boolean, boolean] = [this.here(0), this.here(1)];
-    const clock = g.clock && { left: [...g.clock.left] as [number, number], running: g.phase === 'play' };
+    const clock = g.clock && { left: [...g.clock.left] as [number, number], running: this.ticking() };
     if (clock?.running) clock.left[g.toMove] = Math.max(0, clock.left[g.toMove] - (now - g.clock!.since));
     return {
       id: g.id, kind: g.kind, live: g.live, phase: g.phase, seats: [g.seats[0]?.name ?? null, g.seats[1]?.name ?? null],
-      here, away: [here[0] ? 0 : now - g.gone[0], here[1] ? 0 : now - g.gone[1]],
-      turn: g.turn, toMove: g.toMove, result: g.result, options: g.options, seed: g.seed, chess: g.chess, clock, draw: g.draw, rematch: g.rematch,
+      here, away: [this.awayFor(0), this.awayFor(1)],
+      turn: g.turn, toMove: g.toMove, result: g.result, options: g.options, seed: g.seed, chess: g.chess, clock, draw: g.draw, rematch: g.rematch, met: g.met !== false,
     };
   }
   /** Everyone gets the table; a Slugs player also gets the battlefield when they arrive. */
@@ -192,6 +231,7 @@ export class Table extends DurableObject<Env> {
     try {
       if (m.t === 'hi') { await this.hi(ws, m.token); return; }
       if (!pin || !this.g) return;
+      if (m.t === 'away') { await this.lookedAway(ws, pin); return; }
       await this.play(ws, pin.seat, m);
     } catch (e) {
       if (!(e instanceof Refuse)) console.error(e);
@@ -214,14 +254,20 @@ export class Table extends DurableObject<Env> {
     if (!this.g || seat === null) { ws.send(JSON.stringify({ t: 'gone' } satisfies ToClient)); ws.close(1000, 'not yours'); return; }
     ws.serializeAttachment({ seat, at: Date.now() } satisfies Pin);
     this.g.gone[seat] = 0;
-    if (this.g.phase === 'wait' && this.here(0) && this.here(1)) {
-      this.g.phase = 'play';
-      this.g.at = Date.now();
-      if (this.g.clock) this.g.clock.since = this.g.at;
-      await this.keep();
-    } else await this.ctx.storage.put({ g: this.g });
+    if (this.g.came) this.g.came[seat] = true;
+    const began = this.begin();
+    this.callOver(seat);
+    if (began) await this.keep(); else await this.ctx.storage.put({ g: this.g });
     if (!(await this.flagged())) this.tell(ws);
     ws.send(JSON.stringify(await this.hello(seat)));
+  }
+  /** The screen went off, or to another app. The phone may be put to sleep before it can hang up, so it says this first. */
+  private async lookedAway(ws: ServerSocket, pin: Pin) {
+    ws.serializeAttachment({ ...pin, away: Date.now() } satisfies Pin);
+    if (this.here(pin.seat)) return;
+    this.g!.gone[pin.seat] = Date.now();
+    await this.ctx.storage.put({ g: this.g });
+    setTimeout(() => { if (this.g && !this.here(pin.seat)) this.tell(ws); }, GLANCE);
   }
   async webSocketClose(ws: ServerSocket) { await this.left(ws); }
   async webSocketError(ws: ServerSocket) { await this.left(ws); }
@@ -229,7 +275,7 @@ export class Table extends DurableObject<Env> {
     const pin = ws.deserializeAttachment() as Pin | null;
     try { ws.close(1000); } catch { /* already closed */ }
     if (!pin || !this.g || this.here(pin.seat, ws)) return;
-    this.g.gone[pin.seat] = Date.now();
+    if (!pin.away) this.g.gone[pin.seat] = Date.now();
     await this.ctx.storage.put({ g: this.g });
     this.tell(ws);
   }
@@ -239,7 +285,8 @@ export class Table extends DurableObject<Env> {
   private async play(ws: ServerSocket, seat: SeatNo, m: ToServer) {
     const g = this.g!;
     if (m.t === 'rematch') { await this.again(seat); return; }
-    if (g.phase !== 'play') { if (m.t === 'act') return; throw new Refuse(409, g.phase === 'over' ? 'This game is over.' : 'The game starts when you are both here.'); }
+    if (g.phase !== 'play') { if (m.t === 'act') return; throw new Refuse(409, g.phase === 'over' ? 'This game is over.' : "The game hasn't started yet."); }
+    if (this.begin()) await this.keep();
     if (await this.flagged()) return;
     switch (m.t) {
       case 'move': {
@@ -249,7 +296,7 @@ export class Table extends DurableObject<Env> {
         if (!mv) throw new Refuse(400, "That move isn't allowed.");
         const text = san(c.pos, mv), pos = apply(c.pos, mv), st = status(pos), now = Date.now();
         g.chess = { pos, from: mv.from, to: mv.to, moves: [...c.moves, text] };
-        if (g.clock) { g.clock.left[seat] -= now - g.clock.since; g.clock.since = now; }
+        if (this.ticking()) { g.clock!.left[seat] -= now - g.clock!.since; g.clock!.since = now; }
         // moving on answers the other side's draw offer with a no
         if (g.draw !== seat) g.draw = null;
         g.turn++; g.toMove = other(seat); g.at = now;
@@ -287,7 +334,7 @@ export class Table extends DurableObject<Env> {
       }
       case 'claim': {
         const o = other(seat);
-        if (!g.live || g.clock || g.toMove !== o || this.here(o) || Date.now() - g.gone[o] < AWAY_MS) throw new Refuse(409, 'They still have time to come back.');
+        if (!g.live || g.clock || g.met === false || g.toMove !== o || this.here(o) || this.awayFor(o) < AWAY_MS) throw new Refuse(409, 'They still have time to come back.');
         await this.finish(seat, 'left');
         return;
       }
@@ -302,7 +349,7 @@ export class Table extends DurableObject<Env> {
       open(await players(this.env).mayStart(me.id, g.seats[other(seat)]!));
       if (g.rematch) { this.tell(); return; }
       g.rematch = id;
-      open(await table(this.env, id).create(id, me, { kind: g.kind, live: g.live, minutes: g.options.minutes, map: g.options.map, seat: other(seat) }, g.seats[other(seat)]));
+      open(await table(this.env, id).create(id, me, { kind: g.kind, live: g.live, minutes: g.options.minutes, map: g.options.map, seat: other(seat) }, g.seats[other(seat)], !this.here(other(seat))));
       await this.ctx.storage.put({ g });
     }
     this.tell();

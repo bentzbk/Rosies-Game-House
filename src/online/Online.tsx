@@ -38,8 +38,8 @@ export default function Online({ kind }: { kind: Kind | null }) {
 }
 
 const line = (g: GameRow) =>
-  g.phase === 'open' ? 'Waiting for someone to take your invite'
-    : g.phase === 'wait' ? 'Starts when you are both here'
+  g.phase === 'open' ? (g.live ? 'Go in and wait for your friend' : 'Waiting for someone to take your invite')
+    : g.phase === 'wait' ? 'Go in. It starts when you have both come'
       : g.phase === 'over' ? (g.won === null ? 'Draw' : g.won ? 'You won' : 'They won')
         : g.myTurn ? 'Your turn' : 'Their turn';
 function List({ games }: { games: GameRow[] }) {
@@ -75,12 +75,12 @@ function NewGame({ first }: { first: Kind | null }) {
       <h2 className="font-arcade text-[10px]">INVITE A FRIEND</h2>
       {ONLINE_KINDS.length > 1 && <Pick label="Game" value={kind} options={ONLINE_KINDS.map((k) => [k, KIND[k]])} onPick={setKind} />}
       <Pick label="How" value={pace} options={[['turns', 'A turn at a time'], ['live', 'Live']]} onPick={setPace} />
-      <p className="text-[15px] -mt-1">{live ? 'You both have the game open and play it through.' : 'Each of you plays when you have a minute, over hours or days.'}</p>
+      <p className="text-[15px] -mt-1">{live ? 'You play it through together. Go in and wait: it starts by itself when your friend comes.' : 'Each of you plays when you have a minute, over hours or days.'}</p>
       {kind === 'chess' && live && <Pick label="Time for each player" value={minutes} options={MINUTES.map((m) => [m, `${m} min`])} onPick={setMinutes} />}
       {kind === 'chess' && <Pick label="You play" value={side} options={[['any', 'Either'], ['w', 'White'], ['b', 'Black']]} onPick={setSide} />}
       {kind === 'slugs' && <Pick label="Where" value={map} options={MAPS} onPick={setMap} />}
       <Oops>{err}</Oops>
-      <Btn main disabled={busy} onClick={() => void start()}>{busy ? 'One moment…' : 'Get an invite link'}</Btn>
+      <Btn main disabled={busy} onClick={() => void start()}>{busy ? 'One moment…' : 'Open the game and invite'}</Btn>
     </Panel>
   );
 }
