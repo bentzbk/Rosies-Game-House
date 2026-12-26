@@ -18,7 +18,7 @@ export const NAMES: string[] = [
 export const WEAPON_NAME: Record<WeaponId, string> = {
   lemon: t('Lemon', 'לימון'), soap: t('Wet soap', 'סבון רטוב'), salt: t('Salt', 'מלח'), dryer: t('Hair dryer', 'פן'),
   tabasco: t('Hot sauce', 'רוטב חריף'), roomba: t('Robo-vac', 'שואב רובוטי'), drain: t('Down the drain', 'דרך הניקוז'), paw: t("Rosie's paw", 'הכפה של רוזי'),
-  rocket: t('Hairspray rocket', 'טיל ספריי'), melon: t('Watermelon', 'אבטיח'), socks: t('Dirty socks', 'גרביים מלוכלכים'),
+  rocket: t('Hairspray rocket', 'טיל ספריי'), melon: t('Watermelon', 'אבטיח'), socks: t('Dirty socks', 'גרביים מלוכלכים'), turtle: t('Turtle mine', 'צב מוקש'),
 };
 export const WEAPON_TIP: Record<WeaponId, string> = {
   lemon: t('Goes off where it lands. The breeze pushes it.', 'מתפוצץ איפה שהוא נוחת. הרוח דוחפת אותו.'),
@@ -31,6 +31,7 @@ export const WEAPON_TIP: Record<WeaponId, string> = {
   paw: t('Choose a spot. Rosie does the rest.', 'בוחרים מקום. רוזי תעשה את השאר.'),
   rocket: t('Aim, let go, then hold the screen where it should fly.', 'מכוונים, משחררים, ואז מחזיקים את האצבע לאן שהוא צריך לטוס.'),
   melon: t('One enormous splat. Only from parcels.', 'התרסקות ענקית אחת. רק מחבילות.'),
+  turtle: t('Toss it and crawl away. It hides until a slug comes near.', 'זורקים אותו וזוחלים משם. הוא מתחבא עד שחשופית מתקרבת.'),
   socks: t('Five of them, from above. Only from parcels.', 'חמישה, מלמעלה. רק מחבילות.'),
 };
 
@@ -169,6 +170,7 @@ export function drawWeapon(c: Ctx, w: WeaponId | ProjKind, time = 0) {
       c.strokeStyle = '#6b4a2a'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(0, -11); c.quadraticCurveTo(1, -16, 5, -15); c.stroke();
       break;
     case 'socks': c.save(); c.translate(-5, -2); c.rotate(-0.2); sock(c, '#4fb6b0'); c.restore(); c.save(); c.translate(5, 2); c.rotate(0.15); sock(c, '#e8739a'); c.restore(); break;
+    case 'turtle': c.translate(-1, 2); drawMine(c, 0, 0, time, 0.75, 1, false); break;
     case 'sock': c.scale(1.15, 1.15); sock(c, '#fbf6e6'); break;
     case 'drop': oval(c, 0, 0, 4.4, 5, '#ff7a2a', 1.8); oval(c, 0, 1, 2, 2.4, '#ffd84a', 0); break;
     case 'grain': c.fillStyle = '#ffffff'; c.strokeStyle = INK; c.lineWidth = 0.8; c.fillRect(-2, -2, 4, 4); c.strokeRect(-2, -2, 4, 4); break;
@@ -176,6 +178,37 @@ export function drawWeapon(c: Ctx, w: WeaponId | ProjKind, time = 0) {
   c.restore();
 }
 
+/** The turtle that is a mine, about 30 across. `out` is how far its head and feet are out of the shell, 0 to 1. */
+export function drawMine(c: Ctx, x: number, y: number, time: number, out: number, dir: number, cross: boolean) {
+  c.save();
+  c.translate(x, y); c.scale(dir, 1); c.lineJoin = 'round'; c.lineCap = 'round';
+  const skin = cross ? '#c9d84a' : '#a9c456';
+  if (out > 0.05) {
+    // feet, tail, neck and head slide out from under the rim
+    for (const a of [-9, 8]) oval(c, a, 7.5 + out * 1.5, 4.4, 3, skin, 2);
+    c.beginPath(); c.moveTo(-13, 5); c.lineTo(-14 - out * 6, 8); c.lineTo(-12, 8.5); c.closePath(); c.fillStyle = skin; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+    const hx = 10 + out * 10, hy = 3 - out * 8;
+    for (const [col, lw] of [[INK, 10], [skin, 5.6]] as const) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(8, 4); c.quadraticCurveTo(14, 4, hx, hy); c.stroke(); }
+    oval(c, hx + 1.5, hy - 1, 6.6, 5.8, skin, 2.2);
+    oval(c, hx + 3.2, hy - 2.8, 2.7, 2.7, '#ffffff', 1.6); c.fillStyle = cross ? '#d8302a' : INK; c.beginPath(); c.arc(hx + 4, hy - 2.6, 1.3, 0, P2); c.fill();
+    c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(hx - 0.5, hy - (cross ? 7.4 : 6)); c.lineTo(hx + 6.4, hy - (cross ? 4.6 : 6.4)); c.stroke();
+    c.lineWidth = 1.8; c.beginPath(); c.moveTo(hx + 7, hy + 1.6); c.lineTo(hx + 2.4, hy + (cross ? 0.8 : 2.4)); c.stroke();
+  }
+  // shell: a dome of plates on a pale rim
+  const dome = () => { c.beginPath(); c.moveTo(-14.5, 6); c.bezierCurveTo(-14, -14, 14, -14, 14.5, 6); c.closePath(); };
+  dome(); c.fillStyle = '#7a5a2c'; c.fill();
+  c.save(); dome(); c.clip();
+  c.fillStyle = '#a8803c'; for (const [a, b, r] of [[0, -4.4, 5], [-9.6, 0.8, 4], [9.6, 0.8, 4]]) { c.beginPath(); for (let i = 0; i < 6; i++) { const q = (i / 6) * P2 + 0.52; c.lineTo(a + Math.cos(q) * r, b + Math.sin(q) * r); } c.closePath(); c.fill(); c.strokeStyle = '#4c3517'; c.lineWidth = 1.5; c.stroke(); }
+  c.fillStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.ellipse(-5, -7, 3.6, 1.4, -0.5, 0, P2); c.fill();
+  c.restore();
+  dome(); c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke();
+  boxy(c, -16, 3.6, 32, 5, 2.5, '#e3cf8a', 2.2);
+  if (out <= 0.05) { // two eyes in the dark, blinking now and then
+    boxy(c, 6, 3.8, 9, 4.6, 2, '#2b1d16', 0);
+    if (Math.sin(time * 0.8 + x) < 0.96) { c.fillStyle = '#fff6c8'; for (const a of [8.8, 12.2]) { c.beginPath(); c.arc(a, 6.1, 1.1, 0, P2); c.fill(); } }
+  }
+  c.restore();
+}
 function sock(c: Ctx, stripe: string) {
   c.beginPath(); c.moveTo(-5, -12); c.lineTo(4, -12); c.lineTo(4, 0); c.quadraticCurveTo(12, 2, 12, 7); c.quadraticCurveTo(11, 11, 4, 11); c.quadraticCurveTo(-6, 11, -5.5, 2); c.closePath();
   c.fillStyle = '#fbf6e6'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.4; c.stroke();
