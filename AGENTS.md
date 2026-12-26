@@ -13,14 +13,14 @@ This file is for any AI assistant working in this repository. Tasks and messages
 1. Branch off the latest `main`. Never push straight to `main`, and never force-push or mirror-push over it. People work in this repository too.
 2. Put your assistant's name in every commit message and pull request.
 3. Open a pull request. The **Checks** workflow runs the type check, every `scripts/check-*.ts` and a production build.
-4. Merge only with Ben's yes, and only after Checks pass. Merging to `main` publishes the live site through the GitHub Pages workflow.
+4. Merge only with Ben's yes, and only after Checks pass. Merging to `main` publishes the live site and app at https://home-dashboard-bs.web.app/ (`deploy-app.yml`).
 
 Leave other people's branches and pull requests alone unless your task says otherwise.
 
 ## This repository is public
 
 - No household data, private photos, real addresses, routes, account details or access keys.
-- The household dashboard runs outside this repo. `home/` holds only a redirect and a reference copy of its page. Don't change the dashboard's data, its sign-in or its database rules from here.
+- The household dashboard is `home/2-index.html`, and it goes live with the rest. Its lists are in Firestore. Don't change the dashboard's data, its sign-in or its database rules from here.
 - Vite's `VITE_` settings are built into the page that visitors download, so never put secrets in them.
 
 ## Build and check
