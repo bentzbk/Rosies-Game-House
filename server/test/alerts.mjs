@@ -130,7 +130,7 @@ await call(`tables/${third.id}/join`, { token: a.token, method: 'POST' });
 await pb2.quiet('a phone that was gone is forgotten');
 
 // ---- the shopping list
-const lists = (who, twist = {}) => google.statement({ sub: 'f-' + who, email: `${who}@example.com`, full: `${who[0].toUpperCase()}${who.slice(1)} Tester`, given: who }, undefined, { claims: { iss: `https://securetoken.google.com/${LISTS}`, aud: LISTS, ...twist.claims }, ...(twist.forged ? { forged: true } : {}) });
+const lists = (who, twist = {}) => google.statement({ sub: 'f-' + who, email: `${who}@example.com`, full: `${who[0].toUpperCase()}${who.slice(1)} Tester`, given: who }, undefined, { claims: { iss: `https://securetoken.google.com/${LISTS}`, aud: LISTS, firebase: { sign_in_provider: 'google.com', identities: { 'google.com': [`g-${who}`] } }, ...twist.claims }, ...(twist.forged ? { forged: true } : {}) });
 const one = await lists('one'), two = await lists('two'), p1 = await phone('one-phone'), p2 = await phone('two-phone');
 ok((await call('home/alerts', { token: one, body: { sub: p1.sub } })).status === 200 && (await call('home/alerts', { token: two, body: { sub: p2.sub } })).status === 200, 'both people of the household turn alerts on');
 ok((await call('home/alerts', { token: await lists('three'), body: { sub: p1.sub } })).status === 403, 'nobody else can');
@@ -138,7 +138,7 @@ for (const [t, why] of [[await lists('one', { forged: true }), 'a forged sign-in
   ok((await call('home/added', { token: t, body: { items: ['milk'] } })).status >= 400, `${why} is refused`);
 await call('home/added', { token: one, body: { items: ['milk', ' eggs ', '', 5] } });
 const s1 = await p2.next('new items');
-ok(s1.title === 'One added to the shopping list' && s1.body === 'milk, eggs' && s1.page === 'home/', 'the other person hears what was added');
+ok(s1.title === 'One added to the shopping list' && s1.body === 'milk, eggs' && s1.page === 'home/#lists/Shopping', 'the other person hears what was added');
 await p1.quiet('the person who added it does not');
 await call('home/added', { token: two, body: { items: ['a', 'b', 'c', 'd', 'e', 'f'] } });
 ok((await p1.next('many')).body === 'a, b, c and 3 more', 'a long list is shortened');
@@ -182,5 +182,20 @@ ok((await w(k)).last.first === 'Two' && (await heart(one)).waiting === 1, 'a gla
 ok((await ask(one, {})).n === 1 && (await ask(two, {})).n === 0, 'the page can say how many there are');
 ok((await ask(two, { off: true })).n === 0 && (await w(k)).status === 200 && (await ask(one, { off: true })).n === 0 && (await w(k, { id: 'widget-heart-0002' })).status === 401, 'its owner can cancel it, and then it stops'); await p2.quiet('nothing after that');
 const k2 = (await trade((await ask(one, { challenge })).code)).key; ok((await w(k2, { off: true })).status === 200 && (await w(k2)).status === 401, 'the app can give its key back');
+
+// ---- what a phone chose to hear about
+ok((await call('home/alerts', { token: two, body: { sub: p2.sub, kinds: ['hearts', 'turns'] } })).status === 200, 'only hearts, please');
+await call('home/added', { token: one, body: { items: ['tea'] } }); await p2.quiet('no shopping alert for someone who only wants hearts');
+ok((await heart(one, 'hhhhhhhhhhhhhhhhhhhhhhhh')).told && /a heart/.test((await p2.next('a heart')).title), 'a heart still gets there');
+await call('home/alerts', { token: two, body: { sub: p2.sub, kinds: ['shopping'] } }); ok((await call('home/heart', { token: one, body: {} })).on === false, 'the sender is told when hearts are off');
+const pc = await phone('ann-new'); await call('alerts', { token: a.token, body: { sub: pa.sub, off: true } }); await call('alerts', { token: a.token, body: { sub: pc.sub, kinds: ['live'] } });
+const calm = await call('tables', { token: a.token, body: { kind: 'chess', live: false, seat: 0 } }); await call(`tables/${calm.id}/join`, { token: b.token, method: 'POST' }); await pc.quiet('live games only: nothing about a game by turns');
+const quick = await call('tables', { token: a.token, body: { kind: 'chess', live: true, minutes: 5, seat: 0 } }); await call(`tables/${quick.id}/join`, { token: b.token, method: 'POST' }); ok(/here to play/.test((await pc.next('a live game')).title), 'but a live one, yes');
+
+// ---- one sign-in for the lists and the games
+const first = await call('home/player', { token: one, body: {} }); ok(first.status === 200 && first.token && first.me.standing === 'new', 'someone of the home lists is known to the games, and still has to be approved');
+ok((await call('me', { token: first.token })).me.id === first.me.id, 'and stays signed in');
+const same = await signIn(person('One', { sub: 'g-one', email: 'one@example.com', given: 'one' })); ok(same.me.id === first.me.id, "it is the same player as with the games' own sign-in");
+ok((await call('home/player', { token: await lists('three'), body: {} })).status === 403 && (await call('home/player', { token: await lists('one', { claims: { firebase: { sign_in_provider: 'password' } } }), body: {} })).status === 403 && (await call('home/player', { token: a.token, body: {} })).status >= 400, 'nobody else gets in this way');
 console.log(`${passed} alert checks passed`);
 process.exit(0);

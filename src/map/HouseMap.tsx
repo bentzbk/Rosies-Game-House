@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GAMES, ROOMS } from '../games/registry';
 import { isKidsGame, t } from '../shared/kidsMode';
-import { isTestCopy, usesHomeLists } from '../shared/testCopy';
+import { isTestCopy, phoneBadge, usesHomeLists } from '../shared/testCopy';
 import type { GameMeta, RoomId, SpotId } from '../shared/types';
 import { load, save } from '../shared/storage';
 import { useGames } from '../online/api';
@@ -10,7 +10,7 @@ import {
   type Dir, type Pt,
 } from './layout';
 import {
-  Painter, PAL, renderStatic, drawCanopy, drawPool, drawBunnies, drawArrow, bentziSprite, rosieSprite, shadow,
+  Painter, PAL, renderStatic, drawCanopy, drawPool, drawBunnies, drawArrow, drawPhone, bentziSprite, rosieSprite, shadow,
 } from './art';
 import { DPad, ABButton } from './Controls';
 
@@ -29,6 +29,8 @@ const STORE = 'map';
 interface Walker { x: number; y: number; dir: Dir; from: Pt | null; steps: number }
 interface Dialog { spot: SpotId; games: GameMeta[]; sel: number }
 
+/** The phone on the living room's side table. It is picked up like a game is played, and opens the home dashboard (home/2-index.html). */
+const PHONE: GameMeta = { id: 'phone', title: 'The phone', room: 'living-room', spot: 'living-phone', status: 'ready', blurb: 'Lists, to-dos, trips and hearts for Ben and Shay.' };
 const roomName = (id: RoomId | null) => ROOMS.find((r) => r.id === id)?.name ?? '';
 const visibleGames = (kids: boolean) => (kids ? GAMES.filter((g) => isKidsGame(g.id)) : GAMES);
 
@@ -51,7 +53,7 @@ const dirTo = (a: Pt, b: Pt): Dir => (b.x > a.x ? 'right' : b.x < a.x ? 'left' :
  */
 export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
   const games = visibleGames(kids);
-  const gamesAt = (spot: SpotId) => games.filter((g) => g.spot === spot);
+  const gamesAt = (spot: SpotId) => (spot === PHONE.spot ? (kids ? [] : [PHONE]) : games.filter((g) => g.spot === spot));
   const spotIds = (Object.keys(SPOTS) as SpotId[]).filter((s) => gamesAt(s).length > 0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -67,7 +69,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
   // mutable game state, read by the animation loop
   const st = useRef<{
     b: Walker; r: Walker; t: number; path: Pt[]; held: Dir | null; armed: boolean; room: RoomId | null;
-    target: Pt | null;
+    target: Pt | null; reach: boolean;
   } | null>(null);
   if (!st.current) {
     const s = loadStart();
@@ -75,7 +77,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     st.current = {
       b: { x: s.x, y: s.y, dir: s.dir, from: null, steps: 0 },
       r: { x: r.x, y: r.y, dir: dirTo(r, s), from: null, steps: 0 },
-      t: 0, path: [], held: null, armed: false, room: ROOM_AT[s.y][s.x], target: null,
+      t: 0, path: [], held: null, armed: false, room: ROOM_AT[s.y][s.x], target: null, reach: false,
     };
   }
 
@@ -99,6 +101,28 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     s.target = null;
     setDialog({ spot, games, sel: 0 });
   }, [setDialog]);
+
+  // ---------------------------------------------------------------- the phone
+
+  const [badge, setBadge] = useState(phoneBadge);
+  const badgeRef = useRef(badge); badgeRef.current = badge;
+  const [lifting, setLifting] = useState(false);
+  useEffect(() => {
+    const look = () => setBadge(phoneBadge());
+    const back = (e: PageTransitionEvent) => { if (e.persisted) { setLifting(false); look(); } }; // the phone is put down again
+    window.addEventListener('storage', look); window.addEventListener('gamehouse', look); window.addEventListener('pageshow', back);
+    return () => { window.removeEventListener('storage', look); window.removeEventListener('gamehouse', look); window.removeEventListener('pageshow', back); };
+  }, []);
+  /** Up it comes, and its screen is the dashboard. */
+  const pickUp = useCallback(() => {
+    setDialog(null);
+    savePos();
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!calm) setLifting(true);
+    window.setTimeout(() => { window.location.href = 'home/'; }, calm ? 0 : 360);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setDialog]);
+  const play = (id: string) => { if (id === PHONE.id) pickUp(); else { savePos(); onPlay(id); } };
 
   const savePos = () => {
     const b = st.current!.b;
@@ -144,10 +168,14 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const rm = ROOM_AT[s.b.y][s.b.x];
     if (rm && rm !== s.room) { s.room = rm; showBanner(roomName(rm).toUpperCase()); }
     const spot = spotAt(s.b.x, s.b.y, 'trigger');
-    if (spot && gamesAt(spot).length) {
+    if (spot === PHONE.spot) {
+      // walking past it is fine: it takes a tap on it, a bump or the A button
+      if (s.reach) { s.path = []; s.target = null; s.b.dir = SPOTS[spot].face; s.held = null; pickUp(); }
+    } else if (spot && gamesAt(spot).length) {
       openSpot(spot);
       s.held = null;
     }
+    if (!s.path.length) s.reach = false;
   };
 
   const tick = (dt: number) => {
@@ -236,9 +264,11 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const drawR = () => { shadow(p, rx - cx, ry - cy - 1); ctx.drawImage(rosieSprite(s.r.dir, rFrame), rx - cx, ry - cy - 1); };
     if (ry <= by) { drawR(); drawB(); } else { drawB(); drawR(); }
     drawCanopy(p, cx, cy, now);
+    if (!kids) drawPhone(p, SPOTS[PHONE.spot].objects[0].x * TILE - cx, SPOTS[PHONE.spot].objects[0].y * TILE - cy, now, badgeRef.current > 0);
     // spot arrows bob over every game spot
     const bob = Math.floor(now / 350) % 2;
     for (const id of spotIds) {
+      if (id === PHONE.spot) continue; // it buzzes instead
       const sp = SPOTS[id];
       const d = DIRS[sp.face];
       const ox = sp.trigger.x + d.x, oy = sp.trigger.y + d.y;
@@ -270,11 +300,11 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
       const single = d.games.length === 1;
       const ready = d.games.filter((g) => g.status === 'ready');
       if (single) {
-        if (ready.length && d.sel === 0) { savePos(); onPlay(d.games[0].id); }
+        if (ready.length && d.sel === 0) play(d.games[0].id);
         else setDialog(null);
       } else if (d.sel < d.games.length) {
         const g = d.games[d.sel];
-        if (g.status === 'ready') { savePos(); onPlay(g.id); }
+        if (g.status === 'ready') play(g.id);
       } else setDialog(null);
       return;
     }
@@ -284,7 +314,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     if (ahead && gamesAt(ahead).length) openSpot(ahead);
     else if (here && gamesAt(here).length) openSpot(here);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onPlay, openSpot, setDialog]);
+  }, [onPlay, openSpot, pickUp, setDialog]);
 
   const cancel = useCallback(() => {
     if (dialogRef.current) setDialog(null);
@@ -340,7 +370,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const here = { x: s.b.x, y: s.b.y };
     const tappedSpot = spotAt(tx, ty, 'object') ?? spotAt(tx, ty, 'trigger');
     if (tappedSpot && SPOTS[tappedSpot].trigger.x === here.x && SPOTS[tappedSpot].trigger.y === here.y && !s.b.from) {
-      openSpot(tappedSpot);
+      if (tappedSpot === PHONE.spot && !kids) pickUp(); else openSpot(tappedSpot);
       return;
     }
     const goal = tapTarget(here, tx, ty);
@@ -349,6 +379,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const path = findPath(here, goal);
     if (!path) return;
     s.held = null;
+    s.reach = !kids && spotAt(tx, ty, 'object') === PHONE.spot; // tapped on the phone itself: no need to ask
     s.path = path;
     s.target = path.length ? goal : null;
   };
@@ -364,7 +395,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
           {kids ? (
             <h1 className="flex-1 font-arcade text-[15px] leading-relaxed">בית המשחקים של <span className="text-[#f0c040]">רוזי</span> — <span className="text-[#7ee787]">ילדים</span></h1>
           ) : (
-            <h1 className="flex-1 font-arcade text-[13px] leading-relaxed tracking-wide">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
+            <h1 className="flex-1 font-arcade text-[11px] leading-relaxed">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
           )}
           {!kids && !isTestCopy() && <PlayerChip />}
           {!kids && usesHomeLists() && (
@@ -374,9 +405,15 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
             </a>
           )}
           {!kids && (
-            <a href="home/" aria-label="Home dashboard"
-              className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-              Home
+            <a href="home/" aria-label={badge ? `The phone, ${badge} new` : 'The phone: the home dashboard'} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pickUp(); }}
+              className="gb-dialog relative shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              <svg viewBox="0 0 9 14" className="h-[17px] w-[14px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M1 0h7v1h1v12H8v1H1v-1H0V1h1z" /><path fill="#7fd4f2" d="M1 2h7v9H1z" /><path fill="#f0c040" d="M2 3h2v2H2z" /><path fill="#56a03c" d="M5 3h2v2H5z" /><path fill="#e86848" d="M2 6h2v2H2z" /><path fill="#a04870" d="M5 6h2v2H5z" /></svg>
+              {badge > 0 && <span className="absolute -top-2 -end-2 min-w-[20px] px-1 py-1 text-center font-arcade text-[8px] rounded-full bg-[#ff4a5e] text-white border-2 border-[#1c1a30]">{badge > 9 ? '9+' : badge}</span>}
+            </a>
+          )}
+          {!kids && (
+            <a href="#/settings" aria-label="Settings" className="gb-dialog shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              <svg viewBox="0 0 11 11" className="h-[17px] w-[17px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M4 0h3v2h1V1h2v2H9v1h2v3H9v1h1v2H8V9H7v2H4V9H3v1H1V8h1V7H0V4h2V3H1V1h2v1h1zM4 4v3h3V4z" /></svg>
             </a>
           )}
         </header>
@@ -399,7 +436,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
           </div>
         </div>
 
-        <RoomBar games={games} selected={selected?.id ?? null} onSelectRoom={onSelectRoom} onPlay={(id) => { savePos(); onPlay(id); }} />
+        <RoomBar games={kids ? games : [PHONE, ...games]} selected={selected?.id ?? null} onSelectRoom={onSelectRoom} onPlay={play} />
 
         <div className="shrink-0 flex items-center justify-between px-2 pt-1">
           <DPad onDir={press} />
@@ -409,7 +446,10 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
           </div>
         </div>
       </div>
+      {lifting && <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b0820]/70" aria-hidden="true"><div className="phone-up" /></div>}
       <style>{`
+        .phone-up { width: min(100vw, 460px); height: 100dvh; background: linear-gradient(160deg, #3b2f7a, #1d2450 60%, #141a38); border: 10px solid #14122a; border-radius: 34px; transform-origin: 50% 100%; animation: phone-up .36s cubic-bezier(.2,.8,.3,1) both; }
+        @keyframes phone-up { from { transform: translateY(70%) scale(.25) rotate(-8deg); } to { transform: none; } }
         .gb-dialog { background: #faf6e6; color: #1c1a30; border: 3px solid #2a3570; border-radius: 4px; box-shadow: inset 0 0 0 2px #faf6e6, inset 0 0 0 4px #7a96d8, 0 3px 0 rgba(0,0,0,0.35); }
         .gb-dialog .gb-cursor { color: #c0386a; }
       `}</style>
@@ -457,7 +497,7 @@ function DialogBox({ d, onPick }: { d: Dialog; onPick: (i: number) => void }) {
           <div className="font-pixel text-[13px] leading-tight mt-1 opacity-90">{g.blurb}</div>
           <div className="flex items-center gap-4 mt-1">
             {g.status === 'ready' ? (
-              <>{opt(t('PLAY', 'לשחק'), 0)}{opt(t('BACK', 'חזרה'), 1)}</>
+              <>{opt(g.id === PHONE.id ? 'PICK UP' : t('PLAY', 'לשחק'), 0)}{opt(t('BACK', 'חזרה'), 1)}</>
             ) : (
               <>
                 <span className="font-arcade text-[9px] animate-pulse">{t('COMING SOON', 'בקרוב')}</span>

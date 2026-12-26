@@ -493,6 +493,13 @@ function prop(p: Painter, o: Prop) {
       p.vline(X + 10, Y + 18, 6, 0);
       break;
     }
+    case 'sidetable': {
+      p.use(PAL.wood);
+      p.rect(X + 3, Y + 11, 2, 5, 0); p.rect(X + 11, Y + 11, 2, 5, 0); // legs
+      p.box(X, Y + 1, W, 12, 0, 2);
+      p.hline(X + 1, Y + 2, W - 2, 3); p.hline(X + 1, Y + 11, W - 2, 1);
+      break;
+    }
     case 'plant': {
       p.use(PAL.pot);
       p.rect(X + 4, Y + 9, 8, 6, 0); p.rect(X + 5, Y + 10, 6, 4, 2);
@@ -826,6 +833,26 @@ const BUNNY_PALS: Pal[] = [
   ['#181818', '#303030', '#e0d8d0', '#fafaf6'], // Dutch black-and-white
   ['#2c2c34', '#7c808a', '#c8c8cc', '#f6f6f2'], // grey-and-white
 ];
+/** The phone on the side table. It lights up and buzzes now and then, and more often when something new is waiting. */
+export function drawPhone(p: Painter, x: number, y: number, now: number, waiting: boolean) {
+  const beat = now % (waiting ? 2200 : 5200), buzz = beat < 520;
+  const X = x + 4 + (buzz ? (Math.floor(now / 55) % 2 ? 1 : -1) : 0), Y = y - 2;
+  p.fill(X, Y, 9, 14, '#14122a'); p.fill(X + 1, Y - 1, 7, 16, '#14122a');
+  p.fill(X + 1, Y + 1, 7, 11, buzz ? '#d8f6ff' : '#7fd4f2');
+  // what is on its screen: a clock, a few apps and a heart
+  p.fill(X + 2, Y + 2, 5, 1, '#2a3570');
+  p.fill(X + 2, Y + 4, 2, 2, '#f0c040'); p.fill(X + 5, Y + 4, 2, 2, '#56a03c');
+  p.fill(X + 2, Y + 7, 2, 2, '#e86848'); p.fill(X + 5, Y + 7, 2, 2, '#a04870');
+  p.fill(X + 2, Y + 10, 5, 1, '#2a3570');
+  p.fill(X + 3, Y + 13, 3, 1, '#5a5880');
+  if (buzz) {
+    const c = '#fff0a0';
+    p.fill(x, Y + 3, 1, 3, c); p.fill(x - 2, Y + 1, 1, 7, c);
+    p.fill(x + 16, Y + 3, 1, 3, c); p.fill(x + 18, Y + 1, 1, 7, c);
+  }
+  if (waiting) { p.fill(X + 6, Y - 3, 5, 5, '#301010'); p.fill(X + 7, Y - 4, 3, 7, '#301010'); p.fill(X + 7, Y - 3, 3, 5, '#ff4a5e'); p.fill(X + 6, Y - 2, 5, 3, '#ff4a5e'); p.fill(X + 7, Y - 2, 1, 1, '#ffd0d6'); }
+}
+
 export function drawArrow(p: Painter, x: number, y: number, ready: boolean) {
   p.use(ready ? PAL.red : PAL.steel).bmp(x, y, ready ? ARROW : ARROW_SOON);
 }

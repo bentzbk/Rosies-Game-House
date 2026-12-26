@@ -1,6 +1,6 @@
 /**
- * The part that makes the site an app. It is added to every page by app/build.mjs, and does four things:
- * keeps the offline copy going (sw.js), moves to a new version by itself, offers to install, and turns alerts on and off.
+ * The part that makes the site an app. It is added to every page by app/build.mjs, and does five things:
+ * keeps the offline copy going (sw.js), moves to a new version by itself, offers to install, turns alerts on and off, and draws the way back to the house.
  * Pages reach it as window.GameHouse; without it they are ordinary web pages.
  */
 (() => {
@@ -28,6 +28,59 @@
     if (close) add('Not now', close);
     document.body.append(bar);
     if (ms) timer = setTimeout(() => { bar?.remove(); bar = null; }, ms);
+  }
+
+  // ---------------------------------------------------------------- getting around
+
+  /** The entry for a page this visit has already been to, so going there steps back instead of piling up. */
+  const bare = (u) => u.replace(/#\/?$/, '');
+  function goTo(to) {
+    const url = new URL(to, root).href, nav = window.navigation, at = nav?.currentEntry?.index ?? -1;
+    if (bare(url) === bare(location.href)) return;
+    const been = at > 0 && nav.entries().slice(0, at).reverse().find((e) => e.url && bare(e.url) === bare(url));
+    if (been) nav.traverseTo(been.key); else location.href = url;
+  }
+  const ICONS = {
+    house: '<path d="M3 11 12 3l9 8"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
+    phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    lists: '<path d="m4 6 1.5 1.5L8 5"/><path d="m4 12.5 1.5 1.5L8 11.5"/><path d="M11.5 6.5H20M11.5 13H20M11.5 19.5H20"/><circle cx="6" cy="19.5" r="1"/>',
+    trips: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M8 7v13M16 7v13"/>',
+  };
+  const PLACES = [['house', 'House', './'], ['phone', 'Phone', 'home/'], ['lists', 'Lists', 'home/#lists'], ['trips', 'Trips', 'home/#trips']];
+  let places = null;
+  /** The bar at the bottom of every page but the house itself and a running game: the first button always leads to the house. */
+  function showPlaces() {
+    if (behind || !document.body || /[?&]kids=1/.test(location.search)) return;
+    if (!places) { places = document.createElement('nav'); places.className = `gh-nav${onGames ? ' gh-games' : ''}`; places.setAttribute('aria-label', 'House and phone'); document.body.append(places); document.documentElement.classList.toggle('gh-with-nav', !onGames); }
+    const mine = mem.get('gh-home') === 'in', h = location.hash;
+    const now = here !== 'home/' && here !== 'home/index.html' ? '' : /^#lists/.test(h) ? 'lists' : /^#trips/.test(h) ? 'trips' : 'phone';
+    places.replaceChildren(...PLACES.filter(([id]) => id === 'house' || mine).map(([id, label, to]) => {
+      const a = document.createElement('a'); a.href = new URL(to, root).href; a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg><span>${label}</span>`;
+      if (id === now) a.setAttribute('aria-current', 'page');
+      a.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); goTo(to); });
+      return a;
+    }));
+  }
+  addEventListener('hashchange', showPlaces); addEventListener('storage', showPlaces); addEventListener('gamehouse', showPlaces);
+
+  /**
+   * Opened straight onto a deep page (an alert, an invite, an icon on the home screen), the app has nothing behind it, so the phone's
+   * back button would close it. At the first touch the pages above are put behind this one. (Browsers ignore pages added without a touch.)
+   */
+  function pagesBehind() {
+    if (!installed || behind || history.length > 1) return;
+    const above = onGames ? (/^#\/(play|online|t|players|room|settings)\b/.test(location.hash) ? ['./'] : []) : here === 'home/' && location.hash.length < 2 ? ['./'] : ['./', 'home/'];
+    const path = location.pathname;
+    addEventListener('popstate', () => { if (location.pathname !== path) location.reload(); }); // that page isn't loaded yet
+    const put = () => {
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      for (const e of ['pointerup', 'keydown']) removeEventListener(e, put, true);
+      if (history.length > 1 || !above.length) return;
+      const now = location.href, state = history.state;
+      above.forEach((p, i) => history[i ? 'pushState' : 'replaceState'](null, '', new URL(p, root)));
+      history.pushState(state, '', now);
+    };
+    for (const e of ['pointerup', 'keydown']) addEventListener(e, put, true);
   }
 
   // ---------------------------------------------------------------- new versions
@@ -91,43 +144,76 @@
     if (!r.ok) throw Object.assign(new Error(a.error || "Alerts couldn't be changed. Try again."), { status: r.status });
     return a;
   };
+  // One switch for this device, and a choice of what it is for. The games' half goes with the player's sign-in, the lists' half with the household's.
+  const HALF = { player: ['turns', 'live'], home: ['shopping', 'hearts'] };
+  function choice() {
+    try { const c = JSON.parse(mem.get('gh-alerts')); if (c && c.kinds) return c; } catch { /* none yet */ }
+    // before this page of settings there was a switch for the games and another for the lists: what was on stays on
+    const p = !!mem.get('gh-alerts-turns'), h = !!mem.get('gh-alerts-home'), any = p || h;
+    return { on: any, kinds: { turns: p || !any, live: p || !any, shopping: h || !any, hearts: h || !any } };
+  }
+  const wanted = (half, c) => (c.on ? HALF[half].filter((k) => c.kinds[k]) : []);
+  /** Tells the server what this device wants, unless it knows. */
+  async function register(half, token, c, sub) {
+    const kinds = wanted(half, c), note = kinds.length && sub ? `${sub.endpoint} ${kinds}` : null;
+    if (!token || mem.get(`gh-told-${half}`) === note && (note || !mem.get(half === 'home' ? 'gh-alerts-home' : 'gh-alerts-turns'))) return;
+    if (sub) await tell(half === 'home' ? 'home/alerts' : 'alerts', typeof token === 'function' ? token() : token, { sub: sub.toJSON(), ...(kinds.length ? { kinds } : { off: true }) });
+    mem.set(`gh-told-${half}`, note);
+  }
   const alerts = {
     /** 'on' and 'off', 'blocked' in the phone's settings, 'install' when an iPhone needs the app first, 'no' when this browser can't. */
-    state(kind) {
+    state() {
       if (test) return 'no'; // the game server doesn't know the test address
       if (apple && !installed) return 'install';
       if (!canAlert()) return 'no';
       if (Notification.permission === 'denied') return 'blocked';
-      return Notification.permission === 'granted' && mem.get(`gh-alerts-${kind}`) ? 'on' : 'off';
+      return Notification.permission === 'granted' && choice().on ? 'on' : 'off';
     },
-    async on(kind, token) {
-      // first, because phones only show the question straight after a tap
-      const yes = await Notification.requestPermission();
-      if (yes !== 'granted') { changed(); throw new Error('Alerts are blocked for this app. Allow notifications for it in your phone settings.'); }
-      const { key } = await (await fetch(`${SERVER}/api/alerts`)).json().catch(() => ({}));
-      if (!key) throw new Error("Alerts aren't switched on yet.");
-      let sub = await reg.pushManager.getSubscription();
-      if (sub && !same(sub.options.applicationServerKey, bytes(key))) { await sub.unsubscribe(); sub = null; }
-      sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
-      await tell(kind === 'home' ? 'home/alerts' : 'alerts', token, { sub: sub.toJSON() });
+    /** What is chosen, whether or not the switch is on: { turns, live, shopping, hearts }. */
+    get kinds() { return { ...choice().kinds }; },
+    wants: (kind) => alerts.state() === 'on' && !!choice().kinds[kind],
+    /** Changes the switch or a choice. `who` has a sign-in for each half that is signed in: { player, home }. */
+    async set({ on, kinds }, who) {
+      const old = choice(), c = { on: on ?? old.on, kinds: { ...old.kinds, ...kinds } };
+      let sub;
+      if (c.on) {
+        // first, because phones only show the question straight after a tap
+        const yes = await Notification.requestPermission();
+        if (yes !== 'granted') { changed(); throw new Error('Alerts are blocked for this app. Allow notifications for it in your phone settings.'); }
+        sub = await subscribe();
+      } else sub = await reg?.pushManager.getSubscription();
+      for (const half of ['player', 'home']) await register(half, who[half], c, sub);
+      mem.set('gh-alerts', JSON.stringify(c)); mem.set('gh-alerts-turns', null); mem.set('gh-alerts-home', null);
       // shows at once that this phone lets them through
-      if (!mem.get(`gh-alerts-${kind}`)) reg.showNotification('Alerts are on', { body: kind === 'home' ? "You'll hear about new shopping items." : "You'll hear when it's your turn.", tag: 'alerts', icon: new URL('app/icons/192.png', root).href, badge: new URL('app/icons/badge.png', root).href }).catch(() => {});
-      mem.set(`gh-alerts-${kind}`, sub.endpoint); changed();
+      if (c.on && !old.on) reg.showNotification('Alerts are on', { body: 'This is what they look like.', tag: 'alerts', icon: new URL('app/icons/192.png', root).href, badge: new URL('app/icons/badge.png', root).href }).catch(() => {});
+      changed();
     },
-    async off(kind, token) {
+    /** Signing out: this device hears nothing more for that half. The choice stays for the next sign-in. */
+    async forget(half, token) {
       const sub = await reg?.pushManager.getSubscription();
-      if (sub) await tell(kind === 'home' ? 'home/alerts' : 'alerts', token, { sub: sub.toJSON(), off: true });
-      mem.set(`gh-alerts-${kind}`, null); changed();
+      if (sub && (mem.get(`gh-told-${half}`) || mem.get(half === 'home' ? 'gh-alerts-home' : 'gh-alerts-turns'))) await tell(half === 'home' ? 'home/alerts' : 'alerts', token, { sub: sub.toJSON(), off: true });
+      mem.set(`gh-told-${half}`, null);
     },
-    /** Phones now and then give an app a new address for alerts. Called when a signed-in page opens. */
-    async mend(kind, token) {
-      if (alerts.state(kind) !== 'on' || !navigator.onLine) return;
-      const sub = await reg.pushManager.getSubscription();
-      if (!sub || sub.endpoint !== mem.get(`gh-alerts-${kind}`)) await alerts.on(kind, token).catch(() => {});
+    /** Called when a signed-in page opens: someone has just signed in, or the phone has given the app a new address for alerts, as they now and then do. */
+    async mend(half, token) {
+      if (alerts.state() !== 'on' || !navigator.onLine || !wanted(half, choice()).length) return;
+      try { const c = choice(); await register(half, token, c, await subscribe()); mem.set('gh-alerts', JSON.stringify(c)); mem.set(half === 'home' ? 'gh-alerts-home' : 'gh-alerts-turns', null); } catch { /* next time */ }
     },
     /** Tells the others in the house what was added to the shopping list. */
     added: (items, token) => tell('home/added', token, { items }),
   };
+  async function subscribe() {
+    const { key } = await (await fetch(`${SERVER}/api/alerts`)).json().catch(() => ({}));
+    if (!key) throw new Error("Alerts aren't switched on yet.");
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && !same(sub.options.applicationServerKey, bytes(key))) { await sub.unsubscribe(); sub = null; }
+    return sub ?? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+  }
+  /** Signed in to the home lists: the same Google account is then signed in for the games too. */
+  async function join(token) {
+    if (test || behind && !navigator.onLine || mem.get('rg-player')) return;
+    try { const r = await tell('home/player', token, {}); if (r.token && !mem.get('rg-player')) { mem.set('rg-player', JSON.stringify(r)); changed(); } } catch { /* the games still have their own sign-in */ }
+  }
   const same = (a, b) => { const x = new Uint8Array(a ?? 0); return x.length === b.length && x.every((v, i) => v === b[i]); };
 
   // ---------------------------------------------------------------- hearts
@@ -189,6 +275,7 @@
 
   function start() {
     if (behind) return;
+    showPlaces(); pagesBehind();
     if (mem.get('gh-updated')) { mem.set('gh-updated', null); say('Updated to the newest version.', { ms: 4000 }); }
     else if (!navigator.onLine) say(onGames ? "You're offline. The games still work, except playing a friend online." : "You're offline. This is the last copy on this device.", { ms: 5000 });
     window.addEventListener('offline', () => { if (calm()) say("You're offline. The last copy on this device still works.", { ms: 5000 }); });
@@ -209,7 +296,7 @@
   }
 
   window.GameHouse = {
-    installed, apple, behind, test, alerts, hearts: test ? null : hearts, install, ago, look, say,
+    installed, apple, behind, test, alerts, hearts: test ? null : hearts, install, ago, look, say, goTo, join,
     get canInstall() { return !!offer; },
     get build() { return build; },
     get kept() { return !!navigator.serviceWorker?.controller; },

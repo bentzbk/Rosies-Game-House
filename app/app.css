@@ -4,3 +4,14 @@
 .gh-bar span{flex:1;min-width:0}
 .gh-bar button{flex:none;min-height:44px;padding:0 12px;border:2px solid #2a3570;border-radius:4px;background:transparent;color:#1c1a30;font:600 15px system-ui,sans-serif;cursor:pointer}
 .gh-bar .gh-main{background:#2a3570;color:#faf6e6}
+/* The way around: always the same place, with the house first. On the games it belongs to the written pages only, never to the house or a running game. */
+.gh-nav{position:fixed;z-index:2147482000;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:6px 8px max(6px,env(safe-area-inset-bottom));background:#1c1a30;border-top:3px solid #2e2462}
+.gh-nav.gh-games{display:none}
+body:has([data-gh-bar]) .gh-nav.gh-games{display:flex}
+.gh-nav a{flex:1;max-width:132px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;color:#b9b6cf;font:600 12px/1 system-ui,sans-serif;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.gh-nav a:active{background:#2e2462}.gh-nav a:focus-visible{outline:3px solid #f0c040;outline-offset:-3px}
+.gh-nav a[aria-current]{color:#f0c040}
+.gh-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.gh-with-nav body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.gh-with-nav .gh-bar{bottom:calc(76px + env(safe-area-inset-bottom))}
+@media print{.gh-nav{display:none}}

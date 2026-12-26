@@ -23,7 +23,7 @@ Use `npm run dev` for development. The output is in `dist/`. The `#/` hash route
 - `src/online/`: sign-in, invite links and online games for two devices. `server/` is the server behind it, see [server/README.md](server/README.md).
 - `scripts/check-*.ts`: checks for the map and each game. Run one with `npx tsx scripts/check-map.ts`.
 - `public/assets/`: pictures and sounds. Credits are in `CREDITS.md`.
-- `home/`: the `/home/` redirect to the household dashboard, plus `2-index.html`, a reference copy of the dashboard page that is not deployed from here.
+- `home/`: the household dashboard (`2-index.html`), which is the phone in the living room, and the heart page. `demo.js` is made-up data for the test copy only (`home/?demo`).
 - `.github/workflows/`: `deploy-app.yml` puts the app live, `deploy-pages.yml` keeps the old address forwarding, and the checks that run on every pull request.
 
 ## How changes land
@@ -38,7 +38,8 @@ Work on a branch and open a pull request. The checks (type check, every `scripts
 
 - `app/build.mjs` adds the household dashboard at `/home/`, brings the fonts and the Firebase code into the site, adds `app/app.js` to every page and lists every file in `sw.js`.
 - `app/sw.js` keeps all of it on the device. A new version is fetched in the background, only the files that changed, and the page switches over on the house map or on a dashboard, never in the middle of a game.
-- `app/app.js` handles updates, installing and alerts, and refreshes the home lists while someone is on the games.
+- `app/app.js` handles updates, installing, alerts and the bar at the bottom (the house is always first), and refreshes the home lists while someone is on the games.
+- Everything starts from the house map. All settings are on one page, `src/settings/Settings.tsx` (`#/settings`). Don't add a switch anywhere else: a new kind of alert gets a line there and a name in `AlertKind`.
 - `node app/test.mjs dist` plays the whole thing through: install, no connection, a new version.
 - A dashboard that reads from Drive keeps its last copy with `public/dashboards/shared/offline-copy.js`. Use the same file for a new dashboard.
 - The branch `claude/phone-app` can be put at a test address in Firebase (`.github/workflows/test-app.yml`, commit message with `[publish]`).

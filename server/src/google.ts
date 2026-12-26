@@ -52,7 +52,7 @@ async function statement(env: Env, ring: Ring, token: string): Promise<Record<st
 }
 
 /** Who uses the home lists. Their page shows the sign-in it has with Firebase, and the lists themselves say whether that account may read them. */
-export async function readHousehold(env: Env, token: string | null): Promise<{ email: string; first: string }> {
+export async function readHousehold(env: Env, token: string | null): Promise<{ email: string; first: string; google: GoogleAccount | null }> {
   if (!env.LISTS_PROJECT) throw new Refuse(503, "Alerts for the home lists aren't switched on yet.");
   const c = await statement(env, LISTS, token ?? '');
   const email = String(c.email ?? '').toLowerCase();
@@ -62,7 +62,9 @@ export async function readHousehold(env: Env, token: string | null): Promise<{ e
   await r.body?.cancel();
   if (r.status === 401 || r.status === 403) throw new Refuse(403, "This account isn't on the home lists.");
   if (!r.ok) throw new Refuse(502, "Google isn't answering. Try again in a minute.");
-  return { email, first: String(c.name ?? '').trim().split(/\s+/)[0].slice(0, 20) || 'Someone' };
+  const sub = c.firebase?.sign_in_provider === 'google.com' ? c.firebase.identities?.['google.com']?.[0] : null, full = String(c.name ?? ''), first = full.trim().split(/\s+/)[0].slice(0, 20);
+  // Google's own number for the account, the same one the games' sign-in gets
+  return { email, first: first || 'Someone', google: typeof sub === 'string' && sub ? { sub, email, full, given: first } : null };
 }
 
 export async function readGoogle(env: Env, token: string, nonce: string): Promise<GoogleAccount> {

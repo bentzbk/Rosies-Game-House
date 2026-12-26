@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { NAME_RULE, cleanName, type Account, type Decision, type GameRow, type Kind, type Me, type Mine, type Phase, type SeatNo, type Standing } from '../../src/online/protocol';
 import { Refuse, answer, newId, type Answer, type Env } from './env';
 import { readGoogle, type GoogleAccount } from './google';
-import { makeKeys, send, type Alert, type Keys, type Subscription } from './push';
+import { makeKeys, send, type Alert, type AlertKind, type Keys, type Subscription } from './push';
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 180;
@@ -39,6 +39,8 @@ export class Players extends DurableObject<Env> {
       'CREATE TABLE IF NOT EXISTS widgets (key TEXT PRIMARY KEY, email TEXT NOT NULL, first TEXT NOT NULL, made INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS tries (key TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)',
     ]) ctx.storage.sql.exec(q);
+    // which of the alerts a phone wants, as ',turns,live,'; a phone from before there was a choice has none and gets them all
+    if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('alerts') WHERE name = 'kinds'").toArray().length) ctx.storage.sql.exec('ALTER TABLE alerts ADD COLUMN kinds TEXT');
     // accounts made before there were admins
     if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'admin'").toArray().length) ctx.storage.sql.exec('ALTER TABLE users ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
   }
@@ -177,15 +179,18 @@ export class Players extends DurableObject<Env> {
     });
   }
 
+  /** Someone of the home lists, already signed in there with Google: the same account plays online without a second sign-in. Whether they may play is decided as for anyone. */
+  fromHome(who: GoogleAccount) { return answer(async () => { const id = this.welcome(who); return { me: this.mine(id)!, token: await this.session(id) }; }); }
+
   // ---------------------------------------------------------------- alerts
 
-  alertMe(who: string, s: Subscription, on: boolean) {
+  alertMe(who: string, s: Subscription, on: boolean, kinds: AlertKind[] | null = null) {
     return answer(async () => {
       // a phone passed on to someone else must not keep the last person's alerts
       if (who.startsWith('home:')) this.rows("DELETE FROM alerts WHERE endpoint = ? AND who LIKE 'home:%'", s.endpoint); else this.rows("DELETE FROM alerts WHERE endpoint = ? AND who NOT LIKE 'home:%'", s.endpoint);
       if (!on) return true;
       this.limit(`alerts:${await sha(who)}`, 40, DAY, 'Too many changes for one day. Try again tomorrow.');
-      this.rows('INSERT INTO alerts (who, endpoint, p256dh, auth, at) VALUES (?, ?, ?, ?, ?)', who, s.endpoint, s.p256dh, s.auth, Date.now());
+      this.rows('INSERT INTO alerts (who, endpoint, p256dh, auth, at, kinds) VALUES (?, ?, ?, ?, ?, ?)', who, s.endpoint, s.p256dh, s.auth, Date.now(), kinds && `,${kinds.join()},`);
       // ten devices each is plenty; the oldest go
       this.rows('DELETE FROM alerts WHERE who = ? AND endpoint NOT IN (SELECT endpoint FROM alerts WHERE who = ? ORDER BY at DESC LIMIT 10)', who, who);
       return true;
@@ -198,11 +203,11 @@ export class Players extends DurableObject<Env> {
   }
   /** What a browser needs to turn alerts on. */
   async alertKey() { return (await this.keys()).pub; }
-  /** Tells every device of theirs. Returns how many of those took it. */
-  async alert(who: string[], a: Alert): Promise<number> {
+  /** Tells every device of theirs that wants this kind. Returns how many of those took it. */
+  async alert(who: string[], a: Alert, kind: AlertKind): Promise<number> {
     const keys = await this.keys();
     let reached = 0;
-    for (const w of who) await Promise.all(this.rows('SELECT * FROM alerts WHERE who = ?', w).map(async (r) => {
+    for (const w of who) await Promise.all(this.rows('SELECT * FROM alerts WHERE who = ? AND (kinds IS NULL OR instr(kinds, ?))', w, `,${kind},`).map(async (r) => {
       const how = await send(this.env, keys, { endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth }, a);
       if (how === 'gone') this.rows('DELETE FROM alerts WHERE endpoint = ?', r.endpoint);
       if (how === 'ok') reached++;
@@ -215,7 +220,7 @@ export class Players extends DurableObject<Env> {
       this.limit(`added:${await sha(by)}`, 100, DAY, 'Enough alerts for today.');
       const rest = this.rows("SELECT DISTINCT who FROM alerts WHERE who LIKE 'home:%' AND who <> ?", `home:${by}`).map((r) => r.who as string);
       const list = items.length > 4 ? `${items.slice(0, 3).join(', ')} and ${items.length - 3} more` : items.join(', ');
-      await this.alert(rest, { title: `${first} added to the shopping list`, body: list, page: 'home/', tag: 'shopping' });
+      await this.alert(rest, { title: `${first} added to the shopping list`, body: list, page: 'home/#lists/Shopping', tag: 'shopping' }, 'shopping');
       return true;
     });
   }
@@ -241,7 +246,7 @@ export class Players extends DurableObject<Env> {
           // kept before it is sent, so it is there in the app even if no phone takes the alert; the count says whether this call was first
           if (this.rows('INSERT OR IGNORE INTO hearts (id, sender, first, at) VALUES (?, ?, ?, ?) RETURNING id', id, email, first, now).length) {
             const rest = this.rows("SELECT DISTINCT who FROM alerts WHERE who LIKE 'home:%' AND who <> ?", `home:${email}`).map((r) => r.who as string);
-            if (await this.alert(rest, this.heartAlert(first, 1, `heart-${id}`))) this.rows('UPDATE hearts SET told = 1 WHERE id = ?', id);
+            if (await this.alert(rest, this.heartAlert(first, 1, `heart-${id}`), 'hearts')) this.rows('UPDATE hearts SET told = 1 WHERE id = ?', id);
           }
         }
       }
@@ -250,7 +255,7 @@ export class Players extends DurableObject<Env> {
       // whoever opens the page sees the hearts that were waiting for them; a widget only glances
       const waiting = widget ? 0 : this.rows('UPDATE hearts SET told = 1 WHERE sender <> ? AND told = 0 RETURNING id', email).length;
       return {
-        to: to.join(' and '), on: this.rows("SELECT 1 FROM alerts WHERE who LIKE 'home:%' AND who <> ? LIMIT 1", `home:${email}`).length > 0,
+        to: to.join(' and '), on: this.rows("SELECT 1 FROM alerts WHERE who LIKE 'home:%' AND who <> ? AND (kinds IS NULL OR instr(kinds, ',hearts,')) LIMIT 1", `home:${email}`).length > 0,
         told: id !== undefined && this.rows('SELECT told FROM hearts WHERE id = ?', id as string)[0]?.told === 1, last: last ?? null, waiting,
       };
     });
@@ -260,7 +265,7 @@ export class Players extends DurableObject<Env> {
     return answer(async () => {
       this.met(email, first);
       const w = this.rows('UPDATE hearts SET told = 1 WHERE sender <> ? AND told = 0 RETURNING id, first', email);
-      if (w.length && !(await this.alert([`home:${email}`], this.heartAlert(w[w.length - 1].first, w.length, 'heart-waiting')))) for (const h of w) this.rows('UPDATE hearts SET told = 0 WHERE id = ?', h.id);
+      if (w.length && !(await this.alert([`home:${email}`], this.heartAlert(w[w.length - 1].first, w.length, 'heart-waiting'), 'hearts'))) for (const h of w) this.rows('UPDATE hearts SET told = 0 WHERE id = ?', h.id);
       return true;
     });
   }

@@ -99,10 +99,21 @@ async function trade(code: string): Promise<string> {
 export const wentFrom = () => { try { return (JSON.parse(localStorage.getItem(GOING) ?? 'null') as Going | null)?.hash ?? '#/online'; } catch { return '#/online'; } };
 
 /** The installed app's own script (app/app.js). Missing on the plain web page. */
-export interface GameHouse { alerts: { state(kind: 'turns'): 'on' | 'off' | 'blocked' | 'install' | 'no'; on(kind: 'turns', token: string): Promise<void>; off(kind: 'turns', token: string): Promise<void>; mend(kind: 'turns', token: string): Promise<void> } }
-export const appScript = () => (window as Window & { GameHouse?: GameHouse }).GameHouse;
+export type AlertKind = 'turns' | 'live' | 'shopping' | 'hearts';
+export type AlertState = 'on' | 'off' | 'blocked' | 'install' | 'no';
+type Pass = string | (() => Promise<string>);
+export interface GameHouse {
+  alerts: {
+    state(): AlertState; kinds: Record<AlertKind, boolean>; wants(kind: AlertKind): boolean;
+    set(change: { on?: boolean; kinds?: Partial<Record<AlertKind, boolean>> }, who: { player?: Pass; home?: Pass }): Promise<void>;
+    mend(half: 'player' | 'home', pass: Pass): Promise<void>; forget(half: 'player' | 'home', pass: Pass): Promise<void>;
+  };
+  join(pass: Promise<string>): Promise<void>; install(): Promise<void>; ago(ms: number): string;
+  installed: boolean; apple: boolean; canInstall: boolean; build: string; kept: boolean; test: boolean;
+}
+export const appScript = () => (window as unknown as { GameHouse?: GameHouse }).GameHouse;
 
-export const signOut = async () => { const s = session(), a = appScript()?.alerts; if (s && a?.state('turns') === 'on') await a.off('turns', s.token).catch(() => {}); await call('signout', 'POST').catch(() => {}); setSession(null); };
+export const signOut = async () => { const s = session(), a = appScript()?.alerts; if (s) await a?.forget('player', s.token).catch(() => {}); await call('signout', 'POST').catch(() => {}); setSession(null); };
 export const rename = async (name: string) => heard((await call<{ me: Mine }>('name', 'POST', { name })).me);
 export interface Standings { me: Mine; games: GameRow[]; asks: number }
 // The last list of games stays on the device, so it can still be read without a connection.

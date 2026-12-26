@@ -22,7 +22,6 @@ button.t{background:none;border:0;color:#f0c040;font:inherit;text-decoration:und
 details{border-top:1px solid #3a3757;padding-top:12px;align-self:stretch}summary{cursor:pointer;min-height:32px}details p{margin-top:8px}[hidden]{display:none!important}
 </style></head><body>
 <main>
-<div class="top"><a href="../">Games</a><a href="../home/">Home lists</a></div>
 <div id="mid">
 <div id="link" hidden><h2>Link the heart widget</h2><p id="linksay" class="mu"></p><a id="linkgo" class="b" hidden>Link it</a></div>
 <h1 id="title">Send a heart</h1>
@@ -31,7 +30,7 @@ details{border-top:1px solid #3a3757;padding-top:12px;align-self:stretch}summary
 <button id="in" class="b" type="button" hidden>Sign in with Google</button>
 <p id="last" class="mu"></p>
 <p id="how" class="mu" hidden></p>
-<button id="alerts" class="b" type="button" hidden>Turn on alerts</button>
+<button id="alerts" class="b" type="button" hidden>Alerts in Settings</button>
 </div>
 <p id="widgets" class="mu" hidden><span></span> <button id="cancel" class="t" type="button">Unlink</button></p>
 <details id="put"><summary>Put the heart on your home screen</summary><p id="steps" class="mu"></p></details>
@@ -47,7 +46,7 @@ let me=null,known=false,to="";
 const token=()=>me.getIdToken();
 function draw(){
  $("in").hidden=!known||!!me;$("title").textContent=to?`Send ${to} a heart`:"Send a heart";$("heart").setAttribute("aria-label",$("title").textContent);
- const a=me&&GH?GH.alerts.state("home"):"";$("alerts").hidden=a!=="off";$("how").hidden=!["off","blocked","install"].includes(a);
+ const a=me&&GH?GH.alerts.state():"";$("alerts").hidden=a!=="off";$("how").hidden=!["off","blocked","install"].includes(a);
  $("how").textContent=a==="off"?"To get hearts on this phone, turn on alerts.":a==="blocked"?"Alerts are blocked, so hearts can't reach this phone. Allow notifications for this app in the phone's settings.":"To get hearts on this iPhone, add the app to your home screen, open it from there and turn on alerts.";
 }
 async function go(){
@@ -60,7 +59,7 @@ async function go(){
 }
 $("heart").onclick=()=>{if(!H){say("Hearts work only in the live app.",true);return}if(!H.add())return;$("heart").className="go";say(me?"Sending…":known?"Sign in once with the Google account you use for the home lists. Then your heart goes out.":"Sending…");if(me)go();else if(known)$("heart").className=""};
 $("in").onclick=async()=>{try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){say(e.message,true)}};
-$("alerts").onclick=async()=>{$("alerts").disabled=true;try{await GH.alerts.on("home",token());say("Alerts are on. Hearts and new shopping items will reach this phone.")}catch(e){say(e.message,true)}$("alerts").disabled=false;draw()};
+$("alerts").onclick=()=>{location.href="../#/settings"};
 // The widget app opens this page with ?widget=, a fingerprint of a secret that only it has. The code made here is of no use to anything else.
 const want=/^[0-9a-f]{64}$/.exec(new URLSearchParams(location.search).get("widget")??"")?.[0];
 let made=0;
