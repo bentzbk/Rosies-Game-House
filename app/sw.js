@@ -96,7 +96,7 @@ self.addEventListener('push', (e) => {
   try { n = e.data.json(); } catch { /* a bare nudge */ }
   e.waitUntil(self.registration.showNotification(String(n.title ?? "Rosie's Game House"), {
     body: String(n.body ?? ''), tag: String(n.tag ?? 'game-house'), renotify: true,
-    icon: at(String(n.tag).startsWith('heart') ? 'app/icons/heart.png' : 'app/icons/192.png'), badge: at('app/icons/badge.png'), data: { page: String(n.page ?? '') },
+    icon: at(String(n.tag).startsWith('heart') ? 'app/icons/heart.png' : 'app/icons/rosie-192.png'), badge: at('app/icons/badge.png'), data: { page: String(n.page ?? '') },
   }));
 });
 self.addEventListener('notificationclick', (e) => {

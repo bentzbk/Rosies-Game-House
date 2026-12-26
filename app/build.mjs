@@ -59,7 +59,7 @@ for (const [url, [, version, name]] of firebase) {
 // 3. the app script on every page (privacy pages included, so the back button stays inside the app)
 for (const p of pages) {
   const u = up(p);
-  const head = `<link rel="manifest" href="${u}manifest.webmanifest"><link rel="icon" href="${u}app/icons/192.png"><link rel="apple-touch-icon" href="${u}app/icons/180.png"><link rel="stylesheet" href="${u}app/app.css"><script src="${u}app/app.js"></script>`;
+  const head = `<link rel="manifest" href="${u}manifest.webmanifest"><link rel="icon" href="${u}app/icons/rosie-192.png"><link rel="apple-touch-icon" href="${u}app/icons/rosie-180.png"><link rel="stylesheet" href="${u}app/app.css"><script src="${u}app/app.js"></script>`;
   let t = texts[p].replace(/\s*<link rel="preconnect"[^>]*>/g, '').replace(/(<title>[^<]*<\/title>)/, (m) => m + head);
   if (!t.includes('app/app.js')) throw new Error(`${p} has no title to put the app script after`);
   // the dashboards say what a page may load; an app description has to be on that list

@@ -185,7 +185,7 @@
       for (const half of ['player', 'home']) await register(half, who[half], c, sub);
       mem.set('gh-alerts', JSON.stringify(c)); mem.set('gh-alerts-turns', null); mem.set('gh-alerts-home', null);
       // shows at once that this phone lets them through
-      if (c.on && !old.on) reg.showNotification('Alerts are on', { body: 'This is what they look like.', tag: 'alerts', icon: new URL('app/icons/192.png', root).href, badge: new URL('app/icons/badge.png', root).href }).catch(() => {});
+      if (c.on && !old.on) reg.showNotification('Alerts are on', { body: 'This is what they look like.', tag: 'alerts', icon: new URL('app/icons/rosie-192.png', root).href, badge: new URL('app/icons/badge.png', root).href }).catch(() => {});
       changed();
     },
     /** Signing out: this device hears nothing more for that half. The choice stays for the next sign-in. */
