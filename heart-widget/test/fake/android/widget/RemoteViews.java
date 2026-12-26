@@ -1,0 +1,2 @@
+package android.widget;
+import java.util.*; public class RemoteViews { public final Map<Integer, Object> set = new HashMap<>(); public android.app.PendingIntent tap; public RemoteViews(String p, int l) { } public void setImageViewResource(int i, int r) { set.put(i, r); } public void setTextViewText(int i, CharSequence s) { set.put(i, s); } public void setViewVisibility(int i, int v) { } public void setContentDescription(int i, CharSequence s) { } public void setOnClickPendingIntent(int i, android.app.PendingIntent p) { tap = p; } }

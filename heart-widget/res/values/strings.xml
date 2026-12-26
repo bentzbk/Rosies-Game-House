@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="night">#1c1a30</color>
+    <string name="app">Game House heart</string>
+    <string name="widget">Send a heart</string>
+</resources>

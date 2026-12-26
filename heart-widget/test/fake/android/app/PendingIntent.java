@@ -1,0 +1,2 @@
+package android.app;
+import android.content.*; public class PendingIntent { public static final int FLAG_UPDATE_CURRENT = 1, FLAG_IMMUTABLE = 2; public Class<?> to; static PendingIntent of(Intent i) { PendingIntent p = new PendingIntent(); p.to = i.to; return p; } public static PendingIntent getBroadcast(Context c, int r, Intent i, int f) { return of(i); } public static PendingIntent getActivity(Context c, int r, Intent i, int f) { return of(i); } }

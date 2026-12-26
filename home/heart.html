@@ -16,12 +16,15 @@ h1{font-size:24px;margin:0}p{margin:0}.mu{color:#b9b6cf;font-size:15px}.bad{colo
 #heart:active svg{transform:translateY(6px);filter:drop-shadow(0 2px 0 #7d1f38)}#heart:focus-visible{outline:3px solid #faf6e6;outline-offset:8px;border-radius:12px}
 #heart.go svg{animation:beat .6s ease-in-out infinite}#heart.sent svg{animation:beat .45s ease-in-out 2}
 @keyframes beat{50%{transform:scale(1.12)}}@media (prefers-reduced-motion:reduce){#heart svg{animation:none!important}}
-button.b{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#f0c040;color:#1c1a30;font:600 16px system-ui,sans-serif;cursor:pointer}
+#link{align-self:stretch;background:#2a2745;border:2px solid #f0c040;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px}h2{font-size:19px;margin:0}
+a.b{display:inline-flex;align-items:center;text-decoration:none}button.b,a.b{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#f0c040;color:#1c1a30;font:600 16px system-ui,sans-serif;cursor:pointer}
+button.t{background:none;border:0;color:#f0c040;font:inherit;text-decoration:underline;padding:10px 6px;cursor:pointer}
 details{border-top:1px solid #3a3757;padding-top:12px;align-self:stretch}summary{cursor:pointer;min-height:32px}details p{margin-top:8px}[hidden]{display:none!important}
 </style></head><body>
 <main>
 <div class="top"><a href="../">Games</a><a href="../home/">Home lists</a></div>
 <div id="mid">
+<div id="link" hidden><h2>Link the heart widget</h2><p id="linksay" class="mu"></p><a id="linkgo" class="b" hidden>Link it</a></div>
 <h1 id="title">Send a heart</h1>
 <button id="heart" type="button" aria-label="Send a heart"><svg viewBox="0 0 13 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff5c7a" d="M2 0h3v1h1v1h1V1h1V0h3v1h1v1h1v3h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5v-1H4V9H3V8H2V7H1V6H0V2h1V1h1z"/><path fill="#ffc2cd" d="M2 2h2v1H3v1H2z"/></svg></button>
 <p id="say" role="status"></p>
@@ -30,6 +33,7 @@ details{border-top:1px solid #3a3757;padding-top:12px;align-self:stretch}summary
 <p id="how" class="mu" hidden></p>
 <button id="alerts" class="b" type="button" hidden>Turn on alerts</button>
 </div>
+<p id="widgets" class="mu" hidden><span></span> <button id="cancel" class="t" type="button">Unlink</button></p>
 <details id="put"><summary>Put the heart on your home screen</summary><p id="steps" class="mu"></p></details>
 </main>
 <script type="module">
@@ -57,12 +61,25 @@ async function go(){
 $("heart").onclick=()=>{if(!H){say("Hearts work only in the live app.",true);return}if(!H.add())return;$("heart").className="go";say(me?"Sending…":known?"Sign in once with the Google account you use for the home lists. Then your heart goes out.":"Sending…");if(me)go();else if(known)$("heart").className=""};
 $("in").onclick=async()=>{try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){say(e.message,true)}};
 $("alerts").onclick=async()=>{$("alerts").disabled=true;try{await GH.alerts.on("home",token());say("Alerts are on. Hearts and new shopping items will reach this phone.")}catch(e){say(e.message,true)}$("alerts").disabled=false;draw()};
+// The widget app opens this page with ?widget=, a fingerprint of a secret that only it has. The code made here is of no use to anything else.
+const want=/^[0-9a-f]{64}$/.exec(new URLSearchParams(location.search).get("widget")??"")?.[0];
+let made=0;
+async function widget(){
+ if(!H)return;
+ if(want){$("link").hidden=false;if(!me){$("linksay").textContent="Sign in first, and then link it here.";return}
+  $("linksay").textContent=`Its hearts will come from ${(me.displayName||me.email||"you").split(" ")[0]}.`;
+  if(Date.now()-made>8*60000){made=Date.now();try{const {code}=await H.widget(token,{challenge:want});$("linkgo").href=`intent://link?code=${code}#Intent;scheme=gamehouseheart;package=com.bbk.gamehouseheart;end`;$("linkgo").hidden=false}catch(e){made=0;$("linksay").textContent=e.status?e.message:"No connection right now. Open this again from the widget app."}}}
+ if(me)try{phones(await H.widget(token,{}))}catch{}
+}
+function phones({n}){$("widgets").hidden=!n;$("widgets").firstElementChild.textContent=n===1?"A heart widget is linked to you.":`${n} heart widgets are linked to you.`}
+$("linkgo").onclick=()=>{setTimeout(()=>{$("linksay").textContent="Done here if the widget app has opened. If it hasn't, start again from there.";$("linkgo").hidden=true},1500)};
+$("cancel").onclick=async()=>{if(!confirm("Unlink it? The widget stops sending hearts until you link it again."))return;try{phones(await H.widget(token,{off:true}))}catch{say("That didn't go through. Try again.",true)}};
 addEventListener("gamehouse",draw);
 addEventListener("online",()=>{if(H?.waiting)go()});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&H?.waiting)go()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(H?.waiting)go();if(want||!$("widgets").hidden)widget()});
 setInterval(()=>{if(H?.waiting&&me&&navigator.onLine&&!document.hidden)go()},20000);
 if(H?.waiting){$("heart").className="go";say("Sending…")}
 $("steps").textContent=GH?.apple?"Open this page in Safari, tap Share, then Add to Home Screen. It gets a heart icon of its own, and asks you to sign in once more. Each time you open it, it sends a heart.":"Touch and hold the Game House icon on your phone, then drag Send a heart onto your home screen. Each tap on it opens the app and sends a heart.";
-onAuthStateChanged(auth,u=>{me=u;known=true;$("heart").className="";if(!u){if(H?.waiting)say("Sign in once with the Google account you use for the home lists. Then your heart goes out.");else say("");draw();return}draw();go()});
+onAuthStateChanged(auth,u=>{me=u;known=true;$("heart").className="";if(!u){if(H?.waiting)say("Sign in once with the Google account you use for the home lists. Then your heart goes out.");else say("");draw();widget();return}draw();go();widget()});
 draw();
 </script></body></html>
