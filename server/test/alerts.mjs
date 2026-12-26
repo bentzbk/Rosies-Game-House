@@ -148,7 +148,7 @@ const id1 = 'aaaaaaaaaaaaaaaaaaaaaaaa', heart = (token, id) => call('home/heart'
 ok((await heart(await lists('three'), id1)).status === 403 && (await heart(a.token, id1)).status >= 400 && (await heart('', id1)).status >= 400, 'only the two people of the lists can send a heart');
 ok((await heart(one, 'x')).status === 400, 'a broken heart is refused');
 const h1 = await heart(one, id1), n1 = await p2.next('a heart');
-ok(h1.on && h1.told && h1.to === 'Two' && n1.title === 'One sent you a heart \u2764\uFE0F' && n1.page === 'heart/' && n1.tag === `heart-${id1}`, 'a heart reaches the other phone and says who it is from');
+ok(h1.on && h1.told && h1.to === 'Two' && n1.title === 'One sent you a heart \u2764\uFE0F' && n1.page === 'home/?send' && n1.tag === `heart-${id1}`, 'a heart reaches the other phone and says who it is from');
 await p1.quiet('not the phone of whoever sent it'); await pa.quiet('and no player of the games');
 ok((await heart(one, id1)).told === true, 'asking again about the same heart is fine'); await p2.quiet('and it is not sent twice');
 await Promise.all([heart(one, 'bbbbbbbbbbbbbbbbbbbbbbbb'), heart(one, 'bbbbbbbbbbbbbbbbbbbbbbbb')]); await p2.next('one of a pair'); await p2.quiet('not even when both arrive at once');
@@ -164,24 +164,7 @@ ok((await heart(two)).waiting === 1 && (await heart(two)).waiting === 0, 'or the
 await call('home/alerts', { token: two, body: { sub: p2.sub } }); await p2.quiet('and then need no alert');
 dead.add('two-phone'); const h3 = await heart(one, 'ffffffffffffffffffffffff'); ok(!h3.told && !h3.on, 'a phone that is gone counts as no alerts');
 
-// ---- the heart widget
 dead.delete('two-phone'); await call('home/alerts', { token: two, body: { sub: p2.sub } }); await p2.next('the heart from before');
-const proof = 'ab'.repeat(32), challenge = await google.sha(proof), ask = (token, body) => call('home/widget', { token, body }), w = (key, body = {}) => call('widget', { token: key, body });
-ok((await ask(await lists('three'), { challenge })).status === 403 && (await ask(a.token, { challenge })).status >= 400 && (await ask(one, { challenge: 'x' })).status === 400, 'only the two people of the lists can link a widget');
-const c1 = (await ask(one, { challenge })).code, trade = (code, p = proof) => call('widget/link', { body: { code, proof: p } });
-ok((await trade(c1, 'cd'.repeat(32))).status === 400 && (await trade(c1)).status === 400, 'a code is no use without the secret of the app that asked, and a wrong try ends it');
-const c2 = (await ask(one, { challenge })).code, k = (await trade(c2)).key;
-ok(/^[0-9a-f]{64}$/.test(k) && (await trade(c2)).status === 400, 'a code works once');
-const g1 = await w(k); ok(g1.me === 'One' && g1.to === 'Two' && g1.on && !g1.told, 'the widget knows who it is for');
-const g2 = await w(k, { id: 'widget-heart-0001' }), n2 = await p2.next('a heart from the widget');
-ok(g2.told && n2.title === 'One sent you a heart \u2764\uFE0F', 'one tap reaches the other phone'); await w(k, { id: 'widget-heart-0001' }); await p2.quiet('and asking again sends nothing');
-for (const [path, body] of [['home/heart', {}], ['home/added', { items: ['x'] }], ['home/widget', {}], ['me', undefined], ['players', undefined], ['alerts', { sub: p1.sub }]]) ok((await call(path, { token: k, body })).status >= 400, `the widget's key can't be used for ${path}`);
-ok((await w('')).status === 401 && (await w('ef'.repeat(32))).status === 401, 'no key, no heart');
-await call('home/alerts', { token: one, body: { sub: p1.sub, off: true } }); await heart(two, 'gggggggggggggggggggggggg');
-ok((await w(k)).last.first === 'Two' && (await heart(one)).waiting === 1, 'a glance shows the last heart and leaves it waiting for the page');
-ok((await ask(one, {})).n === 1 && (await ask(two, {})).n === 0, 'the page can say how many there are');
-ok((await ask(two, { off: true })).n === 0 && (await w(k)).status === 200 && (await ask(one, { off: true })).n === 0 && (await w(k, { id: 'widget-heart-0002' })).status === 401, 'its owner can cancel it, and then it stops'); await p2.quiet('nothing after that');
-const k2 = (await trade((await ask(one, { challenge })).code)).key; ok((await w(k2, { off: true })).status === 200 && (await w(k2)).status === 401, 'the app can give its key back');
 
 // ---- what a phone chose to hear about
 ok((await call('home/alerts', { token: two, body: { sub: p2.sub, kinds: ['hearts', 'turns'] } })).status === 200, 'only hearts, please');
@@ -197,5 +180,22 @@ const first = await call('home/player', { token: one, body: {} }); ok(first.stat
 ok((await call('me', { token: first.token })).me.id === first.me.id, 'and stays signed in');
 const same = await signIn(person('One', { sub: 'g-one', email: 'one@example.com', given: 'one' })); ok(same.me.id === first.me.id, "it is the same player as with the games' own sign-in");
 ok((await call('home/player', { token: await lists('three'), body: {} })).status === 403 && (await call('home/player', { token: await lists('one', { claims: { firebase: { sign_in_provider: 'password' } } }), body: {} })).status === 403 && (await call('home/player', { token: a.token, body: {} })).status >= 400, 'nobody else gets in this way');
+
+// ---- a phone signed up from the games only, by someone of the lists
+const off = (t, s) => call('home/alerts', { token: t, body: { sub: s.sub, off: true } }), pg = await phone('two-games');
+await off(two, p2);
+const tp = await call('home/player', { token: two, body: {} }); await call('players/' + tp.me.id, { token: boss.token, body: { what: 'ok' } });
+ok((await heart(one, 'jjjjjjjjjjjjjjjjjjjjjjjj')).on === false, 'no phone yet');
+await call('alerts', { token: tp.token, body: { sub: pg.sub } });
+ok(/a heart/.test((await pg.next('the heart that waited')).title), 'turning alerts on in the games brings the heart that waited');
+const g = await heart(one, 'kkkkkkkkkkkkkkkkkkkkkkkk'); ok(g.on && g.told && (await pg.next('a heart')).page === 'home/?send', 'and every heart after it');
+await pa.quiet('friends who only play get none'); await pb.quiet('nor does anyone else');
+await call('home/added', { token: one, body: { items: ['soap'] } }); ok((await pg.next('shopping')).body === 'soap', 'shopping too');
+await call('alerts', { token: tp.token, body: { sub: pg.sub, kinds: ['turns', 'live'] } }); ok((await heart(one, 'llllllllllllllllllllllll')).on === false, 'a phone that wants only the games gets only those'); await pg.quiet('no heart');
+await call('alerts', { token: tp.token, body: { sub: pg.sub, kinds: ['turns', 'hearts'] } }); await pg.next('the one that waited');
+await call('home/alerts', { token: two, body: { sub: pg.sub, kinds: ['hearts'] } }); await heart(one, 'mmmmmmmmmmmmmmmmmmmmmmmm'); await pg.next('once'); await pg.quiet('signed up both ways, it still rings once');
+await call('home/alerts', { token: two, body: { sub: pg.sub, kinds: ['shopping'] } }); ok((await heart(one, 'nnnnnnnnnnnnnnnnnnnnnnnn')).on === false, 'hearts off is off'); await pg.quiet('and quiet');
+await call('alerts', { token: a.token, body: { sub: pa.sub, kinds: ['turns', 'live', 'shopping', 'hearts'] } }); await heart(two, 'pppppppppppppppppppppppp'); await call('home/added', { token: two, body: { items: ['x'] } }); await pa.quiet("a friend's phone gets nothing from the household, whatever it asks for");
+for (const p of ['home/widget', 'widget', 'widget/link']) ok((await call(p, { token: one, body: {} })).status === 404, `${p} is gone`);
 console.log(`${passed} alert checks passed`);
 process.exit(0);

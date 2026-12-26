@@ -1,6 +1,6 @@
 /**
  * Turns the finished site in dist/ into the installable app: `npm run build:app`.
- *   1. puts the home dashboard at home/ and the heart button at heart/,
+ *   1. puts the home dashboard at home/,
  *   2. brings Google's fonts and the Firebase code into the site itself, so nothing outside is needed offline,
  *   3. adds the app script to every page,
  *   4. lists every file with its fingerprint in sw.js, which is what phones keep.
@@ -23,7 +23,8 @@ const files = async () => (await readdir(DIST, { recursive: true, withFileTypes:
 
 // 1. the dashboard, and the app's own files
 await cp(path.join(ROOT, 'home/2-index.html'), path.join(DIST, 'home/index.html'));
-for (const [from, to] of [['heart.html', 'index.html'], ['heart.webmanifest', 'heart.webmanifest']]) await cp(path.join(ROOT, 'home', from), path.join(DIST, 'heart', to));
+await mkdir(path.join(DIST, 'heart'), { recursive: true });
+await cp(path.join(ROOT, 'home/heart.html'), path.join(DIST, 'heart/index.html')); // an old address
 for (const f of ['app.css', 'icons']) await cp(path.join(HERE, f), path.join(DIST, 'app', f), { recursive: true });
 await put('app/app.js', (await readFile(path.join(HERE, 'app.js'), 'utf8')).replace('__SERVER__', SERVER));
 await cp(path.join(HERE, 'manifest.webmanifest'), path.join(DIST, 'manifest.webmanifest'));

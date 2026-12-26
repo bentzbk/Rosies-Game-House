@@ -108,6 +108,9 @@ export interface GameHouse {
     set(change: { on?: boolean; kinds?: Partial<Record<AlertKind, boolean>> }, who: { player?: Pass; home?: Pass }): Promise<void>;
     mend(half: 'player' | 'home', pass: Pass): Promise<void>; forget(half: 'player' | 'home', pass: Pass): Promise<void>;
   };
+  /** null on the test copy. go() sends what add() wrote down and answers with a line for the person. */
+  hearts: { waiting: number; add(): boolean; go(pass: () => Promise<string>): Promise<{ text: string; bad: boolean; sent?: number; to?: string; waiting?: number; last?: { first: string; at: number } | null }> } | null;
+  say(text: string, how?: { ms?: number }): void;
   join(pass: Promise<string>): Promise<void>; install(): Promise<void>; ago(ms: number): string;
   installed: boolean; apple: boolean; canInstall: boolean; build: string; kept: boolean; test: boolean;
 }

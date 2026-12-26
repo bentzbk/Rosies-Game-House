@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { householdPass } from '../shared/household';
+import { usesHomeLists } from '../shared/testCopy';
 import { appScript, session, type AlertState } from './api';
 import { Btn, Oops, Page, Panel } from './ui';
 
@@ -27,7 +29,7 @@ export function AlertOffer() {
     const s = session();
     if (!s || !app) return;
     setBusy(true); setErr('');
-    try { await app.alerts.set({ on: true, kinds: { turns: true, live: true } }, { player: s.token }); } catch (e) { setErr((e as Error).message); }
+    try { await app.alerts.set({ on: true, kinds: { turns: true, live: true } }, { player: s.token }); if (usesHomeLists()) void app.alerts.mend('home', householdPass); } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   };
   const later = () => { try { localStorage.setItem(LATER, String(Date.now())); } catch { /* asks again next time */ } window.dispatchEvent(new Event('gamehouse')); };
