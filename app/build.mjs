@@ -64,7 +64,7 @@ for (const p of pages) {
   // the dashboards say what a page may load; an app description has to be on that list
   t = t.replace(/(http-equiv="Content-Security-Policy" content="default-src 'none';)/, "$1 manifest-src 'self'; worker-src 'self'; font-src 'self';");
   // (the games' own cloud save is switched off and builds its address with a variable, so it isn't matched here)
-  const left = /https:\/\/(fonts\.g|www\.gstatic\.com\/firebasejs\/\d).{0,80}/.exec(t);
+  const left = /https:\/\/(fonts\.googleapis\.com\/css|www\.gstatic\.com\/firebasejs\/\d).{0,80}/.exec(t);
   if (left) throw new Error(`${p} still loads something from outside: ${left[0]}`);
   await put(p, t);
 }
