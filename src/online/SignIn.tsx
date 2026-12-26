@@ -42,7 +42,7 @@ export function Signed({ code }: { code: string }) {
 }
 
 /** Signed in, but not a player yet. Notices the yes by itself. */
-export function Pending() {
+export function Pending({ then = 'this page goes on by itself' }: { then?: string }) {
   const me = useMe();
   const isNew = me?.standing === 'new';
   useEffect(() => {
@@ -59,7 +59,8 @@ export function Pending() {
       {isNew ? (
         <>
           <p className="text-[21px] leading-tight">Ben or an admin has to approve you first.</p>
-          <p>You're signed in as <b>{me.name}</b>, and they can see that you asked. This page goes on by itself once one of them says yes, and the link you came with keeps working.</p>
+          <p>You're signed in as <b>{me.name}</b>, and they can see that you asked. Once one of them says yes, {then}, with nothing more to tap.</p>
+          <p>Nothing else to do here. If you close this page, open the same link again later.</p>
           <WhatsApp text={`I'd like to play in Rosie's Game House. I signed in as ${me.name}. Approve me here:`} link={linkTo('#/players')} label="Ask on WhatsApp" />
         </>
       ) : <p>You're signed in as <b>{me.name}</b>, but this account can't play online here. You can still play every game in the house on this device.</p>}

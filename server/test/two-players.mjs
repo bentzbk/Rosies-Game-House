@@ -154,9 +154,28 @@ await a.until((s) => s.table.result?.how === 'agreed', 'the agreed draw'); a.bye
 
 // ---- chess, live
 id = (await call('tables', { token: ann.token, body: { kind: 'chess', live: true, minutes: 5, seat: 1 } })).id;
+a = new Seat(ann, id); await a.ready; await a.until((s) => s.table?.phase === 'open', 'Ann in the game before anyone took the invite'); ok(!a.table.clock.running && a.table.seats[0] === null && a.table.here[1], 'she waits inside it');
+ok((await call('tables/' + id)).fromHere === true, 'the invite says she is there');
+a.say({ t: 'away' }); await sleep(100); ok((await call('tables/' + id)).fromHere === false, 'and when her screen goes off');
+await call(`tables/${id}/join`, { method: 'POST', token: bob.token }); await a.until((s) => s.table.phase === 'play', 'the start, though her screen is off');
+b = new Seat(bob, id); await b.ready; await b.until((s) => s.table?.phase === 'play', 'the start for Bob'); ok(!b.table.clock.running && b.table.met === false && !b.table.here[1], 'no clock runs while she is away');
+await sleep(600); b.say({ t: 'move', n: 0, from: sq('g1'), to: sq('f3') }); await b.until((s) => s.table.turn === 1, 'his first move without her'); ok(b.table.clock.left[0] === 300_000 && !b.table.clock.running, 'which costs him no time');
+b.bye(); await a.until((s) => !s.table.here[0], 'Bob to leave too');
+a.say({ t: 'hi', token: ann.token }); await a.until((s) => s.table.here[1], 'Ann to be back on the same line'); ok(a.table.phase === 'play' && a.table.turn === 1 && !a.table.clock.running, 'she finds his move, and still no clock');
+b = new Seat(bob, id); await b.ready; await a.until((s) => s.table.met && s.table.clock.running, 'the clock to start once they are together'); await b.until((s) => s.table?.clock.running, 'his clock too'); ok(a.table.clock.left[1] > 299_000, 'from the full time');
+b.bye(); await a.until((s) => !s.table.here[0], 'Bob to drop'); ok(a.table.clock.running, 'from then on the clock runs whoever is away');
+a.say({ t: 'resign' }); await a.until((s) => s.table.phase === 'over', 'the end'); a.bye();
+
+// a live rematch: one tap, and whoever tapped waits inside it
+a = new Seat(ann, id); b = new Seat(bob, id); await a.ready; await b.ready; await a.until((s) => s.table, 'the finished board'); await b.until((s) => s.table, 'the finished board');
+b.say({ t: 'rematch' }); await a.until((s) => s.table.rematch, 'his wish on her screen'); { const id2 = a.table.rematch; b.bye(); b = new Seat(bob, id2); await b.ready; await b.until((s) => s.table?.phase === 'wait', 'Bob waiting in the rematch'); ok(b.seat === 1 && b.table.options.minutes === 5, 'sides swapped, same settings');
+  b.bye(); await sleep(200); a.bye(); a = new Seat(ann, id2); await a.ready; await a.until((s) => s.table?.phase === 'play', 'the start when she comes, though he has stepped out'); ok(!a.table.clock.running, 'without a clock');
+  a.say({ t: 'resign' }); await a.until((s) => s.table.phase === 'over', 'the end'); a.bye(); }
+
+id = (await call('tables', { token: ann.token, body: { kind: 'chess', live: true, minutes: 5, seat: 1 } })).id;
 await call(`tables/${id}/join`, { method: 'POST', token: bob.token });
-a = new Seat(ann, id); await a.ready; await a.until((s) => s.table?.phase === 'wait', 'to wait for Bob'); ok(!a.table.clock.running, 'no clock runs before both are here');
-b = new Seat(bob, id); await b.ready; await a.until((s) => s.table.phase === 'play', 'the live start'); await b.until((s) => s.table?.phase === 'play', 'the live start');
+a = new Seat(ann, id); await a.ready; await a.until((s) => s.table?.phase === 'play', 'to be in it at once'); ok(!a.table.clock.running, 'no clock runs before both are here');
+b = new Seat(bob, id); await b.ready; await a.until((s) => s.table.clock.running, 'the live start'); await b.until((s) => s.table?.clock.running, 'the live start');
 await sleep(1100); await moves(a, b, 'e2e4');
 ok(a.table.clock.left[0] < 299_200 && a.table.clock.left[0] > 290_000 && a.table.clock.left[1] > 299_000, "only the mover's clock ran");
 b.bye(); await a.until((s) => !s.table.here[0], 'Bob to drop'); b = new Seat(bob, id); await b.ready; await b.until((s) => s.table?.turn === 1, 'Bob back at the same position');
@@ -175,6 +194,11 @@ a.bye(); a = new Seat(ann, id); await a.ready; await a.until((s) => s.slugs, 'th
 ok(a.slugs.state.hp === 20 && a.slugs.last.before.hp === 60 && a.slugs.last.acts.length === 1 && a.slugs.last.seat === 1, 'a returning player gets the last turn to watch and the state after it');
 b.say({ t: 'claim' }); await b.until((s) => s.log.filter((m) => m.t === 'no').length === 2, 'no win while Ann is here');
 a.say({ t: 'turn', n: 2, acts: [], state: { hp: 0 }, over: { winner: 0 } }); await b.until((s) => s.table.result?.winner === 0, 'the end'); a.bye(); b.bye();
+
+// ---- live Slugs: nobody wins because the other one hasn't come yet
+id = (await call('tables', { token: ann.token, body: { kind: 'slugs', live: true, map: 'yard', seat: 1 } })).id;
+await call(`tables/${id}/join`, { method: 'POST', token: bob.token });
+a = new Seat(ann, id); await a.ready; await a.until((s) => s.table, 'the battlefield'); a.say({ t: 'claim' }); await a.until((s) => s.log.some((m) => m.t === 'no'), 'no win over someone who has not been here'); a.say({ t: 'resign' }); await a.until((s) => s.table.phase === 'over', 'the end'); a.bye();
 
 // ---- leaving
 id = (await call('tables', { token: ann.token, body: { kind: 'chess', live: false } })).id;
