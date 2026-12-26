@@ -178,8 +178,13 @@ ui.keep.addEventListener('change',()=>void setKeeps('trip',ui.keep.checked));
 window.addEventListener('pagehide',()=>reset());
 window.addEventListener('pageshow',event=>{if (event.persisted) void openCopy();});
 void openCopy();
-ui.status.textContent='Checking whether Google Drive is configured…';
-try {
+if (window.GameHouse?.test) {
+  // Google opens the trip only for the real site's address
+  ui.connect.hidden=true; ui.keep.closest('label').hidden=true;
+  get('gate-title').textContent="The trip isn't in the test app";
+  ui.status.textContent="It can't connect to Google here. It still opens on the Game House web page.";
+} else try {
+  ui.status.textContent='Checking whether Google Drive is configured…';
   config=await readConfiguration();
   await prepareGoogle();
   ui.status.textContent='';

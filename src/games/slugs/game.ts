@@ -3,6 +3,7 @@
  * always wide: on an upright phone index.tsx turns it a quarter turn. The rules live in sim.ts; this file only shows and steers them.
  */
 import { isKidsMode, t } from '../../shared/kidsMode';
+import { isTestCopy } from '../../shared/testCopy';
 import { load, save } from '../../shared/storage';
 import { roundEnded } from '../../shared/playLimit';
 import { renderStatic } from '../../map/art';
@@ -700,7 +701,7 @@ export class Game {
     const sy = h * 0.79, k = Math.min(w / 390, h / 390) * 1.7;
     this.slugArt(cx - 62 * k / 2, sy, k, 0, 1, 'aim'); this.slugArt(cx + 66 * k / 2, sy, k, 1, -1, 'ok', 2);
     const bw = Math.min(300 * u, w * 0.4), bh = 62 * u, bx = w * 0.78 - bw / 2;
-    const online = !isKidsMode();
+    const online = !isKidsMode() && !isTestCopy();
     let y = online ? Math.max(8, h / 2 - 145 * u) : h / 2 - 101 * u;
     const st = load('slugs', 'stats', { played: 0, won: 0 });
     let by = this.button('mode-solo', bx, y, bw, bh, '#f2b632');

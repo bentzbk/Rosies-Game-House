@@ -11,6 +11,7 @@
   const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* no storage */ } } };
   const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const test = /^home-dashboard-bs--/.test(location.hostname); // a copy at a test address, never the real site
   const changed = () => window.dispatchEvent(new Event('gamehouse'));
 
   // ---------------------------------------------------------------- a line at the bottom of the screen
@@ -91,6 +92,7 @@
   const alerts = {
     /** 'on' and 'off', 'blocked' in the phone's settings, 'install' when an iPhone needs the app first, 'no' when this browser can't. */
     state(kind) {
+      if (test) return 'no'; // the game server doesn't know the test address
       if (apple && !installed) return 'install';
       if (!canAlert()) return 'no';
       if (Notification.permission === 'denied') return 'blocked';
@@ -159,7 +161,7 @@
   }
 
   window.GameHouse = {
-    installed, apple, behind, alerts, install, ago, look, say,
+    installed, apple, behind, test, alerts, install, ago, look, say,
     get canInstall() { return !!offer; },
     get build() { return build; },
     get kept() { return !!navigator.serviceWorker?.controller; },
