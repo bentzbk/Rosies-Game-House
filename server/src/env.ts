@@ -10,6 +10,8 @@ export interface Env {
   GOOGLE_CLIENT?: string;
   /** Google addresses that own the site, separated by commas. A secret, so it is never in the repository. */
   OWNERS?: string;
+  /** The home lists' Firebase project. Whoever its own rules let read the lists can get alerts about new shopping items. */
+  LISTS_PROJECT?: string;
   /** Tests only: the address of a pretend Google (server/test/fake-google.mjs). */
   FAKE_GOOGLE?: string;
 }

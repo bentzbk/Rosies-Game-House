@@ -1,0 +1,170 @@
+/**
+ * The part that makes the site an app. It is added to every page by app/build.mjs, and does four things:
+ * keeps the offline copy going (sw.js), moves to a new version by itself, offers to install, and turns alerts on and off.
+ * Pages reach it as window.GameHouse; without it they are ordinary web pages.
+ */
+(() => {
+  const root = new URL('../', document.currentScript.src);
+  const here = location.href.slice(root.href.length).split(/[?#]/)[0];
+  const onGames = here === '' || here === 'index.html';
+  const behind = new URLSearchParams(location.search).has('behind'); // opened out of sight, only to refresh the lists
+  const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* no storage */ } } };
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const test = /^home-dashboard-bs--/.test(location.hostname); // a copy at a test address, never the real site
+  const changed = () => window.dispatchEvent(new Event('gamehouse'));
+
+  // ---------------------------------------------------------------- a line at the bottom of the screen
+
+  let bar = null, timer;
+  function say(text, { button, tap, close, ms } = {}) {
+    if (behind || !document.body) return;
+    bar?.remove(); clearTimeout(timer);
+    bar = document.createElement('div');
+    bar.className = onGames ? 'gh-bar gh-top' : 'gh-bar'; bar.setAttribute('role', 'status');
+    const p = document.createElement('span'); p.textContent = text; bar.append(p);
+    const add = (label, f, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', () => { bar?.remove(); bar = null; f?.(); }); bar.append(b); };
+    if (button) add(button, tap, 'gh-main');
+    if (close) add('Not now', close);
+    document.body.append(bar);
+    if (ms) timer = setTimeout(() => { bar?.remove(); bar = null; }, ms);
+  }
+
+  // ---------------------------------------------------------------- new versions
+
+  /** True when nothing would be lost by loading the page again: the house map, or a dashboard where nobody is typing. */
+  function calm() {
+    if (behind) return false;
+    if (onGames) return /^(#\/?|#\/room\/[^/]*)?$/.test(location.hash);
+    const a = document.activeElement;
+    return document.hidden || (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && ![...document.querySelectorAll('input[type=text],textarea')].some((x) => x.value !== x.defaultValue));
+  }
+  let reg = null, build = '', waiting = null, turnedOver = false;
+  function settle() {
+    if (!calm()) return;
+    if (turnedOver) { turnedOver = false; mem.set('gh-updated', '1'); location.reload(); }
+    else if (waiting) { const w = waiting; waiting = null; w.postMessage('go'); }
+  }
+  function watch(w) {
+    if (!w) return;
+    const see = () => { if (w.state === 'installed' && navigator.serviceWorker.controller) { waiting = w; settle(); } if (w.state === 'installed' || w.state === 'activated') changed(); };
+    w.addEventListener('statechange', see); see();
+  }
+  const look = () => { if (reg && navigator.onLine) reg.update().catch(() => {}); };
+
+  if ('serviceWorker' in navigator) {
+    let had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { turnedOver = true; settle(); } had = true; ask(); });
+    const ask = () => { const c = navigator.serviceWorker.controller; if (!c) return; const ch = new MessageChannel(); ch.port1.onmessage = (e) => { build = String(e.data); changed(); }; c.postMessage('build', [ch.port2]); };
+    ask();
+    navigator.serviceWorker.register(new URL('sw.js', root), { scope: root.pathname, updateViaCache: 'none' }).then((r) => {
+      reg = r;
+      watch(r.waiting); watch(r.installing);
+      r.addEventListener('updatefound', () => watch(r.installing));
+      look();
+      setInterval(look, 30 * 60_000);
+      if (installed) { navigator.storage?.persist?.().catch(() => {}); r.periodicSync?.register('update', { minInterval: 12 * 3_600_000 }).catch(() => {}); }
+      changed();
+    }).catch(() => {});
+    for (const e of ['hashchange', 'focusout', 'visibilitychange']) (e === 'visibilitychange' ? document : window).addEventListener(e, () => { if (e === 'visibilitychange' && !document.hidden) look(); setTimeout(settle, 50); });
+  }
+
+  // ---------------------------------------------------------------- installing
+
+  let offer = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); offer = e; changed();
+    if (onGames && calm() && !/[?&]kids=/.test(location.search) && !mem.get('gh-no-install')) say('Keep the games and lists on this device, also offline.', { button: 'Install', tap: install, close: () => mem.set('gh-no-install', '1') });
+  });
+  window.addEventListener('appinstalled', () => { offer = null; changed(); });
+  async function install() { const o = offer; offer = null; if (o) { await o.prompt(); await o.userChoice.catch(() => {}); } changed(); }
+
+  // ---------------------------------------------------------------- alerts
+
+  // The game server sends them. Who is asking: a player's own sign-in, or the home lists' sign-in.
+  const SERVER = '__SERVER__';
+  const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const canAlert = () => !!reg && 'PushManager' in window && 'Notification' in window;
+  const tell = async (path, token, body) => {
+    const r = await fetch(`${SERVER}/api/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${await token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Alerts couldn't be changed. Try again.");
+  };
+  const alerts = {
+    /** 'on' and 'off', 'blocked' in the phone's settings, 'install' when an iPhone needs the app first, 'no' when this browser can't. */
+    state(kind) {
+      if (test) return 'no'; // the game server doesn't know the test address
+      if (apple && !installed) return 'install';
+      if (!canAlert()) return 'no';
+      if (Notification.permission === 'denied') return 'blocked';
+      return Notification.permission === 'granted' && mem.get(`gh-alerts-${kind}`) ? 'on' : 'off';
+    },
+    async on(kind, token) {
+      // first, because phones only show the question straight after a tap
+      const yes = await Notification.requestPermission();
+      if (yes !== 'granted') { changed(); throw new Error('Alerts are blocked for this app. Allow notifications for it in your phone settings.'); }
+      const { key } = await (await fetch(`${SERVER}/api/alerts`)).json().catch(() => ({}));
+      if (!key) throw new Error("Alerts aren't switched on yet.");
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && !same(sub.options.applicationServerKey, bytes(key))) { await sub.unsubscribe(); sub = null; }
+      sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+      await tell(kind === 'home' ? 'home/alerts' : 'alerts', token, { sub: sub.toJSON() });
+      mem.set(`gh-alerts-${kind}`, sub.endpoint); changed();
+    },
+    async off(kind, token) {
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) await tell(kind === 'home' ? 'home/alerts' : 'alerts', token, { sub: sub.toJSON(), off: true });
+      mem.set(`gh-alerts-${kind}`, null); changed();
+    },
+    /** Phones now and then give an app a new address for alerts. Called when a signed-in page opens. */
+    async mend(kind, token) {
+      if (alerts.state(kind) !== 'on' || !navigator.onLine) return;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub || sub.endpoint !== mem.get(`gh-alerts-${kind}`)) await alerts.on(kind, token).catch(() => {});
+    },
+    /** Tells the others in the house what was added to the shopping list. */
+    added: (items, token) => tell('home/added', token, { items }),
+  };
+  const same = (a, b) => { const x = new Uint8Array(a ?? 0); return x.length === b.length && x.every((v, i) => v === b[i]); };
+
+  // ---------------------------------------------------------------- the home lists, fetched while you are on the games
+
+  const FRESH = 10 * 60_000;
+  function fetchLists() {
+    if (!onGames || behind || !navigator.onLine || mem.get('gh-home') !== 'in' || Date.now() - Number(mem.get('gh-home-at') ?? 0) < FRESH || document.querySelector('iframe[data-gh]')) return;
+    const f = document.createElement('iframe');
+    f.dataset.gh = ''; f.hidden = true; f.title = 'Refreshing the home lists'; f.src = new URL('home/?behind', root).href;
+    document.body.append(f);
+    const done = () => f.remove();
+    window.addEventListener('message', (e) => { if (e.origin === location.origin && e.source === f.contentWindow && e.data === 'gh-lists-kept') setTimeout(done, 1500); });
+    setTimeout(done, 40_000);
+  }
+
+  function start() {
+    if (behind) return;
+    if (mem.get('gh-updated')) { mem.set('gh-updated', null); say('Updated to the newest version.', { ms: 4000 }); }
+    else if (!navigator.onLine) say(onGames ? "You're offline. The games still work, except playing a friend online." : "You're offline. This is the last copy on this device.", { ms: 5000 });
+    window.addEventListener('offline', () => { if (calm()) say("You're offline. The last copy on this device still works.", { ms: 5000 }); });
+    window.addEventListener('online', () => { look(); setTimeout(fetchLists, 2000); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fetchLists, 2000); });
+    setTimeout(fetchLists, 4000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  /** "Dec 26, 20:41", or how fresh it is when that is easier. */
+  function ago(ms) {
+    if (!ms) return 'never';
+    const m = Math.round((Date.now() - ms) / 60_000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const d = new Date(ms), time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? `today at ${time}` : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${time}`;
+  }
+
+  window.GameHouse = {
+    installed, apple, behind, test, alerts, install, ago, look, say,
+    get canInstall() { return !!offer; },
+    get build() { return build; },
+    get kept() { return !!navigator.serviceWorker?.controller; },
+  };
+  changed();
+})();

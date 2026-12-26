@@ -3,6 +3,7 @@ import type { GameProps } from '../../shared/types';
 import { ExitButton } from '../../shared/ExitButton';
 import { chessPlayers, firebaseConfig } from '../../shared/firebaseConfig';
 import { load, save } from '../../shared/storage';
+import { isTestCopy } from '../../shared/testCopy';
 import { Board, MoveList, Shell } from './Board';
 import { apply, inCheck, san, startPos, status, type Move, type Pos } from './rules';
 
@@ -21,11 +22,12 @@ export default function Chess({ onExit }: GameProps) {
     <Shell title="Coffee Table Chess" left={<ExitButton onExit={onExit} />}>
       <div className="w-full max-w-[480px] mx-auto px-4 mt-6 flex flex-col gap-3 text-center">
         <div className="text-6xl" aria-hidden="true">♞</div>
-        <button className="cx-btn cx-main" onClick={() => { window.location.hash = '#/online/chess'; }}>Play a friend online</button>
-        <p className="text-sm opacity-80 -mt-1">Live, or a move whenever each of you has a minute. You send them a link.</p>
+        {isTestCopy() ? <p className="text-sm opacity-80">Playing a friend online isn't in the test app.</p> : <>
+          <button className="cx-btn cx-main" onClick={() => { window.location.hash = '#/online/chess'; }}>Play a friend online</button>
+          <p className="text-sm opacity-80 -mt-1">Live, or a move whenever each of you has a minute. You send them a link.</p>
+        </>}
         <button className="cx-btn" onClick={() => setLocal(true)}>{saved?.moves.length ? 'Go on with the game on this device' : 'Two players on this device'}</button>
         <p className="text-sm opacity-80 -mt-1">No sign-in needed.</p>
-        <a href="https://home-dashboard-bs.web.app/#/play/chess" className="inline-flex justify-center min-h-11 items-center mt-4 underline text-sm">Open the household board</a>
       </div>
     </Shell>
   );

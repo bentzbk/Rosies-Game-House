@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { NAME_RULE, cleanName, type Account, type Decision, type GameRow, type Kind, type Me, type Mine, type Phase, type SeatNo, type Standing } from '../../src/online/protocol';
 import { Refuse, answer, newId, type Env } from './env';
 import { readGoogle, type GoogleAccount } from './google';
+import { makeKeys, send, type Alert, type Keys, type Subscription } from './push';
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 180;
@@ -27,6 +28,9 @@ export class Players extends DurableObject<Env> {
       'CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, uid TEXT NOT NULL, seen INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS games (id TEXT PRIMARY KEY, kind TEXT NOT NULL, live INTEGER NOT NULL, phase TEXT NOT NULL, a TEXT, b TEXT, tomove INTEGER NOT NULL, winner INTEGER, at INTEGER NOT NULL)',
       'CREATE INDEX IF NOT EXISTS games_a ON games (a, at)', 'CREATE INDEX IF NOT EXISTS games_b ON games (b, at)',
+      // one row for each phone and what it wants to hear about; who is a player's id, or home:<address>
+      'CREATE TABLE IF NOT EXISTS alerts (who TEXT NOT NULL, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (who, endpoint))',
+      'CREATE TABLE IF NOT EXISTS keys (one INTEGER PRIMARY KEY CHECK (one = 1), pub TEXT NOT NULL, key TEXT NOT NULL)',
       'CREATE TABLE IF NOT EXISTS tries (key TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)',
     ]) ctx.storage.sql.exec(q);
     // accounts made before there were admins
@@ -162,8 +166,47 @@ export class Players extends DurableObject<Env> {
       const games = this.rows("SELECT id FROM games WHERE (a = ? OR b = ?) AND phase <> 'over'", uid, uid).map((g) => g.id as string);
       // someone let back in later starts as an ordinary player
       if (d === 'no') this.rows("UPDATE users SET standing = 'no', admin = 0 WHERE id = ?", uid);
-      else { this.rows('DELETE FROM users WHERE id = ?', uid); this.rows('DELETE FROM sessions WHERE uid = ?', uid); }
+      else { this.rows('DELETE FROM alerts WHERE who = ?', uid); this.rows('DELETE FROM users WHERE id = ?', uid); this.rows('DELETE FROM sessions WHERE uid = ?', uid); }
       return games;
+    });
+  }
+
+  // ---------------------------------------------------------------- alerts
+
+  alertMe(who: string, s: Subscription, on: boolean) {
+    return answer(async () => {
+      // a phone passed on to someone else must not keep the last person's alerts
+      if (who.startsWith('home:')) this.rows("DELETE FROM alerts WHERE endpoint = ? AND who LIKE 'home:%'", s.endpoint); else this.rows("DELETE FROM alerts WHERE endpoint = ? AND who NOT LIKE 'home:%'", s.endpoint);
+      if (!on) return true;
+      this.limit(`alerts:${await sha(who)}`, 40, DAY, 'Too many changes for one day. Try again tomorrow.');
+      this.rows('INSERT INTO alerts (who, endpoint, p256dh, auth, at) VALUES (?, ?, ?, ?, ?)', who, s.endpoint, s.p256dh, s.auth, Date.now());
+      // ten devices each is plenty; the oldest go
+      this.rows('DELETE FROM alerts WHERE who = ? AND endpoint NOT IN (SELECT endpoint FROM alerts WHERE who = ? ORDER BY at DESC LIMIT 10)', who, who);
+      return true;
+    });
+  }
+  private async keys(): Promise<Keys> {
+    const find = () => this.rows('SELECT pub, key FROM keys')[0] as unknown as Keys | undefined;
+    if (!find()) { const k = await makeKeys(); this.rows('INSERT OR IGNORE INTO keys (one, pub, key) VALUES (1, ?, ?)', k.pub, k.key); }
+    return find()!;
+  }
+  /** What a browser needs to turn alerts on. */
+  async alertKey() { return (await this.keys()).pub; }
+  /** Tells every device of theirs. */
+  async alert(who: string[], a: Alert) {
+    const keys = await this.keys();
+    for (const w of who) await Promise.all(this.rows('SELECT * FROM alerts WHERE who = ?', w).map(async (r) => {
+      if ((await send(this.env, keys, { endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth }, a)) === 'gone') this.rows('DELETE FROM alerts WHERE endpoint = ?', r.endpoint);
+    }));
+  }
+  /** Someone put things on the shopping list: tell the rest of the household. */
+  added(by: string, first: string, items: string[]) {
+    return answer(async () => {
+      this.limit(`added:${await sha(by)}`, 100, DAY, 'Enough alerts for today.');
+      const rest = this.rows("SELECT DISTINCT who FROM alerts WHERE who LIKE 'home:%' AND who <> ?", `home:${by}`).map((r) => r.who as string);
+      const list = items.length > 4 ? `${items.slice(0, 3).join(', ')} and ${items.length - 3} more` : items.join(', ');
+      await this.alert(rest, { title: `${first} added to the shopping list`, body: list, page: 'home/', tag: 'shopping' });
+      return true;
     });
   }
 

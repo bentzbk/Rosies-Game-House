@@ -1,0 +1,103 @@
+/**
+ * Alerts from start to end: pretend phones turn them on, and a pretend delivery service opens what the server sends them.
+ *   node server/test/alerts.mjs http://localhost:8787      (server started as in server/README.md)
+ */
+import { createServer } from 'node:http';
+import { webcrypto as crypto } from 'node:crypto';
+import { OWNER, fakeGoogle, person } from './fake-google.mjs';
+const BASE = (process.argv[2] ?? 'http://localhost:8787').replace(/\/$/, ''), LISTS = 'test-lists', PORT = 8797;
+let passed = 0;
+const ok = (v, what) => { if (!v) { console.error('FAILED:', what); process.exit(1); } passed++; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const b64 = (b) => Buffer.from(b).toString('base64url'), un = (s) => new Uint8Array(Buffer.from(s, 'base64url')), text = (s) => new TextEncoder().encode(s);
+const google = await fakeGoogle();
+const call = async (path, { token, body, method } = {}) => {
+  const r = await fetch(BASE + '/api/' + path, { method: method ?? (body ? 'POST' : 'GET'), headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  return { status: r.status, ...(await r.json()) };
+};
+const signIn = async (p) => {
+  const proof = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
+  const r = await google.trip(`${BASE}/api/google/start?c=${await google.sha(proof)}&back=${encodeURIComponent(BASE + '/')}`, p);
+  return call('signin', { body: { code: r.to.split('#/signed/')[1], proof } });
+};
+
+// ---- the delivery service: it keeps what arrives, and phones open it with their own keys
+const post = [], dead = new Set();
+createServer((q, r) => { const parts = []; q.on('data', (c) => parts.push(c)); q.on('end', () => { const id = q.url.slice(1); if (dead.has(id)) { r.statusCode = 410; r.end(); return; } post.push({ id, headers: q.headers, body: Buffer.concat(parts) }); r.statusCode = 201; r.end(); }); }).listen(PORT, '127.0.0.1');
+const hkdf = async (key, salt, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', key, 'HKDF', false, ['deriveBits']), n * 8));
+async function phone(id) {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), auth = crypto.getRandomValues(new Uint8Array(16)), pub = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const open = async (b) => { // RFC 8291, the phone's side
+    const salt = b.subarray(0, 16), theirs = new Uint8Array(b.subarray(21, 21 + b[20])), shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', theirs, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, pair.privateKey, 256));
+    const secret = await hkdf(shared, auth, Buffer.concat([text('WebPush: info\0'), pub, theirs]), 32);
+    const key = await crypto.subtle.importKey('raw', await hkdf(secret, salt, text('Content-Encoding: aes128gcm\0'), 16), 'AES-GCM', false, ['decrypt']);
+    const out = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: await hkdf(secret, salt, text('Content-Encoding: nonce\0'), 12) }, key, b.subarray(21 + b[20])));
+    return JSON.parse(new TextDecoder().decode(out.subarray(0, out.lastIndexOf(2))));
+  };
+  return { id, sub: { endpoint: `http://localhost:${PORT}/${id}`, keys: { p256dh: b64(pub), auth: b64(auth) } }, async next(what) { for (let i = 0; i < 60; i++) { const n = post.findIndex((p) => p.id === id); if (n >= 0) { const [m] = post.splice(n, 1); return { ...(await open(m.body)), headers: m.headers }; } await sleep(50); } ok(false, `${id} waited for: ${what}`); }, async quiet(what) { await sleep(400); ok(!post.some((p) => p.id === id), what); } };
+}
+
+const { key } = await call('alerts');
+ok(un(key ?? '').length === 65, 'the page can ask for the key it needs');
+const boss = await signIn(person('Owner', { sub: 'the-owner', email: OWNER, given: 'Test Owner' }));
+const player = async (tag) => { const r = await signIn(person(tag)); await call('players/' + r.me.id, { token: boss.token, body: { what: 'ok' } }); return r; };
+const a = await player('Ann'), b = await player('Bob'), pa = await phone('ann-phone'), pb = await phone('bob-phone'), pb2 = await phone('bob-tablet');
+const stranger = await signIn(person('New'));
+ok((await call('alerts', { body: { sub: pa.sub } })).status === 401 && (await call('alerts', { token: stranger.token, body: { sub: pa.sub } })).status === 403, 'only approved players get alerts');
+for (const endpoint of ['https://example.com/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.example.com/x', 'https://fcm.googleapis.com:8443/x', 'https://127.0.0.1/', 'nonsense'])
+  ok((await call('alerts', { token: a.token, body: { sub: { ...pa.sub, endpoint } } })).status === 400, `alerts can't be sent to ${endpoint}`);
+ok((await call('alerts', { token: a.token, body: { sub: { ...pa.sub, keys: { p256dh: 'AAAA', auth: 'AAAA' } } } })).status === 400, 'broken keys are refused');
+for (const [p, s] of [[a, pa], [b, pb], [b, pb2]]) ok((await call('alerts', { token: p.token, body: { sub: s.sub } })).status === 200, `${s.id} turns alerts on`);
+
+// ---- chess by turns, with nobody looking
+const { id } = await call('tables', { token: a.token, body: { kind: 'chess', live: false, seat: 0 } });
+await call(`tables/${id}/join`, { token: b.token, method: 'POST' });
+const j = await pa.next('someone took the invite');
+ok(j.title.includes(b.me.name) && j.page === `#/t/${id}` && j.tag === id, 'the host hears that the invite was taken');
+ok(/^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=/.test(j.headers.authorization) && j.headers['content-encoding'] === 'aes128gcm' && j.headers.ttl, 'the delivery service gets what the standard asks for');
+{
+  const [, h, p, s] = /t=([\w-]+)\.([\w-]+)\.([\w-]+)/.exec(j.headers.authorization), c = JSON.parse(Buffer.from(p, 'base64url'));
+  ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await crypto.subtle.importKey('raw', un(key), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']), un(s), text(`${h}.${p}`)), 'the pass is signed with the key the page was given');
+  ok(c.aud === `http://localhost:${PORT}` && c.exp > Date.now() / 1000 && c.exp < Date.now() / 1000 + 86_400, 'the pass is for that service, for less than a day');
+}
+const seat = async (p) => { const ws = new WebSocket(BASE.replace(/^http/, 'ws') + `/api/tables/${id}/ws`), s = { ws, table: null }; ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.table) s.table = m.table; }; await new Promise((r) => { ws.onopen = r; }); ws.send(JSON.stringify({ t: 'hi', token: p.token })); for (let i = 0; i < 60 && !s.table; i++) await sleep(50); ok(s.table, 'sits down'); return s; };
+const sq = (s) => 'abcdefgh'.indexOf(s[0]) + (8 - Number(s[1])) * 8;
+const sa = await seat(a);
+sa.ws.send(JSON.stringify({ t: 'move', n: 0, from: sq('e2'), to: sq('e4') }));
+const m1 = await pb.next('a move'), m2 = await pb2.next('a move');
+ok(m1.title === 'Your turn in chess' && m1.body === `${a.me.name} played e4.` && m2.body === m1.body, 'every device of the next player hears about the move');
+await pa.quiet('the player who moved hears nothing');
+const sb = await seat(b);
+sb.ws.send(JSON.stringify({ t: 'move', n: 1, from: sq('e7'), to: sq('e5') }));
+await pa.quiet('no alert for someone who has the game open');
+sa.ws.close(); await sleep(200);
+dead.add('bob-tablet');
+sb.ws.send(JSON.stringify({ t: 'resign' }));
+ok((await pa.next('the end')).title === 'Your chess game is over', 'the end of a game is worth an alert');
+sb.ws.close(); await sleep(200);
+
+// ---- turning them off, and phones that are gone
+ok((await call('alerts', { token: b.token, body: { sub: pb.sub, off: true } })).status === 200, 'turns alerts off');
+const second = await call('tables', { token: b.token, body: { kind: 'slugs', live: false, seat: 0, map: 'yard' } });
+await call(`tables/${second.id}/join`, { token: a.token, method: 'POST' });
+await pb.quiet('nothing after turning them off');
+dead.delete('bob-tablet');
+const third = await call('tables', { token: b.token, body: { kind: 'chess', live: false, seat: 0 } });
+await call(`tables/${third.id}/join`, { token: a.token, method: 'POST' });
+await pb2.quiet('a phone that was gone is forgotten');
+
+// ---- the shopping list
+const lists = (who, twist = {}) => google.statement({ sub: 'f-' + who, email: `${who}@example.com`, full: `${who[0].toUpperCase()}${who.slice(1)} Tester`, given: who }, undefined, { claims: { iss: `https://securetoken.google.com/${LISTS}`, aud: LISTS, ...twist.claims }, ...(twist.forged ? { forged: true } : {}) });
+const one = await lists('one'), two = await lists('two'), p1 = await phone('one-phone'), p2 = await phone('two-phone');
+ok((await call('home/alerts', { token: one, body: { sub: p1.sub } })).status === 200 && (await call('home/alerts', { token: two, body: { sub: p2.sub } })).status === 200, 'both people of the household turn alerts on');
+ok((await call('home/alerts', { token: await lists('three'), body: { sub: p1.sub } })).status === 403, 'nobody else can');
+for (const [t, why] of [[await lists('one', { forged: true }), 'a forged sign-in'], [await lists('one', { claims: { aud: 'other' } }), "another project's sign-in"], [await lists('one', { claims: { email_verified: false } }), 'an unconfirmed address'], [await lists('one', { claims: { exp: 1 } }), 'an old sign-in'], [await google.statement({ sub: 'x', email: 'one@example.com', full: 'One' }, 'x'), 'a sign-in for the games'], [a.token, "a player's sign-in"], ['', 'no sign-in']])
+  ok((await call('home/added', { token: t, body: { items: ['milk'] } })).status >= 400, `${why} is refused`);
+await call('home/added', { token: one, body: { items: ['milk', ' eggs ', '', 5] } });
+const s1 = await p2.next('new items');
+ok(s1.title === 'One added to the shopping list' && s1.body === 'milk, eggs' && s1.page === 'home/', 'the other person hears what was added');
+await p1.quiet('the person who added it does not');
+await call('home/added', { token: two, body: { items: ['a', 'b', 'c', 'd', 'e', 'f'] } });
+ok((await p1.next('many')).body === 'a, b, c and 3 more', 'a long list is shortened');
+console.log(`${passed} alert checks passed`);
+process.exit(0);

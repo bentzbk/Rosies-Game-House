@@ -1,6 +1,6 @@
 # Rosie's Game House
 
-A React, TypeScript and Vite collection of mini-games set in Rosie's house. Every push to `main` builds the site and publishes it to GitHub Pages at https://bentzbk.github.io/Rosies-Game-House/.
+A React, TypeScript and Vite collection of mini-games set in Rosie's house. Every push to `main` builds the site and publishes it as an app at https://home-dashboard-bs.web.app/ (Firebase Hosting). The old address, https://bentzbk.github.io/Rosies-Game-House/, forwards there.
 
 ## Build locally
 
@@ -24,13 +24,24 @@ Use `npm run dev` for development. The output is in `dist/`. The `#/` hash route
 - `scripts/check-*.ts`: checks for the map and each game. Run one with `npx tsx scripts/check-map.ts`.
 - `public/assets/`: pictures and sounds. Credits are in `CREDITS.md`.
 - `home/`: the `/home/` redirect to the household dashboard, plus `2-index.html`, a reference copy of the dashboard page that is not deployed from here.
-- `.github/workflows/`: the GitHub Pages deploy, and the checks that run on every pull request.
+- `.github/workflows/`: `deploy-app.yml` puts the app live, `deploy-pages.yml` keeps the old address forwarding, and the checks that run on every pull request.
 
 ## How changes land
 
 AI assistants: read `AGENTS.md` first.
 
 Work on a branch and open a pull request. The checks (type check, every `scripts/check-*.ts`, and a production build) run on the pull request. Merging to `main` publishes the site.
+
+## The installable app
+
+`npm run build:app` makes the same site as an app that installs from the browser, works offline and updates itself. That is what goes live. `npm run build:site` makes the old address: a page that forwards, and the dashboards.
+
+- `app/build.mjs` adds the household dashboard at `/home/`, brings the fonts and the Firebase code into the site, adds `app/app.js` to every page and lists every file in `sw.js`.
+- `app/sw.js` keeps all of it on the device. A new version is fetched in the background, only the files that changed, and the page switches over on the house map or on a dashboard, never in the middle of a game.
+- `app/app.js` handles updates, installing and alerts, and refreshes the home lists while someone is on the games.
+- `node app/test.mjs dist` plays the whole thing through: install, no connection, a new version.
+- A dashboard that reads from Drive keeps its last copy with `public/dashboards/shared/offline-copy.js`. Use the same file for a new dashboard.
+- The branch `claude/phone-app` can be put at a test address in Firebase (`.github/workflows/test-app.yml`, commit message with `[publish]`).
 
 ## History of this copy
 
@@ -44,7 +55,7 @@ Cloud sync and the old Firebase chess board (`src/games/chess/household.tsx`) ar
 
 The game map uses the original hand-drawn floor-plan layout. No other real-world household data (addresses, routes, venues, accounts) belongs in this repo.
 
-The `/home/` route forwards to the existing household dashboard at https://home-dashboard-bs.web.app/home/, which keeps its own Google sign-in. The dashboard app itself is not part of this public build.
+The household dashboard is `home/2-index.html`, live at https://home-dashboard-bs.web.app/home/. It has its own Google sign-in, and its lists are in Firestore, never in this repository.
 
 ## Kids mode (example)
 

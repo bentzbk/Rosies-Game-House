@@ -7,8 +7,9 @@ import { startSync } from './shared/sync';
 void startSync();
 
 // Phones keep old copies of this page. Compare against the live build id and reload once if stale.
+// The installed app has its own way of moving to a new version (app/app.js), so this is for plain web pages.
 declare const __BUILD_ID__: string;
-if (typeof __BUILD_ID__ === 'string' && !__BUILD_ID__.startsWith('local')) {
+if (typeof __BUILD_ID__ === 'string' && !__BUILD_ID__.startsWith('local') && !navigator.serviceWorker?.controller) {
   fetch(`./version.json?t=${Date.now()}`, {cache: 'no-store'})
     .then((r) => (r.ok ? r.json() : null))
     .then((v) => {

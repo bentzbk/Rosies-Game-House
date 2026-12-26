@@ -1,0 +1,50 @@
+# Builds the installable app and puts it at a separate test address in Firebase. It never touches the live site.
+# GitHub signs in to Google with its own short-lived pass, so there is no key to keep. The pass works for this branch only.
+name: Test app
+on:
+  push:
+    branches: [claude/phone-app]
+permissions:
+  contents: read
+concurrency:
+  group: test-app
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:app
+      - run: node app/test.mjs dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: dist
+          include-hidden-files: false
+  # Only when the commit message says [publish].
+  publish:
+    needs: build
+    if: contains(github.event.head_commit.message, '[publish]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: dist
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/238787107763/locations/global/workloadIdentityPools/github/providers/game-house
+          service_account: github-publisher@home-dashboard-bs.iam.gserviceaccount.com
+      # A channel is a separate copy at its own address. The live pages are a different channel, which this never names.
+      - run: |
+          set -o pipefail
+          npx --yes firebase-tools@14 hosting:channel:deploy app-test --project home-dashboard-bs --expires 30d --no-authorized-domains | tee out.txt
+          grep -o 'https://[a-z0-9.-]*\.web\.app' out.txt | sort -u >> "$GITHUB_STEP_SUMMARY"
