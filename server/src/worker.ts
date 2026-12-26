@@ -52,7 +52,8 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   if (a === 'alerts' && !id) {
     if (!post) return json({ key: await all.alertKey() });
     const me = await need(), b = await body();
-    open(await all.alertMe(me.id, readSubscription(env, b.sub), b.off !== true, readKinds(b.kinds, ['turns', 'live'])));
+    open(await all.alertMe(me.id, readSubscription(env, b.sub), b.off !== true, readKinds(b.kinds, ['turns', 'live', 'shopping', 'hearts'])));
+    if (b.off !== true) open(await all.heartsForPlayer(me.id));
     return json({ ok: true });
   }
   if (post && a === 'home') {
@@ -63,18 +64,12 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
       if (b.off !== true) open(await all.heartsWaiting(who.email, who.first));
       return json({ ok: true });
     }
-    if (id === 'widget') return json(b.challenge === undefined ? await all.widgets(who.email, b.off === true) : open(await all.widgetCode(who.email, who.first, b.challenge)));
     if (id === 'heart') return json(open(await all.heart(who.email, who.first, b.id)));
     if (id === 'added') {
       const items = (Array.isArray(b.items) ? b.items : []).filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 20).map((x) => x.trim().slice(0, 60));
       if (items.length) open(await all.added(who.email, who.first, items));
       return json({ ok: true });
     }
-  }
-  if (post && a === 'widget') {
-    const b = await body();
-    if (id === 'link') return json(open(await all.widgetLink(b.code, b.proof)));
-    return json(open(await all.widget(token, b.id, b.off === true)));
   }
   if (a === 'players') {
     const by = await signed();

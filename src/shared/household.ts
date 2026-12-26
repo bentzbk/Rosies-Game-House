@@ -15,7 +15,7 @@ function load() {
 }
 /** The address signed in to the home lists on this device, or null. */
 export async function household(): Promise<string | null> { const { auth } = await load(); return auth.currentUser?.email ?? null; }
-export async function householdPass(): Promise<string> { const { auth } = await load(); if (!auth.currentUser) throw new Error('Sign in first.'); return auth.currentUser.getIdToken(); }
+export async function householdPass(): Promise<string> { const { auth } = await load(); if (!auth.currentUser) throw Object.assign(new Error('Sign in first.'), { status: 401 }); return auth.currentUser.getIdToken(); }
 /** Google's own window. Call household() beforehand, so the code is there when the button is tapped. */
 export async function householdSignIn(): Promise<void> {
   const { lib, auth } = await load();

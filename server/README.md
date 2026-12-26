@@ -51,9 +51,7 @@ The three settings are for tests: they swap Google for a pretend one that the te
 
 Each phone chooses what it hears about (`AlertKind` in `src/push.ts`). Someone signed in to the home lists is signed in for the games too (`POST /api/home/player`), and is approved like anyone else.
 
-Phones that ask for it hear about their turn, a taken invite, a rematch and the end of a game, unless they have that game open. The home lists' page can also tell the rest of the household what was added to the shopping list (`/api/home/added`). It shows its Firebase sign-in, and the server asks the lists themselves whether that account may read them. The same two people can send each other a heart (`/api/home/heart`). Hearts are kept for 90 days, so one that no phone took still shows in the app, and goes out as an alert once the other one turns alerts on.
-
-The Android widget (`heart-widget/`) sends hearts without a page. The signed-in heart page asks for a one-time code (`/api/home/widget`), and the app trades it, with a secret only it has, for a key of its own (`/api/widget/link`). The key can send hearts and see the last one, nothing else (`/api/widget`). The server keeps only its fingerprint, and the heart page can cancel it.
+Phones that ask for it hear about their turn, a taken invite, a rematch and the end of a game, unless they have that game open. The home lists' page can also tell the rest of the household what was added to the shopping list (`/api/home/added`). It shows its Firebase sign-in, and the server asks the lists themselves whether that account may read them. The same two people can send each other a heart (`/api/home/heart`). Hearts are kept for 90 days, so one that no phone took still shows in the app, and goes out as an alert once the other one turns alerts on. A phone counts by its Google account: whether it was signed up from the lists or from the games, hearts and shopping reach it.
 
 What is sent can be read only by the phone (`src/push.ts`), and it goes only to browsers' own delivery services.
 

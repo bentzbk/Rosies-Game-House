@@ -144,13 +144,17 @@
     if (!r.ok) throw Object.assign(new Error(a.error || "Alerts couldn't be changed. Try again."), { status: r.status });
     return a;
   };
-  // One switch for this device, and a choice of what it is for. The games' half goes with the player's sign-in, the lists' half with the household's.
-  const HALF = { player: ['turns', 'live'], home: ['shopping', 'hearts'] };
+  // One switch for this device, and a choice of what it is for. A player's sign-in carries all of it, because Ben or Shay may be signed in on a phone
+  // for the games only and still wants hearts there; the server sends the lists' kinds to nobody else. The household's sign-in carries its own two.
+  const HALF = { player: ['turns', 'live', 'shopping', 'hearts'], home: ['shopping', 'hearts'] };
   function choice() {
-    try { const c = JSON.parse(mem.get('gh-alerts')); if (c && c.kinds) return c; } catch { /* none yet */ }
-    // before this page of settings there was a switch for the games and another for the lists: what was on stays on
-    const p = !!mem.get('gh-alerts-turns'), h = !!mem.get('gh-alerts-home'), any = p || h;
-    return { on: any, kinds: { turns: p || !any, live: p || !any, shopping: h || !any, hearts: h || !any } };
+    let c = null;
+    try { c = JSON.parse(mem.get('gh-alerts')); } catch { /* none yet */ }
+    if (c?.kinds && c.v === 2) return c;
+    // Before there was one switch, the games and the lists had one each. Whoever had either on has alerts on, for everything:
+    // the first version of the one switch left the other half off without saying so, and hearts never arrived.
+    const k = c?.kinds, pair = (a, b) => (k && (k[a] || k[b]) ? { [a]: !!k[a], [b]: !!k[b] } : { [a]: true, [b]: true });
+    return { v: 2, on: k ? !!c.on : !!(mem.get('gh-alerts-turns') || mem.get('gh-alerts-home')), kinds: { ...pair('turns', 'live'), ...pair('shopping', 'hearts') } };
   }
   const wanted = (half, c) => (c.on ? HALF[half].filter((k) => c.kinds[k]) : []);
   /** Tells the server what this device wants, unless it knows. */
@@ -174,7 +178,7 @@
     wants: (kind) => alerts.state() === 'on' && !!choice().kinds[kind],
     /** Changes the switch or a choice. `who` has a sign-in for each half that is signed in: { player, home }. */
     async set({ on, kinds }, who) {
-      const old = choice(), c = { on: on ?? old.on, kinds: { ...old.kinds, ...kinds } };
+      const old = choice(), c = { v: 2, on: on ?? old.on, kinds: { ...old.kinds, ...kinds } };
       let sub;
       if (c.on) {
         // first, because phones only show the question straight after a tap
@@ -246,19 +250,17 @@
             try { a = await tell('home/heart', token(), { id }); } catch (e) { if (e.status === 403 || e.status === 429) { drop(); return { bad: true, text: e.message }; } throw e; }
             drop(); sent++;
           }
-        } catch { return { bad: true, text: queue().length ? 'No connection right now. Your heart is safe on this phone and goes out the next time the app is open with a connection.' : '' }; }
+        } catch (e) { return { bad: true, text: !queue().length ? '' : e.status === 401 ? 'Open the phone and sign in once. Your heart goes out then.' : 'No connection right now. Your heart is safe on this phone and goes out the next time the app is open with a connection.' }; }
         const them = a.to || 'The other one', it = sent > 1 ? `${sent} hearts` : 'Your heart', is = sent > 1 ? 'are' : 'is';
         return { ...a, sent, bad: false, text: !sent ? '' : a.told ? `${it} ${is} on the way${a.to ? ` to ${a.to}` : ''}.`
           : a.on ? `${them}'s phone didn't take the alert. ${it} ${is} in the app, to see when it's next opened.`
-          : `${them} hasn't switched alerts on yet. ${it} ${is} saved and will go to their phone as soon as they do.` };
+          : `${them} has no phone with alerts on. ${it} ${is} waiting, and will be there when they open the app or turn on alerts in its Settings.` };
       })().finally(() => { going = null; });
       return going;
     },
   };
-  /** The heart widget app: `{ challenge }` gets it a one-time code, `{}` counts the linked phones, `{ off: true }` cancels them. */
-  hearts.widget = (token, body) => tell('home/widget', token(), body);
-  // Opened from the heart icon on the home screen. The address loses its ?send at once, so going back or reopening the app doesn't send another.
-  if (here === 'heart/' && new URLSearchParams(location.search).has('send')) { hearts.add(); history.replaceState(null, '', location.pathname); }
+  // Opened from a heart's alert, or from the heart icon on the home screen: that tap was the heart. The address loses its ?send at once, so going back or reopening the app doesn't send another.
+  if (here === 'home/' && !behind && !test && new URLSearchParams(location.search).has('send')) { hearts.add(); history.replaceState(null, '', location.pathname); }
 
   // ---------------------------------------------------------------- the home lists, fetched while you are on the games
 
@@ -277,7 +279,7 @@
     if (behind) return;
     showPlaces(); pagesBehind();
     if (mem.get('gh-updated')) { mem.set('gh-updated', null); say('Updated to the newest version.', { ms: 4000 }); }
-    else if (!navigator.onLine) say(onGames ? "You're offline. The games still work, except playing a friend online." : "You're offline. This is the last copy on this device.", { ms: 5000 });
+    else if (!navigator.onLine) say(hearts.waiting && !onGames ? "You're offline. Your heart is safe on this phone and goes out when there's a connection." : onGames ? "You're offline. The games still work, except playing a friend online." : "You're offline. This is the last copy on this device.", { ms: 5000 });
     window.addEventListener('offline', () => { if (calm()) say("You're offline. The last copy on this device still works.", { ms: 5000 }); });
     window.addEventListener('online', () => { look(); setTimeout(fetchLists, 2000); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fetchLists, 2000); });
