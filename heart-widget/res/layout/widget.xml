@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/card"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:gravity="center" android:background="@drawable/card" android:padding="6dp">
+    <ImageView android:id="@+id/heart" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scaleType="fitCenter" android:src="@drawable/heart" android:contentDescription="@string/widget" />
+    <TextView android:id="@+id/say" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
+        android:textColor="#faf6e6" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" android:text="@string/widget" />
+    <TextView android:id="@+id/from" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
+        android:textColor="#c9c5e0" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
+</LinearLayout>

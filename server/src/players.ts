@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { NAME_RULE, cleanName, type Account, type Decision, type GameRow, type Kind, type Me, type Mine, type Phase, type SeatNo, type Standing } from '../../src/online/protocol';
-import { Refuse, answer, newId, type Env } from './env';
+import { Refuse, answer, newId, type Answer, type Env } from './env';
 import { readGoogle, type GoogleAccount } from './google';
 import { makeKeys, send, type Alert, type AlertKind, type Keys, type Subscription } from './push';
 
@@ -34,6 +34,9 @@ export class Players extends DurableObject<Env> {
       // the people of the home lists as the server has met them, and the hearts they send each other; told is 0 until the other one's phone or page has it
       'CREATE TABLE IF NOT EXISTS home (email TEXT PRIMARY KEY, first TEXT NOT NULL, at INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS hearts (id TEXT PRIMARY KEY, sender TEXT NOT NULL, first TEXT NOT NULL, at INTEGER NOT NULL, told INTEGER NOT NULL DEFAULT 0)',
+      // the heart widget on a phone's home screen: a one-time code from the signed-in page, then a key that can send hearts and nothing else
+      'CREATE TABLE IF NOT EXISTS links (code TEXT PRIMARY KEY, challenge TEXT NOT NULL, email TEXT NOT NULL, first TEXT NOT NULL, until INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS widgets (key TEXT PRIMARY KEY, email TEXT NOT NULL, first TEXT NOT NULL, made INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS tries (key TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)',
     ]) ctx.storage.sql.exec(q);
     // which of the alerts a phone wants, as ',turns,live,'; a phone from before there was a choice has none and gets them all
@@ -231,7 +234,7 @@ export class Players extends DurableObject<Env> {
    * Sends a heart to everyone else on the lists, or with no `id` only says how things stand.
    * The page makes the id and may ask twice when the connection is bad: a heart it has already seen isn't sent again.
    */
-  heart(email: string, first: string, id: unknown) {
+  heart(email: string, first: string, id: unknown, widget = false) {
     return answer(async () => {
       this.met(email, first);
       if (id !== undefined) {
@@ -249,8 +252,8 @@ export class Players extends DurableObject<Env> {
       }
       const to = this.rows('SELECT first FROM home WHERE email <> ? ORDER BY at DESC', email).map((r) => r.first as string);
       const last = this.rows('SELECT first, at FROM hearts WHERE sender <> ? ORDER BY at DESC LIMIT 1', email)[0] as { first: string; at: number } | undefined;
-      // whoever asks sees the hearts that were waiting for them
-      const waiting = this.rows('UPDATE hearts SET told = 1 WHERE sender <> ? AND told = 0 RETURNING id', email).length;
+      // whoever opens the page sees the hearts that were waiting for them; a widget only glances
+      const waiting = widget ? 0 : this.rows('UPDATE hearts SET told = 1 WHERE sender <> ? AND told = 0 RETURNING id', email).length;
       return {
         to: to.join(' and '), on: this.rows("SELECT 1 FROM alerts WHERE who LIKE 'home:%' AND who <> ? AND (kinds IS NULL OR instr(kinds, ',hearts,')) LIMIT 1", `home:${email}`).length > 0,
         told: id !== undefined && this.rows('SELECT told FROM hearts WHERE id = ?', id as string)[0]?.told === 1, last: last ?? null, waiting,
@@ -265,6 +268,49 @@ export class Players extends DurableObject<Env> {
       if (w.length && !(await this.alert([`home:${email}`], this.heartAlert(w[w.length - 1].first, w.length, 'heart-waiting'), 'hearts'))) for (const h of w) this.rows('UPDATE hearts SET told = 0 WHERE id = ?', h.id);
       return true;
     });
+  }
+
+  // ---------------------------------------------------------------- the heart widget (heart-widget/)
+
+  /** The signed-in page asks for a code for the widget app that sent this challenge. Only that app can use it, once, within ten minutes. */
+  widgetCode(email: string, first: string, challenge: unknown) {
+    return answer(async () => {
+      if (typeof challenge !== 'string' || !HEX64.test(challenge)) throw new Refuse(400, "That didn't go through. Start again from the widget app.");
+      this.limit(`widget:${await sha(email)}`, 50, DAY, 'Too many tries for one day. Try again tomorrow.');
+      this.rows('DELETE FROM links WHERE until < ?', Date.now());
+      const code = secret();
+      this.rows('INSERT INTO links (code, challenge, email, first, until) VALUES (?, ?, ?, ?, ?)', await sha(code), challenge, email, first, Date.now() + 10 * 60_000);
+      return { code };
+    });
+  }
+  widgetLink(code: unknown, proof: unknown) {
+    return answer(async () => {
+      const no = new Refuse(400, 'That link ran out. Tap Link again.');
+      if (typeof code !== 'string' || !HEX64.test(code) || typeof proof !== 'string' || !HEX64.test(proof)) throw no;
+      const h = await sha(code), fits = await sha(proof);
+      const l = this.rows('DELETE FROM links WHERE code = ? RETURNING *', h)[0];
+      if (!l || l.until < Date.now() || l.challenge !== fits) throw no;
+      const key = secret();
+      this.rows('INSERT INTO widgets (key, email, first, made) VALUES (?, ?, ?, ?)', await sha(key), l.email, l.first, Date.now());
+      // five phones each is plenty; the oldest go
+      this.rows('DELETE FROM widgets WHERE email = ? AND key NOT IN (SELECT key FROM widgets WHERE email = ? ORDER BY made DESC, rowid DESC LIMIT 5)', l.email, l.email);
+      return { key };
+    });
+  }
+  /** How many widgets someone has, after taking them all off if they say so. */
+  widgets(email: string, off: boolean) {
+    if (off) this.rows('DELETE FROM widgets WHERE email = ?', email);
+    const w = this.rows('SELECT COUNT(*) AS n, MAX(made) AS at FROM widgets WHERE email = ?', email)[0];
+    return { n: w.n as number, at: w.at as number | null };
+  }
+  /** What a widget may do with its key: send a heart, ask how things stand, or give the key back. */
+  async widget(key: string | null, id: unknown, off: boolean): Promise<Answer<{ me: string } & Record<string, unknown>>> {
+    const h = key && HEX64.test(key) ? await sha(key) : '', w = this.rows('SELECT email, first FROM widgets WHERE key = ?', h)[0];
+    if (!w) return { ok: false, status: 401, error: 'This widget is no longer linked.' };
+    if (off) { this.rows('DELETE FROM widgets WHERE key = ?', h); return { ok: true, value: { me: w.first } }; }
+    const a = await this.heart(w.email, w.first, id, true);
+    if (a.ok === false) return a;
+    return { ok: true, value: { me: w.first, ...a.value } };
   }
 
   // ---------------------------------------------------------------- games

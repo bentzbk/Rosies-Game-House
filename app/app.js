@@ -255,6 +255,8 @@
       return going;
     },
   };
+  /** The heart widget app: `{ challenge }` gets it a one-time code, `{}` counts the linked phones, `{ off: true }` cancels them. */
+  hearts.widget = (token, body) => tell('home/widget', token(), body);
   // Opened from the heart icon on the home screen. The address loses its ?send at once, so going back or reopening the app doesn't send another.
   if (here === 'heart/' && new URLSearchParams(location.search).has('send')) { hearts.add(); history.replaceState(null, '', location.pathname); }
 
