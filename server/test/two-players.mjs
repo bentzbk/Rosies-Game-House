@@ -89,8 +89,9 @@ ok(boss.me.owner && boss.me.standing === 'ok', 'the owner needs nobody to approv
   await no({ proof: key() }, 'a code is useless to anyone who did not start the sign-in');
   ok((await signIn(p, { state: 'x' })).status === 400, 'an answer nobody asked for is refused');
   ok((await signIn(null)).code === 'stopped', 'stopping at Google leads back to the game');
-  for (const back of ['https://evil.example/', 'https://bentzbk.github.io.evil.example/', 'https://rosies-game-house.pages.dev.evil.example/', 'javascript:alert(1)', '//evil.example']) ok((await signIn(p, { back })).status === 400, `never sent on to ${back}`);
+  for (const back of ['https://evil.example/', 'https://bentzbk.github.io.evil.example/', 'https://home-dashboard-bs.web.app.evil.example/', 'https://home-dashboard-bs--x.web.app/', 'https://rosies-game-house.pages.dev/', 'javascript:alert(1)', '//evil.example']) ok((await signIn(p, { back })).status === 400, `never sent on to ${back}`);
   ok((await signIn(p, { back: 'https://bentzbk.github.io/Rosies-Game-House/' })).to.startsWith('https://bentzbk.github.io/Rosies-Game-House/#/signed/'), 'back to the page it came from');
+  ok((await signIn(p, { back: 'https://home-dashboard-bs.web.app/' })).to.startsWith('https://home-dashboard-bs.web.app/#/signed/'), 'and to the new address');
   const r = await signIn(p); ok(r.token, 'the honest way still works'); ok((await r.post()).status === 400, 'the same answer from Google works once'); ok((await call('signin', { body: { code: r.code, proof: r.proof } })).status === 400, 'a code works once');
   for (const old of ['signup', 'password']) ok((await call(old, { body: { name: 'Test', key: key() } })).status === 404, `no ${old} any more`);
   ok((await call('signin', { body: { name: 'Test', key: key() } })).status === 400, 'a name and password are no way in');

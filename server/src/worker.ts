@@ -2,7 +2,7 @@
 import type { NewTable } from '../../src/online/protocol';
 import { Refuse, newId, open, players, table, type Env } from './env';
 import { askGoogle, readHousehold } from './google';
-import { alertsReady, readSubscription } from './push';
+import { readSubscription } from './push';
 
 export { Players } from './players';
 export { Table } from './table';
@@ -12,7 +12,7 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 // A sign-in only ever goes back to one of the site's own addresses.
-const HOMES = /^https:\/\/(bentzbk\.github\.io|([a-z0-9-]+\.)?rosies-game-house\.pages\.dev)$|^http:\/\/localhost(:\d+)?$/;
+const HOMES = /^https:\/\/(home-dashboard-bs\.web\.app|bentzbk\.github\.io)$|^http:\/\/localhost(:\d+)?$/;
 const page = (text: string, status = 400) => new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 /** The two stops of a sign-in that the browser visits as pages: off to Google, and back from it. */
@@ -50,14 +50,12 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   if (post && a === 'name' && !id) { const me = await signed(), b = await body(); return json({ me: open(await all.rename(me.id, b.name)) }); }
   if (!post && a === 'me' && !id) { const me = await signed(); return json({ me, games: me.standing === 'ok' ? await all.games(me.id) : [], asks: me.admin ? await all.asks() : 0 }); }
   if (a === 'alerts' && !id) {
-    if (!post) return json({ key: alertsReady(env) ? env.VAPID_PUBLIC : null });
-    if (!alertsReady(env)) throw new Refuse(503, "Alerts aren't switched on yet.");
+    if (!post) return json({ key: await all.alertKey() });
     const me = await need(), b = await body();
     open(await all.alertMe(me.id, readSubscription(env, b.sub), b.off !== true));
     return json({ ok: true });
   }
   if (post && a === 'home') {
-    if (!alertsReady(env)) throw new Refuse(503, "Alerts aren't switched on yet.");
     const who = await readHousehold(env, token), b = await body();
     if (id === 'alerts') { open(await all.alertMe(`home:${who.email}`, readSubscription(env, b.sub), b.off !== true)); return json({ ok: true }); }
     if (id === 'added') {

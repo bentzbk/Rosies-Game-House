@@ -28,7 +28,6 @@ export default function Chess({ onExit }: GameProps) {
         </>}
         <button className="cx-btn" onClick={() => setLocal(true)}>{saved?.moves.length ? 'Go on with the game on this device' : 'Two players on this device'}</button>
         <p className="text-sm opacity-80 -mt-1">No sign-in needed.</p>
-        {!isTestCopy() && <a href="https://home-dashboard-bs.web.app/#/play/chess" className="inline-flex justify-center min-h-11 items-center mt-4 underline text-sm">Open the household board</a>}
       </div>
     </Shell>
   );

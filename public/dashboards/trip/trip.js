@@ -178,13 +178,8 @@ ui.keep.addEventListener('change',()=>void setKeeps('trip',ui.keep.checked));
 window.addEventListener('pagehide',()=>reset());
 window.addEventListener('pageshow',event=>{if (event.persisted) void openCopy();});
 void openCopy();
-if (window.GameHouse?.test) {
-  // Google opens the trip only for the real site's address
-  ui.connect.hidden=true; ui.keep.closest('label').hidden=true;
-  get('gate-title').textContent="The trip isn't in the test app";
-  ui.status.textContent="It can't connect to Google here. It still opens on the Game House web page.";
-} else try {
-  ui.status.textContent='Checking whether Google Drive is configured…';
+ui.status.textContent='Checking whether Google Drive is configured…';
+try {
   config=await readConfiguration();
   await prepareGoogle();
   ui.status.textContent='';
@@ -192,5 +187,11 @@ if (window.GameHouse?.test) {
   if (state?.copy) ui.refresh.hidden=false;
 } catch(error) {
   config=undefined;
-  ui.status.textContent=navigator.onLine ? error.message || 'Google Drive connection is unavailable.' : "You're offline, and there is no copy of the trip on this device yet.";
+  if (window.GameHouse && navigator.onLine) {
+    // the app's build has no Google connection for the trip yet: it accepts only the web page's old address
+    ui.connect.hidden=true; ui.keep.closest('label').hidden=true;
+    get('gate-title').textContent='The trip opens on its own page for now';
+    const link=node('a','Open the trip'); link.href='https://bentzbk.github.io/Rosies-Game-House/dashboards/trip/';
+    ui.status.replaceChildren("Google doesn't let this app read it yet. ",link);
+  } else ui.status.textContent=navigator.onLine ? error.message || 'Google Drive connection is unavailable.' : "You're offline, and there is no copy of the trip on this device yet.";
 }

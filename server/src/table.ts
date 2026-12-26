@@ -126,7 +126,7 @@ export class Table extends DurableObject<Env> {
   /** An alert for a player who doesn't have the game open. Nobody waits for it. */
   private nudge(seat: SeatNo, title: string, body: string) {
     const g = this.g!, them = g.seats[seat];
-    if (!them || this.here(seat) || !this.env.VAPID_PRIVATE) return;
+    if (!them || this.here(seat)) return;
     this.ctx.waitUntil(players(this.env).alert([them.id], { title, body, page: `#/t/${g.id}`, tag: g.id }).catch((e) => console.error(e)));
   }
   private name(seat: SeatNo) { return this.g!.seats[seat]?.name ?? 'Your friend'; }

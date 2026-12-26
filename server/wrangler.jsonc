@@ -12,9 +12,11 @@
   },
   "vars": {
     // Change this when the site moves, and add the new address to HOMES in src/worker.ts.
-    "HOME": "https://bentzbk.github.io/Rosies-Game-House/",
+    "HOME": "https://home-dashboard-bs.web.app/",
     // Public by nature: Google shows it in the address of its sign-in page.
-    "GOOGLE_CLIENT": "91255466671-4vibu87d85ht9jtt0q2bsbu46svrd91r.apps.googleusercontent.com"
+    "GOOGLE_CLIENT": "91255466671-4vibu87d85ht9jtt0q2bsbu46svrd91r.apps.googleusercontent.com",
+    // The Firebase project of the home lists, for alerts about the shopping list.
+    "LISTS_PROJECT": "home-dashboard-bs"
   },
   // SQLite-backed objects are the kind that Cloudflare's free plan includes.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Players", "Table"] }]

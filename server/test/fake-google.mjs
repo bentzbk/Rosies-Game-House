@@ -14,7 +14,10 @@ const pair = () => crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulu
 export async function fakeGoogle(port = PORT) {
   const real = await pair(), forged = await pair(), kid = 'k' + Date.now(); // a new run is a new key, as when Google changes theirs
   const jwk = { ...(await crypto.subtle.exportKey('jwk', real.publicKey)), kid };
-  const web = createServer((_, r) => { r.setHeader('Content-Type', 'application/json'); r.setHeader('Cache-Control', 'max-age=3600'); r.end(JSON.stringify({ keys: [jwk] })); });
+  const web = createServer((q, r) => {
+    // the home lists let in two people
+    if (q.url === '/lists') { let who = ''; try { who = JSON.parse(Buffer.from((q.headers.authorization ?? '').split('.')[1] ?? '', 'base64url')).email; } catch { /* not a sign-in */ } r.statusCode = ['one@example.com', 'two@example.com'].includes(who) ? 200 : 403; r.end('{}'); return; }
+    r.setHeader('Content-Type', 'application/json'); r.setHeader('Cache-Control', 'max-age=3600'); r.end(JSON.stringify({ keys: [jwk] })); });
   await new Promise((f) => web.listen(port, '127.0.0.1', f));
 
   /** Google's statement about a person. `twist` spoils it in some way. */

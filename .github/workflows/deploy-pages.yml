@@ -1,3 +1,5 @@
+# The old address. Its first page forwards to the new one (deploy-app.yml), invites included. The dashboards still work here,
+# because the trip's Google connection accepts only this address.
 name: Deploy to GitHub Pages
 
 on:

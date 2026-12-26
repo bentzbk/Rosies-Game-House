@@ -1,6 +1,6 @@
 /**
  * Alerts from start to end: pretend phones turn them on, and a pretend delivery service opens what the server sends them.
- *   node server/test/alerts.mjs http://localhost:8787      (server started as in server/README.md, with alert keys)
+ *   node server/test/alerts.mjs http://localhost:8787      (server started as in server/README.md)
  */
 import { createServer } from 'node:http';
 import { webcrypto as crypto } from 'node:crypto';

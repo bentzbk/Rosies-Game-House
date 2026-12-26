@@ -4,6 +4,8 @@ import { Refuse, type Env } from './env';
 /** What a browser hands over when someone turns alerts on. */
 export interface Subscription { endpoint: string; p256dh: string; auth: string }
 /** `page` is a page of the site, such as `#/t/abc` or `home/`. A later alert with the same `tag` replaces the earlier one. */
+/** The pair of keys that alerts are signed with. The server makes them itself, once, and the private one never leaves it (`Players`). */
+export interface Keys { pub: string; key: string }
 export interface Alert { title: string; body: string; page: string; tag: string }
 
 const text = (s: string) => new TextEncoder().encode(s);
@@ -41,22 +43,24 @@ async function lock(s: Subscription, message: string): Promise<Uint8Array> {
   return join(salt, new Uint8Array([0, 0, 16, 0, ours.length]), ours, sealed);
 }
 
-/** Proves to the delivery service that the alert comes from this server. VAPID_PUBLIC and VAPID_PRIVATE are one pair of keys. */
-async function pass(env: Env, endpoint: string): Promise<string> {
-  const pub = from64(env.VAPID_PUBLIC!), jwk = { kty: 'EC', crv: 'P-256', x: to64(pub.slice(1, 33)), y: to64(pub.slice(33)), d: env.VAPID_PRIVATE!, ext: true };
+export async function makeKeys(): Promise<Keys> {
+  const k = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair;
+  return { pub: to64((await crypto.subtle.exportKey('raw', k.publicKey)) as ArrayBuffer), key: ((await crypto.subtle.exportKey('jwk', k.privateKey)) as JsonWebKey).d! };
+}
+/** Proves to the delivery service that the alert comes from this server. */
+async function pass(env: Env, keys: Keys, endpoint: string): Promise<string> {
+  const pub = from64(keys.pub), jwk = { kty: 'EC', crv: 'P-256', x: to64(pub.slice(1, 33)), y: to64(pub.slice(33)), d: keys.key, ext: true };
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const body = `${to64(text(JSON.stringify({ typ: 'JWT', alg: 'ES256' })))}.${to64(text(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.HOME ?? 'https://bentzbk.github.io/Rosies-Game-House/' })))}`;
-  return `vapid t=${body}.${to64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, text(body)))}, k=${env.VAPID_PUBLIC}`;
+  const body = `${to64(text(JSON.stringify({ typ: 'JWT', alg: 'ES256' })))}.${to64(text(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.HOME ?? 'https://home-dashboard-bs.web.app/' })))}`;
+  return `vapid t=${body}.${to64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, text(body)))}, k=${keys.pub}`;
 }
 
-export const alertsReady = (env: Env) => !!env.VAPID_PUBLIC && !!env.VAPID_PRIVATE;
-
 /** 'gone' when that phone no longer wants alerts, so its address can be forgotten. */
-export async function send(env: Env, s: Subscription, a: Alert): Promise<'ok' | 'gone' | 'failed'> {
+export async function send(env: Env, keys: Keys, s: Subscription, a: Alert): Promise<'ok' | 'gone' | 'failed'> {
   try {
     const r = await fetch(s.endpoint, {
       method: 'POST', redirect: 'manual', body: (await lock(s, JSON.stringify(a))) as BodyInit,
-      headers: { Authorization: await pass(env, s.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' },
+      headers: { Authorization: await pass(env, keys, s.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' },
     });
     if (r.status === 404 || r.status === 410) return 'gone';
     if (!r.ok) console.error('An alert was turned away:', r.status);

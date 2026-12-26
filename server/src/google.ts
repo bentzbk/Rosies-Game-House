@@ -51,13 +51,17 @@ async function statement(env: Env, ring: Ring, token: string): Promise<Record<st
   return c;
 }
 
-/** Who uses the home lists. Their page shows the sign-in it has with Firebase; only the household's own addresses count. */
+/** Who uses the home lists. Their page shows the sign-in it has with Firebase, and the lists themselves say whether that account may read them. */
 export async function readHousehold(env: Env, token: string | null): Promise<{ email: string; first: string }> {
-  if (!env.LISTS_PROJECT || !env.HOUSEHOLD) throw new Refuse(503, "Alerts for the home lists aren't switched on yet.");
+  if (!env.LISTS_PROJECT) throw new Refuse(503, "Alerts for the home lists aren't switched on yet.");
   const c = await statement(env, LISTS, token ?? '');
   const email = String(c.email ?? '').toLowerCase();
   if (c.iss !== `https://securetoken.google.com/${env.LISTS_PROJECT}` || c.aud !== env.LISTS_PROJECT || c.email_verified !== true) throw fail();
-  if (!env.HOUSEHOLD.toLowerCase().split(',').map((x) => x.trim()).filter(Boolean).includes(email)) throw new Refuse(403, "This account isn't on the home lists.");
+  // asks for one entry without any of its fields, so nothing of the lists comes here
+  const r = await fetch(env.FAKE_GOOGLE ? `${env.FAKE_GOOGLE}/lists` : `https://firestore.googleapis.com/v1/projects/${env.LISTS_PROJECT}/databases/(default)/documents/items?pageSize=1&mask.fieldPaths=none`, { headers: { Authorization: `Bearer ${token}` } });
+  await r.body?.cancel();
+  if (r.status === 401 || r.status === 403) throw new Refuse(403, "This account isn't on the home lists.");
+  if (!r.ok) throw new Refuse(502, "Google isn't answering. Try again in a minute.");
   return { email, first: String(c.name ?? '').trim().split(/\s+/)[0].slice(0, 20) || 'Someone' };
 }
 
