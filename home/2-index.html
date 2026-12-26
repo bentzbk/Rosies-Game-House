@@ -21,6 +21,7 @@ main>*{margin-bottom:12px}a.card,button.card{cursor:pointer}a.card:active,button
 input[type=text],input[type=date],input[type=time],select,textarea{background:var(--in);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:0 12px;min-height:46px;font:inherit;max-width:100%;color-scheme:dark}textarea{width:100%;padding:10px 12px;margin-top:8px}
 .add input[type=text]{flex:1;min-width:120px}select.who{min-height:36px;padding:0 6px;font-size:14px;color:var(--mu);flex:none}
 .b,.add button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;background:var(--ac);color:var(--on);border:0;border-radius:12px;padding:0 16px;font:600 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.add .mic,.add .tongue{width:46px;padding:0;background:none;border:1px solid var(--line);color:var(--tx)}.add .mic{font-size:20px}.add .tongue{font-size:14px;color:var(--mu)}.add .mic.on{background:#b3305a;border-color:#ff9dbb;animation:ear 1s infinite alternate}@keyframes ear{to{box-shadow:0 0 0 6px #b3305a66}}@media(prefers-reduced-motion:reduce){.add .mic.on{animation:none}}
 .g{min-height:44px;background:none;border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:0 14px;font:inherit;cursor:pointer}
 .pill{font-size:13px;padding:3px 10px;border-radius:12px;border:1px solid var(--line);color:var(--mu);white-space:nowrap}.wa{color:var(--wa);border-color:var(--wa)}
 .x{flex:none;width:40px;height:44px;background:none;border:0;color:var(--mu);font-size:22px;cursor:pointer}
@@ -95,6 +96,26 @@ function greet(){if(!GH||greeted)return;greeted=true;const t=()=>me.getIdToken()
 async function leave(){if(unsent&&!confirm("Some changes haven't been sent yet and will be lost. Sign out?"))return;
  try{await GH?.alerts.forget("home",await me.getIdToken())}catch{}
  if(unsub){unsub();unsub=null}["gh-home","gh-home-at","gh-news","gh-hearts","gh-heart-at","gh-badge","gh-seen"].forEach(k=>keep.set(k,null));await signOut(auth);try{await terminate(db);await clearIndexedDbPersistence(db)}catch{}location.hash==="#signout"?location.replace("../#/settings"):location.reload()}
+// Adding to Shopping by voice. The browser turns the speech into words (Chrome does it on Google's servers); no recording is kept here.
+const Ear=window.SpeechRecognition||window.webkitSpeechRecognition;
+let ear=null,earSays="";
+const tongue=()=>keep.get("gh-speak")||"he-IL";
+// "milk and eggs" and "חלב וביצים" are two things each. Words that only happen to start with ו stay whole.
+const VAV=/^(וו|וניל|וזלין|ורד|ויטמי|ויסקי|ואזה|ואסאבי|וסאבי|ופל)/;
+const things=s=>s.split(/\s*[,.\n]+\s*|\s+(?:and|plus|וגם|פסיק)\s+/i).flatMap(p=>p.trim().split(/\s+/).reduce((l,w)=>{if(l.length&&/^ו[א-ת]{2,}/.test(w)&&!VAV.test(w))l.push(w.slice(1));else l.push(l.length?l.pop()+" "+w:w);return l},[])).map(x=>x.trim()).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1));
+const EARS={"not-allowed":"The microphone is blocked for this app. Allow it in the browser's site settings.","service-not-allowed":"This browser doesn't allow speech here. You can still type.","audio-capture":"No microphone was found.","no-speech":"I didn't hear anything. Tap 🎤 and try again.",network:"Speech needs a connection. You can still type."};
+function earShow(t){earSays=t;const m=$("#mic"),s=$("#ear");if(s)s.textContent=t;if(m){m.classList.toggle("on",!!ear);m.setAttribute("aria-pressed",!!ear)}}
+function listen(){if(ear){ear.stop();return}
+ const e=ear=new Ear();let said="",bad="";e.lang=tongue();e.interimResults=true;e.continuous=false;
+ e.onresult=v=>{said=[...v.results].map(r=>r[0].transcript).join(" ").trim();if(ear===e)earShow(said)};
+ e.onerror=v=>{bad=v.error};
+ e.onend=()=>{if(ear!==e)return;ear=null;if(bad){earShow(bad==="aborted"?"":EARS[bad]||"That didn't work. You can still type.");return}const l=things(said);earShow(l.length?"":EARS["no-speech"]);if(l.length)heard(l)};
+ earShow("Listening…");try{e.start()}catch{ear=null;earShow("That didn't work. You can still type.")}}
+function heard(l){const refs=l.map(text=>{const o={type:"list",list:"Shopping",text,done:false,who:who()},d=doc(items);news(o);setDoc(d,{...o,by:me.email,ts:serverTimestamp()});return d});
+ GH?.say(`Added: ${l.join(", ")}`,{button:"Undo",ms:8000,tap:()=>{refs.forEach(d=>deleteDoc(d));const n=JSON.parse(keep.get("gh-news")||"[]");l.forEach(t=>{const i=n.lastIndexOf(t);if(i>=0)n.splice(i,1)});keep.set("gh-news",n.length?JSON.stringify(n):null)}})}
+addEventListener("hashchange",()=>{const e=ear;ear=null;earSays="";e?.abort()});
+const micBtns=()=>Ear?`<button type=button id=mic class="mic ${ear?"on":""}" aria-pressed=${!!ear} aria-label="Add by voice" onclick="H.listen()">🎤</button><button type=button class=tongue aria-label="Voice language: ${tongue()==="he-IL"?"Hebrew":"English"}. Tap to change" onclick="H.tongue()">${tongue()==="he-IL"?"עב":"EN"}</button>`:"";
+const earLine=()=>Ear?`<small id=ear role=status dir=auto>${esc(earSays)}</small>`:"";
 const upd=(id,o)=>updateDoc(doc(db,"items",id),o),del=id=>deleteDoc(doc(db,"items",id));
 window.H={
  addItem:(type,extra={})=>{const el=$("#in-"+type);const v=el.value.trim();if(!v)return;add({type,text:v,done:false,...extra});el.value=""},
@@ -112,6 +133,7 @@ window.H={
  setTag:t=>{tagF=tagF===t?"":t;draw()},
  idea:async()=>{const f=$("#i-f").files[0];let img="";if(f)img=await shrink(f);const t=$("#i-t").value.trim(),u=$("#i-u").value.trim(),tg=$("#i-g").value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);if(!t&&!u&&!img)return;add({type:"idea",text:t,url:u,tags:tg,img,who:who()});["i-t","i-u","i-g","i-f"].forEach(i=>$("#"+i).value="")},
  exp:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D.map(({id,...r})=>({...r,ts:undefined})),null,1)],{type:"application/json"}));a.download="data.json";a.click()},
+ listen,tongue:()=>{if(ear)return;keep.set("gh-speak",tongue()==="he-IL"?"en-US":"he-IL");draw()},
  heart:sendHeart};
 function shrink(file){return new Promise(r=>{const im=new Image();im.onload=()=>{const m=900,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.72))};im.src=URL.createObjectURL(file)})}
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
@@ -138,7 +160,7 @@ const V={
 todos:()=>{const all=T("list").filter(chore),part=(h,l)=>`<h3>${esc(h)}</h3>${l.map(x=>rowChk(x,{give:1})).join("")||none("Nothing here")}`;
  return `<div class=card>${part("Yours",all.filter(forMe))}${part("For both of you",all.filter(forBoth))}${people().filter(n=>n!==who()).map(n=>part(`${n}'s`,all.filter(x=>x.for===n))).join("")}${todoAdd()}</div>`},
 lists:n=>{const A=T("list");
- if(n){const L=A.filter(x=>x.list===n).sort((a,b)=>a.done-b.done);return `<div class=card>${L.map(x=>rowChk(x,{give:n!=="Shopping"})).join("")||none("Nothing on it yet")}<form class=add onsubmit="event.preventDefault();H.addList()"><input type=text id=in-list placeholder="Add to ${esc(n)}" aria-label="Add to ${esc(n)}" dir=auto><button>Add</button></form></div>`}
+ if(n){const L=A.filter(x=>x.list===n).sort((a,b)=>a.done-b.done);return `<div class=card>${L.map(x=>rowChk(x,{give:n!=="Shopping"})).join("")||none("Nothing on it yet")}<form class=add onsubmit="event.preventDefault();H.addList()"><input type=text id=in-list placeholder="Add to ${esc(n)}" aria-label="Add to ${esc(n)}" dir=auto><button>Add</button>${n==="Shopping"?micBtns():""}</form>${n==="Shopping"?earLine():""}</div>`}
  const names=[...LISTS,...[...new Set(A.map(x=>x.list))].filter(n=>n&&!LISTS.includes(n)).sort()];
  return `<div class=cards>${names.map(n=>{const o=A.filter(x=>x.list===n&&!x.done);return `<a class=card href="${esc(at("lists",n))}"><h2><span dir=auto>${n==="Shopping"?"🛒 ":""}${esc(n)}</span> <span class=n>${o.length||""}</span></h2>${few(o)||none("Empty")}</a>`}).join("")}</div><form class=card onsubmit="event.preventDefault();H.newList()"><h2>New list</h2><div class=add><input type=text id=nl-n placeholder="Its name" aria-label="Name of the new list" dir=auto><button>Add</button></div></form><div><button class=g onclick="H.exp()">Download a copy of everything</button></div>`},
 packages:()=>`<div class=card>${T("pkg").sort((a,b)=>(a.status==="Delivered")-(b.status==="Delivered")).map(p=>`<div class=row><span class=t dir=auto>${txt(p.text)}<br><small>${esc([p.carrier,p.eta&&"due "+day(p.eta),p.who].filter(Boolean).join(" · "))}</small></span><select class=who aria-label="Where it is" onchange="H.pkgSt('${p.id}',this.value)">${["On the way","Out for delivery","Delivered"].map(s=>`<option ${s===p.status?"selected":""}>${s}</option>`).join("")}</select>${bin(p)}</div>`).join("")||none("No packages")}
