@@ -8,13 +8,13 @@ import { load, save } from '../../shared/storage';
 import { roundEnded } from '../../shared/playLimit';
 import { renderStatic } from '../../map/art';
 import { ROOM_BOXES, TILE } from '../../map/layout';
-import { drawCrate, drawLettuce, drawSlug, drawTurtle, drawWeapon, NAMES, paw, TEAMS, WEAPON_NAME, WEAPON_TIP, type Mood } from './actors';
+import { drawCrate, drawLettuce, drawMine, drawSlug, drawTurtle, drawWeapon, NAMES, paw, TEAMS, WEAPON_NAME, WEAPON_TIP, type Mood } from './actors';
 import { Planner, type Skill } from './ai';
 import { Sfx } from './audio';
 import { Sender, Watch, type SlugsTable, type TurnRecord } from './online';
 import { MAPS, type Liquid, type MapId } from './maps';
 import { INK, PAD, PAD_TOP, TS, paintTerrain, paintWall, punch, rr, smear, type Ctx } from './scenery';
-import { DT, H, MAX_SPEED, Match, R, SLIME, START_HP, ROCKET_FUEL, STEERS, TURN_TIME, USE, W, WEAPONS, flyProj, heading, heave, muzzle, solid, type Ev, type ProjKind, type Setup, type Slug, type State, type WeaponId } from './sim';
+import { DT, H, MAX_SPEED, Match, R, SLIME, START_HP, ROCKET_FUEL, STEERS, TURN_TIME, TURTLE_NEAR, TURTLE_WARN, USE, W, WEAPONS, flyProj, heading, heave, muzzle, solid, type Ev, type ProjKind, type Setup, type Slug, type State, type WeaponId } from './sim';
 
 export const FONT = "Fredoka, Rubik, 'Trebuchet MS', system-ui, sans-serif";
 const PAPER = '#fbf6e6';
@@ -36,6 +36,7 @@ const LINES = {
   self: [t('That was mine.', 'זה היה שלי.'), t('Bad plan.', 'תוכנית גרועה.')],
   last: [t('Tell my lettuce I loved her', 'תגידו לחסה שלי שאהבתי אותה'), t('So... dry...', 'כל כך... יבש...'), t('Bury me somewhere damp', 'תקברו אותי במקום לח'), t('I had two days to retirement', 'יומיים לפני הפנסיה')],
   paw: [t('Good girl?', 'כלבה טובה?'), t('WHO LET THE DOG IN', 'מי הכניס את הכלבה')],
+  turtle: [t('That was a TURTLE?', 'זה היה צב?'), t('It looked so sweet.', 'הוא נראה כל כך חמוד.'), t('Who leaves a turtle there?', 'מי משאיר פה צב?')],
   parcel: [t('Mine!', 'שלי!'), t('Ooh, a parcel!', 'או, חבילה!'), t('I ordered this.', 'אני הזמנתי את זה.')],
   up: [t('My turn.', 'תורי.'), t('Let me at them.', 'תנו לי אותם.'), t('Slowly, slowly.', 'לאט לאט.'), t('Watch this.', 'תראו את זה.')],
 };
@@ -48,7 +49,7 @@ const LIQ: Record<Liquid, { top: string; deep: string; foam: string; rise: strin
 const BLAST_COL: Record<string, string[]> = {
   lemon: ['#ffe14a', '#fff6a8', '#f2b632'], soap: ['#ffffff', '#fbc8da', '#bfe6f2'], tabasco: ['#ff5a2a', '#ffb03a', '#c03030'], drop: ['#ff7a2a', '#ffd84a'],
   roomba: ['#8a8a96', '#ffb03a', '#4a4a55'], paw: ['#f4f2ee', '#d8cdb8', '#a4a4a4'], pop: ['#8fcc58', '#c4e890', '#58a038'],
-  rocket: ['#ffb03a', '#9a7ad6', '#e8453e'], melon: ['#e8453e', '#ff8a7a', '#58a038', '#2b1d16'], sock: ['#d8cf9a', '#a8b060', '#fbf6e6'], crate: ['#d2a066', '#f0dcae', '#ffb03a'],
+  rocket: ['#ffb03a', '#9a7ad6', '#e8453e'], melon: ['#e8453e', '#ff8a7a', '#58a038', '#2b1d16'], sock: ['#d8cf9a', '#a8b060', '#fbf6e6'], crate: ['#d2a066', '#f0dcae', '#ffb03a'], turtle: ['#ffb03a', '#a9c456', '#7a5a2c', '#e3cf8a'],
 };
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
@@ -404,10 +405,10 @@ export class Game {
         this.burst(e.x, e.y, 5, [TEAMS[s.team].body, TEAMS[s.team].belly], 160);
         this.dealt += e.dmg;
         this.sfx.clip('slug', 0.7, 0.92 + Math.random() * 0.2);
-        if (Math.random() < 0.7) this.say(s.id, pick(e.k === 'salt' ? LINES.salt : e.k === 'paw' ? LINES.paw : s.id === m.cur && m.phase === 'shot' ? LINES.self : LINES.hurt));
+        if (Math.random() < 0.7) this.say(s.id, pick(e.k === 'salt' ? LINES.salt : e.k === 'turtle' ? LINES.turtle : e.k === 'paw' ? LINES.paw : s.id === m.cur && m.phase === 'shot' ? LINES.self : LINES.hurt));
         break;
       }
-      case 'bounce': if (e.k === 'soap') { this.sfx.boing(0.8); this.bits.push({ x: e.x, y: e.y, vx: 0, vy: -20, g: -30, life: 0.8, max: 0.8, r: 5, col: 'rgba(255,255,255,0.8)', kind: 'bubble' }); } else if (e.k === 'slug') this.sfx.boing(1); break;
+      case 'bounce': if (e.k === 'soap') { this.sfx.boing(0.8); this.bits.push({ x: e.x, y: e.y, vx: 0, vy: -20, g: -30, life: 0.8, max: 0.8, r: 5, col: 'rgba(255,255,255,0.8)', kind: 'bubble' }); } else if (e.k === 'slug') this.sfx.boing(1); else if (e.k === 'turtle') this.sfx.stick(); break;
       case 'splash': {
         this.sfx.splash(e.big);
         const q = LIQ[m.map.liquid];
@@ -424,6 +425,9 @@ export class Game {
       case 'rise': this.banner = { text: t('Uh oh', 'אוי ואבוי'), sub: LIQ[m.map.liquid].rise, life: 2.6, team: -1 }; this.sfx.splash(true); break;
       case 'leaf': this.pops.push({ x: this.cam.x, y: this.cam.y - 120, text: t('Lettuce!', 'חסה!'), col: '#c4e890', life: 1.4 }); break;
       case 'crate': this.sfx.bell(); break;
+      case 'tuck': this.sfx.stick(); this.burst(e.x, e.y + 8, 5, ['rgba(240,230,200,0.85)'], 60, 'puff', -20); break;
+      case 'wake': this.sfx.wake(); this.pops.push({ x: e.x, y: e.y - 34, text: '!', col: '#ff5a4a', life: 0.9 }); break;
+      case 'swim': this.sfx.splash(false); this.burst(e.x, e.y, 9, [LIQ[m.map.liquid].foam], 170); this.pops.push({ x: e.x, y: e.y - 34, text: t('Off for a swim', 'הלך לשחות'), col: '#d8f0a0', life: 1.6 }); break;
       case 'open': {
         this.sfx.clip('pop', 0); this.sfx.yum();
         this.burst(e.x, e.y, 14, ['#d2a066', '#f0dcae', '#ffe14a'], 200);
@@ -444,7 +448,7 @@ export class Game {
         break;
       }
     }
-    if (m.phase === 'settle' && m.phaseT < DT * 1.5 && m.fired && this.dealt === 0 && !['drain'].includes(m.weapon) && m.slug.alive && Math.random() < 0.6) this.say(m.slug.id, pick(LINES.miss));
+    if (m.phase === 'settle' && m.phaseT < DT * 1.5 && m.fired && this.dealt === 0 && !['drain', 'turtle'].includes(m.weapon) && m.slug.alive && Math.random() < 0.6) this.say(m.slug.id, pick(LINES.miss));
     if (m.phase === 'dying' && m.phaseT < DT * 1.5) this.say(m.slug.id, pick(LINES.last));
   }
 
@@ -463,6 +467,7 @@ export class Game {
     if (m.phase === 'over') { const w = m.slugs.find((s) => s.team === m.winner && s.alive); if (w) { x = w.x; y = w.y - 20; z *= 1.25; } }
     else if (lead?.k === 'rocket') { x = lead.x + lead.vx * 0.3; y = clamp(lead.y + lead.vy * 0.25, -120, H); k = 5; z = Math.max(this.minZoom(), z * 0.72); }
     else if (lead) { x = lead.x + lead.vx * 0.12; y = clamp(lead.y, -160, H) + clamp(lead.vy * 0.06, -60, 60); k = 7; z *= lead.k === 'paw' ? 0.92 : 0.95; if (lead.k === 'paw') y = clamp(lead.y + 200, 200, 600); }
+    else if (m.phase !== 'aim' && m.turtles.some((q) => q.t >= 0)) { const q = m.turtles.find((o) => o.t >= 0)!; x = q.x; y = q.y - 20; k = 6; }
     else if (m.phase === 'shot' || m.phase === 'settle') { const f = m.slugs.find((s) => s.alive && !s.stuck) ?? m.slugs.filter((s) => s.hurt < 1.6).sort((p, q) => p.hurt - q.hurt)[0]; if (f) { x = f.x; y = f.y - 20; k = 5; } else if (m.phase === 'settle') { x = this.cam.x; y = this.cam.y; } }
     // a glance at a parcel as it comes in
     else if (m.phase === 'aim' && !this.aim && m.phaseT < 1.7 && m.slime === SLIME && m.crates.some((q) => q.age < 1.7)) { const q = m.crates.find((o) => o.age < 1.7)!; x = q.x; y = q.y + 120; k = 6; z *= 0.85; }
@@ -568,7 +573,7 @@ export class Game {
     }
     if (name === 'Enter' || name === 'h') { if (this.human()) m.hop(); return true; }
     if (name === 'm') { this.tap('wide'); return true; }
-    const nth = '1234567890-'.indexOf(name);
+    const nth = '1234567890-='.indexOf(name);
     if (name.length === 1 && nth >= 0 && WEAPONS[nth]) { this.tap(`w-${WEAPONS[nth]}`); return true; }
     return false;
   }
@@ -832,11 +837,14 @@ export class Game {
     c.drawImage(this.terrain!, 0, 0, W, H);
     for (const l of m.leaves) drawLettuce(c, l.x, l.y, this.time, !l.landed);
     for (const q of m.crates) drawCrate(c, q.x, q.y, this.time, q.chute, q.id);
+    this.turtles(false);
     const order = m.slugs.filter((s) => s.alive).sort((p, q) => Number(p.id === m.cur) - Number(q.id === m.cur));
     for (const s of order) this.drawOne(s);
+    this.turtles(true);
     for (const p of m.projs) {
       c.save(); c.translate(p.x, p.y);
       if (p.k === 'paw') { c.restore(); paw(c, p.x, p.y, 1.5, true); continue; }
+      if (p.k === 'turtle') { const slow = Math.hypot(p.vx, p.vy) < 40; if (!slow) c.rotate(p.rot * 1.6); this.mine(0, 0, slow ? clamp(p.fuse - 0.3, 0, 0.75) : 0, p.dir, false); c.restore(); continue; }
       if (p.k !== 'roomba' && p.k !== 'grain' && p.k !== 'drop') c.rotate(p.rot);
       if (p.k === 'roomba') { c.translate(0, 2); c.scale(p.dir * 1.25, 1.25); }
       if (p.k === 'rocket') {
@@ -870,6 +878,25 @@ export class Game {
     c.restore();
     this.pointers();
     this.hud();
+  }
+
+  /** A turtle out on the battlefield, a bit larger than life and standing where its small self stands. */
+  private mine(x: number, y: number, out: number, dir: number, cross: boolean) {
+    const c = this.c, k = cross ? 1.55 : 1.35;
+    c.save(); c.translate(x, y + 10); c.scale(k, k); drawMine(c, 0, -9, this.time, out, dir, cross && Math.sin(this.time * 34) > -0.4); c.restore();
+  }
+
+  /** Sleeping turtles go behind the slugs and waking ones in front, so that nobody misses the head coming out. */
+  private turtles(awake: boolean) {
+    const c = this.c, m = this.m!;
+    for (const q of m.turtles) {
+      const up = q.t >= 0;
+      if (up !== awake) continue;
+      const k = up ? Math.min(1, (TURTLE_WARN - q.t) * 9) : 0, far = Math.hypot(q.x - m.slug.x, q.y - m.slug.y);
+      // how close is too close, for whoever is crawling towards it
+      if (!up && m.phase === 'aim' && far < 170) { c.globalAlpha = clamp((170 - far) / 70, 0, 0.8); c.setLineDash([7, 8]); c.lineDashOffset = -this.time * 14; c.beginPath(); c.arc(q.x, q.y, TURTLE_NEAR - R, 0, P2); c.strokeStyle = '#ff5a4a'; c.lineWidth = 3; c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+      this.mine(q.x + (up ? Math.sin(this.time * 70) * 1.2 : 0), q.y, k, q.dir, up);
+    }
   }
 
   private drawOne(s: Slug) {
@@ -1060,6 +1087,7 @@ export class Game {
       if (this.tray) this.drawTray(wx + ws, wy - 12 * u);
     }
     if (m.rocket && mine && m.rocket.fuse > 0 && ![...this.pressed.values()].some((q) => q.id === 'steer')) this.text(t('Hold the screen where it should fly', 'מחזיקים אצבע לאן שהוא צריך לטוס'), w / 2, h - 22 * u, 17 * u, '#ffffff', 'center', 700, INK);
+    if (mine && m.phase === 'shot' && m.canMove && m.projs.some((p) => p.k === 'turtle' && Math.hypot(p.x - m.slug.x, p.y - m.slug.y) < 170)) this.text(t('Crawl away!', 'לזחול משם!'), w / 2, h - 22 * u, 20 * u, '#ffffff', 'center', 700, INK);
     if ((m.roomba || (m.rocket && m.rocket.fuse > 0)) && mine) { const gw = 118 * u, gh = 60 * u, gx = w - gw - 12 * u, gy = bot - gh, p = this.button('boom', gx, gy, gw, gh, '#ff5a4a'); this.text(t('Boom!', 'בום!'), gx + gw / 2, p + gh / 2, 24 * u, '#ffffff', 'center', 700, INK); }
     if (!mine && m.phase !== 'over') {
       const who = this.net ? this.teamName(m.team) : '';
