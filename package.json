@@ -7,6 +7,7 @@
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "build:site": "vite build && mkdir -p dist/home && cp home/pages-redirect.html dist/home/index.html",
+    "build:app": "vite build && node app/build.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

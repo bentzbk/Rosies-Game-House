@@ -23,7 +23,7 @@ export function session(): Session | null {
 }
 function setSession(s: Session | null) {
   memory = s;
-  try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch { /* kept in memory */ }
+  try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else { localStorage.removeItem(KEY); localStorage.removeItem('rg-games'); } } catch { /* kept in memory */ }
   window.dispatchEvent(new Event(CHANGED));
 }
 /** The server is always right about who this is: a new name, or an admin's decision. */
@@ -97,10 +97,19 @@ async function trade(code: string): Promise<string> {
 }
 export const wentFrom = () => { try { return (JSON.parse(localStorage.getItem(GOING) ?? 'null') as Going | null)?.hash ?? '#/online'; } catch { return '#/online'; } };
 
-export const signOut = async () => { await call('signout', 'POST').catch(() => {}); setSession(null); };
+/** The installed app's own script (app/app.js). Missing on the plain web page. */
+export interface GameHouse { alerts: { state(kind: 'turns'): 'on' | 'off' | 'blocked' | 'install' | 'no'; on(kind: 'turns', token: string): Promise<void>; off(kind: 'turns', token: string): Promise<void>; mend(kind: 'turns', token: string): Promise<void> } }
+export const appScript = () => (window as Window & { GameHouse?: GameHouse }).GameHouse;
+
+export const signOut = async () => { const s = session(), a = appScript()?.alerts; if (s && a?.state('turns') === 'on') await a.off('turns', s.token).catch(() => {}); await call('signout', 'POST').catch(() => {}); setSession(null); };
 export const rename = async (name: string) => heard((await call<{ me: Mine }>('name', 'POST', { name })).me);
 export interface Standings { me: Mine; games: GameRow[]; asks: number }
-export const mine = async () => { const r = await call<Standings>('me'); heard(r.me); return r; };
+// The last list of games stays on the device, so it can still be read without a connection.
+const LAST = 'rg-games';
+export const mine = async () => { const r = await call<Standings>('me'); heard(r.me); try { localStorage.setItem(LAST, JSON.stringify({ id: r.me.id, games: r.games })); } catch { /* no storage */ } return r; };
+function lastGames(id: string | undefined): GameRow[] | null {
+  try { const l = JSON.parse(localStorage.getItem(LAST) ?? 'null') as { id: string; games: GameRow[] } | null; return l && l.id === id ? l.games : null; } catch { return null; }
+}
 /** For admins only: the server refuses anyone else, and keeps some decisions for the owner. */
 export const accounts = async () => (await call<{ players: Account[] }>('players')).players;
 export const decide = async (id: string, what: Decision) => (await call<{ players: Account[] }>(`players/${id}`, 'POST', { what })).players;
@@ -115,7 +124,7 @@ export const linkTo = (hash: string) => `${location.origin}${location.pathname}$
 /** Your games, and for an admin how many people are asking to play, kept fresh while the page is showing. */
 export function useGames(every = 60_000) {
   const me = useMe(), id = me?.id;
-  const [games, setGames] = useState<GameRow[] | null>(null);
+  const [games, setGames] = useState<GameRow[] | null>(() => lastGames(id));
   const [asks, setAsks] = useState(0);
   const [error, setError] = useState('');
   const [n, setN] = useState(0);

@@ -10,6 +10,12 @@ export interface Env {
   GOOGLE_CLIENT?: string;
   /** Google addresses that own the site, separated by commas. A secret, so it is never in the repository. */
   OWNERS?: string;
+  /** The pair of keys that alerts are signed with. The private one is a secret. Without them there are no alerts. */
+  VAPID_PUBLIC?: string;
+  VAPID_PRIVATE?: string;
+  /** The home lists' Firebase project, and the Google addresses that may use them (a secret). They can get alerts about new shopping items. */
+  LISTS_PROJECT?: string;
+  HOUSEHOLD?: string;
   /** Tests only: the address of a pretend Google (server/test/fake-google.mjs). */
   FAKE_GOOGLE?: string;
 }

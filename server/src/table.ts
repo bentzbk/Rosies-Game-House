@@ -60,6 +60,7 @@ export class Table extends DurableObject<Env> {
         draw: null, rematch: null, gone: [now, now], at: now,
       };
       await this.keep();
+      if (friend) this.nudge(other(host), `${me.name} wants to play again`, this.g.toMove === other(host) && !live ? 'You go first.' : 'Open the game to join.');
       return id;
     });
   }
@@ -78,6 +79,7 @@ export class Table extends DurableObject<Env> {
       g.at = Date.now();
       await this.keep();
       this.tell();
+      this.nudge(g.host, `${me.name} took your invite`, g.live ? 'The game starts when you are both there.' : g.toMove === g.host ? 'You go first.' : 'They go first.');
       return true;
     });
   }
@@ -121,6 +123,14 @@ export class Table extends DurableObject<Env> {
     await this.ctx.storage.deleteAll();
     await players(this.env).forget(id);
   }
+  /** An alert for a player who doesn't have the game open. Nobody waits for it. */
+  private nudge(seat: SeatNo, title: string, body: string) {
+    const g = this.g!, them = g.seats[seat];
+    if (!them || this.here(seat) || !this.env.VAPID_PRIVATE) return;
+    this.ctx.waitUntil(players(this.env).alert([them.id], { title, body, page: `#/t/${g.id}`, tag: g.id }).catch((e) => console.error(e)));
+  }
+  private name(seat: SeatNo) { return this.g!.seats[seat]?.name ?? 'Your friend'; }
+  private gameName() { return this.g!.kind === 'chess' ? 'chess' : 'Slugs'; }
   /** When the side to move runs out of time. */
   private flagAt() { const g = this.g!; return g.phase === 'play' && g.clock ? g.clock.since + g.clock.left[g.toMove] : null; }
   private async flagged() {
@@ -140,7 +150,9 @@ export class Table extends DurableObject<Env> {
     g.phase = 'over'; g.result = { winner, how }; g.draw = null; g.at = Date.now();
     await this.keep(more);
     this.tell();
+    this.over();
   }
+  private over() { for (const seat of [0, 1] as SeatNo[]) this.nudge(seat, `Your ${this.gameName()} game is over`, `See how it ended with ${this.name(other(seat))}.`); }
 
   // ---------------------------------------------------------------- connections
 
@@ -237,7 +249,7 @@ export class Table extends DurableObject<Env> {
         // moving on answers the other side's draw offer with a no
         if (g.draw !== seat) g.draw = null;
         g.turn++; g.toMove = other(seat); g.at = now;
-        if (st === 'play') { await this.keep(); this.tell(); } else await this.finish(st === 'checkmate' ? seat : -1, st);
+        if (st === 'play') { await this.keep(); this.tell(); this.nudge(g.toMove, `Your turn in ${this.gameName()}`, `${this.name(seat)} played ${text}.`); } else await this.finish(st === 'checkmate' ? seat : -1, st);
         return;
       }
       case 'act': {
@@ -257,6 +269,7 @@ export class Table extends DurableObject<Env> {
         const table = this.view();
         this.send(null, { t: 'turn', turn, table }, ws);
         ws.send(JSON.stringify({ t: 'table', seat, table } satisfies ToClient));
+        if (g.phase === 'play') this.nudge(g.toMove, 'Your turn in Slugs', `${this.name(seat)} took their shot.`); else this.over();
         return;
       }
       case 'resign': await this.finish(other(seat), 'resigned'); return;

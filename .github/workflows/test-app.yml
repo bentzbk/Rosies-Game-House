@@ -1,0 +1,27 @@
+# Builds the installable app and puts it at a separate test address in Firebase. It never touches the live site.
+# GitHub signs in to Google with its own short-lived pass, so there is no key to keep. The pass works for this branch only.
+name: Test app
+on:
+  push:
+    branches: [claude/phone-app]
+permissions:
+  contents: read
+concurrency:
+  group: test-app
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:app
+      - run: node app/test.mjs dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: dist
+          include-hidden-files: false

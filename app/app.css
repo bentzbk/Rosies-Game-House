@@ -1,0 +1,4 @@
+.gh-bar{position:fixed;z-index:2147483000;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:440px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;background:#faf6e6;color:#1c1a30;border:3px solid #2a3570;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.45);font:16px/1.3 system-ui,sans-serif;text-align:start}
+.gh-bar span{flex:1;min-width:0}
+.gh-bar button{flex:none;min-height:44px;padding:0 12px;border:2px solid #2a3570;border-radius:4px;background:transparent;color:#1c1a30;font:600 15px system-ui,sans-serif;cursor:pointer}
+.gh-bar .gh-main{background:#2a3570;color:#faf6e6}

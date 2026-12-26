@@ -367,7 +367,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
           )}
           {!kids && <PlayerChip />}
           {!kids && (
-            <a href="https://home-dashboard-bs.web.app/home/" aria-label="Home dashboard"
+            <a href="home/" aria-label="Home dashboard"
               className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               Home
             </a>
