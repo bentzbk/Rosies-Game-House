@@ -24,7 +24,7 @@ interface Saved {
   gone: [number, number]; // when each player's last connection closed, 0 while here
   at: number;
 }
-interface Pin { seat: SeatNo }
+interface Pin { seat: SeatNo; at?: number }
 
 /**
  * One two-player game. The same object serves both ways of playing: everything is stored after each turn, so
@@ -126,8 +126,12 @@ export class Table extends DurableObject<Env> {
   /** An alert for a player who doesn't have the game open. Nobody waits for it. */
   private nudge(seat: SeatNo, title: string, body: string) {
     const g = this.g!, them = g.seats[seat];
-    if (!them || this.here(seat)) return;
+    if (!them || this.looking(seat)) return;
     this.ctx.waitUntil(players(this.env).alert([them.id], { title, body, page: `#/t/${g.id}`, tag: g.id }).catch((e) => console.error(e)));
+  }
+  /** Whether the game is in front of them. Their page asks every 20 seconds, so a silent one is a phone that lost its signal. */
+  private looking(seat: SeatNo) {
+    return this.pins().some((p) => p.pin?.seat === seat && Date.now() - Math.max(p.pin.at ?? 0, this.ctx.getWebSocketAutoResponseTimestamp(p.ws)?.getTime() ?? 0) < 45_000);
   }
   private name(seat: SeatNo) { return this.g!.seats[seat]?.name ?? 'Your friend'; }
   private gameName() { return this.g!.kind === 'chess' ? 'chess' : 'Slugs'; }
@@ -208,7 +212,7 @@ export class Table extends DurableObject<Env> {
     const me = await players(this.env).who(token);
     const seat = this.g && me ? this.seatOf(me.id) : null;
     if (!this.g || seat === null) { ws.send(JSON.stringify({ t: 'gone' } satisfies ToClient)); ws.close(1000, 'not yours'); return; }
-    ws.serializeAttachment({ seat } satisfies Pin);
+    ws.serializeAttachment({ seat, at: Date.now() } satisfies Pin);
     this.g.gone[seat] = 0;
     if (this.g.phase === 'wait' && this.here(0) && this.here(1)) {
       this.g.phase = 'play';
