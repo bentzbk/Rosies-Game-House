@@ -57,9 +57,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 // Each page has its own address (#lists/Shopping), so the back button steps through them and an alert can open one.
 const spot=()=>location.hash.slice(1).split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
 const at=(...p)=>"#"+p.map(encodeURIComponent).join("/");
-let D=[],me=null,unsub=null,err="",tagF="";
+let gone=null,D=[],me=null,unsub=null,err="",tagF="";
 const TODO="To-dos",LISTS=["Shopping",TODO,"Home","Errands & planning"];
-const T=t=>D.filter(x=>x.type===t);
+const T=t=>D.filter(x=>x.type===t&&x.id!==gone);
 const who=()=>(me?.displayName||me?.email||"").split(" ")[0];
 // The names on the lists: whoever is signed in, and whoever else has added something.
 const people=()=>[...new Set([who(),...D.flatMap(x=>["list","pkg","idea","plan"].includes(x.type)?[x.who,x.for]:[]),heart.to].filter(n=>n&&n!=="Both"&&!/ and /.test(n)))];
@@ -124,12 +124,19 @@ addEventListener("hashchange",()=>{const e=ear;ear=null;earSays="";e?.abort()});
 const micBtns=()=>Ear?`<button type=button id=mic class="mic ${ear?"on":""}" aria-pressed=${!!ear} aria-label="Add by voice" onclick="H.listen()">🎤</button><button type=button class=tongue aria-label="Voice language: ${tongue()==="he-IL"?"Hebrew":"English"}. Tap to change" onclick="H.tongue()">${tongue()==="he-IL"?"עב":"EN"}</button>`:"";
 const earLine=()=>Ear?`<small id=ear role=status dir=auto>${esc(earSays)}</small>`:"";
 const upd=(id,o)=>updateDoc(doc(db,"items",id),o),del=id=>deleteDoc(doc(db,"items",id));
+// Deleting needs no question: the item goes away at once, and is really deleted when the line with Undo is gone.
+let goneT;
+function reallyDelete(){clearTimeout(goneT);const id=gone;gone=null;if(id)del(id)}
+function bye(id){if(!GH){if(confirm("Delete?"))del(id);return}
+ reallyDelete();gone=id;draw();const x=D.find(x=>x.id===id)?.text||"",t=x.length>40?x.slice(0,40)+"…":x;
+ GH.say(t?`Deleted: ${t}`:"Deleted.",{button:"Undo",ms:6000,tap:()=>{if(gone!==id)return;clearTimeout(goneT);gone=null;draw()}});goneT=setTimeout(reallyDelete,6200)}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&gone){reallyDelete();GH.say("Deleted.",{ms:2000})}});
 window.H={
  addItem:(type,extra={})=>{const el=$("#in-"+type);const v=el.value.trim();if(!v)return;add({type,text:v,done:false,...extra});el.value=""},
  addList:()=>{const e=$("#in-list"),v=e.value.trim();if(v){add({type:"list",list:spot()[1],text:v,done:false,who:who()});e.value=""}},
  todo:()=>{const e=$("#in-todo"),v=e.value.trim();if(v){add({type:"list",list:TODO,text:v,done:false,who:who(),for:$("#for-todo").value});e.value=""}},
  give:(id,v)=>{const [k,n]=[v.slice(0,v.indexOf(":")),v.slice(v.indexOf(":")+1)];upd(id,k==="is"?{status:n}:{for:n});if(k==="is"&&n)GH?.say(`${STATUS[n]}.`,{button:"Undo",tap:()=>upd(id,{status:""}),ms:5000});else draw()},
- tog:(id,d)=>{upd(id,{done:!d});if(!d)GH?.say("Done.",{button:"Undo",tap:()=>upd(id,{done:false}),ms:5000})},del:id=>{if(confirm("Delete?"))del(id)},
+ tog:(id,d)=>{upd(id,{done:!d});if(!d)GH?.say("Done.",{button:"Undo",tap:()=>upd(id,{done:false}),ms:5000})},del:bye,
  newList:()=>{const e=$("#nl-n"),v=e.value.trim();if(v){e.value="";location.hash=at("lists",v)}},
  up:()=>{const p=spot(),to=p.length>1?at(...p.slice(0,-1)):"";GH?GH.goTo("home/"+to):location.hash=to},
  pkg:()=>{const n=$("#p-n").value.trim();if(!n)return;add({type:"pkg",text:n,carrier:$("#p-c").value,eta:$("#p-e").value,status:"On the way",who:who()});$("#p-n").value=""},
