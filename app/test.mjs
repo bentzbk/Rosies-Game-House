@@ -39,7 +39,7 @@ const list = JSON.parse(/const FILES = (\{.*?\});/s.exec(await swNow())[1]), nam
 const sha = (b) => createHash('sha256').update(Buffer.from(b)).digest('hex').slice(0, 16);
 
 // ---- what has to be in the app
-for (const f of ['index.html', 'home/index.html', 'heart/index.html', 'dashboards/index.html', 'dashboards/trip/index.html', 'dashboards/shared/offline-copy.js', 'app/app.js', 'manifest.webmanifest', 'app/icons/192.png']) ok(list[f], `${f} is kept on the phone`);
+for (const f of ['index.html', 'home/index.html', 'heart/index.html', 'dashboards/index.html', 'dashboards/trip/index.html', 'dashboards/shared/offline-copy.js', 'app/app.js', 'manifest.webmanifest', 'app/icons/rosie-192.png']) ok(list[f], `${f} is kept on the phone`);
 const onDisk = (await readdir(DIST, { recursive: true })).filter((f) => !['sw.js', 'version.json'].includes(f) && !f.endsWith('google-config.json'));
 for (const f of onDisk) if ((await stat(path.join(DIST, f))).isFile()) ok(list[f.split(path.sep).join('/')], `${f} is kept on the phone`);
 const man = JSON.parse(await readFile(path.join(DIST, 'manifest.webmanifest'), 'utf8'));

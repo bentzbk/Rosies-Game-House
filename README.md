@@ -48,8 +48,10 @@ Work on a branch and open a pull request. The checks (type check, every `scripts
 
 The phone's Trips page shows entries of type `trip` from the private lists. Nothing about a real trip belongs in this repo, and `home/demo.js` only has a made-up one. An entry has `text` (its name), `from` and `to` (days, like `2030-01-31`) and two pieces of JSON kept as text:
 
-- `data`: `{stops, pack}`. A stop has `id`, `name`, `icon`, `from`, `to` and `days`, and may have `city` (for the map links), `who`, `main` (gives it the big card), `line`, `stay` (a name, then lines), `open` (what isn't settled) and `know`. A day is `[day, title, [[time, what, note, state], ...]]`, and a state is `booked`, `idea`, `open` or nothing.
+- `data`: `{stops, pack}`. A stop has `id`, `name`, `icon`, `from`, `to` and `days`, and may have `city` (for the map links), `at` (`[latitude, longitude]` with one decimal, for the weather), `who`, `main` (gives it the big card), `line`, `stay` (a name, then lines), `open` (what isn't settled) and `know`. A day is `[day, title, [[time, what, note, state], ...]]`, and a state is `booked`, `idea`, `open` or nothing.
 - `places`: `[[stop id, kind, name, where, hours, note], ...]`.
+
+The phone's first page shows the weather and what to wear, then the next seven days, then to-dos. The weather comes from Open-Meteo (free without a key for a private page with no ads; the credit line has to stay) for this phone's own location if someone turned that on, else this person's stop on a trip, else home. Home is an entry of type `place` with `text` and `at` (`"latitude,longitude"`).
 
 Leave out booking codes, prices, phone numbers and the addresses of private homes.
 
