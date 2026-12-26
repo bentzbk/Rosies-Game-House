@@ -111,7 +111,7 @@ export interface GameHouse {
   join(pass: Promise<string>): Promise<void>; install(): Promise<void>; ago(ms: number): string;
   installed: boolean; apple: boolean; canInstall: boolean; build: string; kept: boolean; test: boolean;
 }
-export const appScript = () => (window as Window & { GameHouse?: GameHouse }).GameHouse;
+export const appScript = () => (window as unknown as { GameHouse?: GameHouse }).GameHouse;
 
 export const signOut = async () => { const s = session(), a = appScript()?.alerts; if (s) await a?.forget('player', s.token).catch(() => {}); await call('signout', 'POST').catch(() => {}); setSession(null); };
 export const rename = async (name: string) => heard((await call<{ me: Mine }>('name', 'POST', { name })).me);
