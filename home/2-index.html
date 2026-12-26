@@ -24,7 +24,7 @@ input[type=text],input[type=date],input[type=time],select,textarea{background:va
 .g{min-height:44px;background:none;border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:0 14px;font:inherit;cursor:pointer}
 .pill{font-size:13px;padding:3px 10px;border-radius:12px;border:1px solid var(--line);color:var(--mu);white-space:nowrap}.wa{color:var(--wa);border-color:var(--wa)}
 .x{flex:none;width:40px;height:44px;background:none;border:0;color:var(--mu);font-size:22px;cursor:pointer}
-.heart{background:#6b1f45}button.heart:active{background:#7d2550}.heart b{font-size:34px;line-height:1}
+.heart{background:#6b1f45}button.heart:active{background:#7d2550}.heart b{font-size:34px;line-height:1}.heart.beat b{animation:beat .45s ease-in-out 3}@keyframes beat{50%{transform:scale(1.35)}}@media (prefers-reduced-motion:reduce){.heart.beat b{animation:none}}
 .it b,.it i{flex:none;min-width:48px;font-style:normal}.it i{min-width:30px;font-size:22px}.it .t b{min-width:0}a.it{color:var(--tx);text-decoration:none}.ok{color:var(--ok);border-color:var(--ok)}
 .card ul{margin:0;padding-inline-start:20px;color:var(--mu)}.card li{padding:3px 0}.card.now{outline:2px solid var(--ac)}.card.main{background:linear-gradient(120deg,#7a3558,#4a3a8a);order:-1}.main b{font-size:34px;line-height:1}.main .mu{color:#e6dcf2}
 .picks{display:flex;flex-wrap:wrap;gap:8px}a.g,.picks a{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}.picks .n{color:var(--ac)}h2.part{margin-top:10px;font-size:20px}a.pill{min-height:36px;display:inline-flex;align-items:center;text-decoration:none;color:var(--ac)}
@@ -69,7 +69,7 @@ if(!GH?.behind)app.innerHTML="<main><p class=mu>Opening your lists…</p></main>
 addEventListener("hashchange",()=>{draw(true);scrollTo(0,0)});
 // The test copy can show made-up lists at home/?demo (.github/workflows/test-app.yml adds the file). The real site never does.
 if(GH?.test&&location.search==="?demo")import("./demo.js?"+Date.now()).then(m=>{[me,D,heart]=m.default;live=true;draw();wake()});
-else onAuthStateChanged(auth,u=>{me=u;if(location.hash==="#signout"){if(u)leave();else location.replace("../#/settings");return}if(unsub){unsub();unsub=null}D=[];live=false;if(!u){keep.set("gh-home",null);keep.set("gh-badge",null);tell();gate();return}
+else onAuthStateChanged(auth,u=>{me=u;if(location.hash==="#signout"){if(u)leave();else location.replace("../#/settings");return}if(unsub){unsub();unsub=null}D=[];live=false;if(!u){keep.set("gh-home",null);keep.set("gh-badge",null);tell();gate(GH?.hearts?.waiting?"Sign in once, and your heart goes out.":"");return}
  unsub=onSnapshot(query(items),{includeMetadataChanges:true},s=>{err="";D=s.docs.map(d=>({id:d.id,...d.data()}));live=!s.metadata.fromCache;unsent=s.metadata.hasPendingWrites;
   if(live){if(keep.get("gh-home")!=="in"){keep.set("gh-home","in");tell()}count();keep.set("gh-home-at",String(Date.now()));if(GH?.behind)parent.postMessage("gh-lists-kept",location.origin);else sendNews();heartNews();greet()}draw();wake()},e=>{live=false;err=e.code==="permission-denied"?"This Google account isn't on the access list.":e.message;D=[];if(err.startsWith("This")){gate(err+" ("+u.email+")");}else draw()});draw()});
 // Not awaited by the forms: without a connection it finishes only when the change has been sent.
@@ -87,10 +87,10 @@ addEventListener("gamehouse",()=>{if(!telling&&me&&!spot()[0])draw()});
 function count(){if(!GH?.behind&&!document.hidden){keep.set("gh-seen",String(Date.now()));keep.set("gh-badge",null);return}
  const seen=Number(keep.get("gh-seen")||0);if(seen)keep.set("gh-badge",String(D.filter(x=>x.by&&x.by!==me.email&&["list","ev","pkg","idea","plan","bill"].includes(x.type)&&!x.done&&(x.ts?.toMillis?.()??0)>seen).length))}
 // The heart button: app.js keeps and sends the hearts, this only shows how it went.
-let heart={},heartAsked=false;
-async function heartNews(){if(!GH?.hearts||!me||(heartAsked&&!GH.hearts.waiting)||(GH.behind&&!GH.hearts.waiting))return;heartAsked=true;heart={...heart,...await GH.hearts.go(()=>me.getIdToken())};draw()}
-async function sendHeart(){if(!GH.hearts.add())return;heart={...heart,bad:false,text:"Sending…"};draw();heart={...heart,...await GH.hearts.go(()=>me.getIdToken())};draw()}
-const heartCard=()=>GH?.hearts?`<button class="card heart" onclick="H.heart()"><b aria-hidden=true>❤️</b><h2>Send ${heart.to?esc(heart.to)+" ":""}a heart</h2><span role=status class="${heart.bad?"err":"mu"}">${heart.text?esc(heart.text):heart.last?`${heart.waiting>1?`${heart.waiting} hearts were waiting. The last came from`:"Last from"} ${esc(heart.last.first)}: ${esc(GH.ago(heart.last.at))}`:"One tap sends it"}</span></button>`:"";
+let heart={},heartAsked=false,beat=0;
+async function heartNews(){if(!GH?.hearts||!me||(heartAsked&&!GH.hearts.waiting)||(GH.behind&&!GH.hearts.waiting))return;heartAsked=true;const r=await GH.hearts.go(()=>me.getIdToken());heart={...heart,...r};if(r.sent)beat=Date.now();draw();if(r.sent||r.bad&&r.text)GH.say(r.text,{ms:6000})}
+async function sendHeart(){if(!GH.hearts.add())return;beat=Date.now();heart={...heart,bad:false,text:"Sending…"};draw();heart={...heart,...await GH.hearts.go(()=>me.getIdToken())};draw()}
+const heartCard=()=>GH?.hearts?`<button class="card heart ${Date.now()-beat<1500?"beat":""}" onclick="H.heart()"><b aria-hidden=true>❤️</b><h2>Send ${heart.to?esc(heart.to)+" ":""}a heart</h2><span role=status class="${heart.bad?"err":"mu"}">${heart.text?esc(heart.text):heart.last?`${heart.waiting>1?`${heart.waiting} hearts were waiting. The last came from`:"Last from"} ${esc(heart.last.first)}: ${esc(GH.ago(heart.last.at))}`:"One tap sends it"}</span></button>`:"";
 const alertCard=()=>["off","blocked"].includes(GH?.alerts.state())?`<a class="card wide" href="../#/settings"><h2>🔔 Alerts are off on this phone</h2><span class=mu>Turn them on in Settings to get hearts and new shopping items.</span></a>`:"";
 // Once a visit: this Google account also signs in for online play, and this phone's alerts are looked after.
 let greeted=false;

@@ -382,3 +382,10 @@
 html[lang='he'] body { font-family: 'Rubik', 'Arial Hebrew', system-ui, -apple-system, sans-serif; }
 html[lang='he'] .font-arcade { font-family: 'Rubik', 'Arial Hebrew', system-ui, sans-serif; font-weight: 800; letter-spacing: 0; }
 html[lang='he'] .font-pixel { font-family: 'Rubik', 'Arial Hebrew', system-ui, sans-serif; font-weight: 600; }
+
+/* the heart on the house's title line: beating while it goes out, then one rises from it */
+@keyframes heart-going { 50% { transform: scale(1.35); } }
+@keyframes heart-sent { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
+.animate-heart-going { animation: heart-going 0.45s ease-in-out infinite; }
+.animate-heart-sent { animation: heart-sent 0.9s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .animate-heart-going { animation: none; } .animate-heart-sent { display: none; } }
