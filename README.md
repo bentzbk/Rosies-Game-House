@@ -53,6 +53,8 @@ The phone's Trips page shows entries of type `trip` from the private lists. Noth
 
 The phone's first page shows the weather and what to wear, then the next seven days, then to-dos. The weather comes from Open-Meteo (free without a key for a private page with no ads; the credit line has to stay) for this phone's own location if someone turned that on, else this person's stop on a trip, else home. Home is an entry of type `place` with `text` and `at` (`"latitude,longitude"`).
 
+A to-do's `status` is empty for open, or a key of `STATUS` in `home/2-index.html` (`hold` today). Add a line there for a new one. A bill has `text`, `due`, `amount`, `currency`, `link`, `done` and `paid` (the day).
+
 Leave out booking codes, prices, phone numbers and the addresses of private homes.
 
 ## History of this copy
