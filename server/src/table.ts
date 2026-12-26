@@ -10,7 +10,7 @@ const DAY = 86_400_000;
 const KEEP_INVITE = 30 * DAY, KEEP_OVER = 60 * DAY, KEEP_IDLE = 365 * DAY;
 const MAX_STATE = 400_000;
 /** A phone that is showing the game asks after the line every 20 s. One that has been silent for longer than this isn't there. */
-const SILENT = 50_000;
+const SILENT = 45_000;
 /** A glance at another app doesn't count as leaving. */
 const GLANCE = 3_500;
 /** "They're waiting for you" goes out this often at most. */
@@ -56,7 +56,7 @@ export class Table extends DurableObject<Env> {
 
   // ---------------------------------------------------------------- making and joining
 
-  create(id: string, me: Me, o: NewTable, friend: Me | null = null) {
+  create(id: string, me: Me, o: NewTable, friend: Me | null = null, call = true) {
     return answer(async () => {
       if (this.g) throw new Refuse(409, 'That game exists already.');
       if (o.kind !== 'chess' && o.kind !== 'slugs') throw new Refuse(400, 'Pick a game.');
@@ -76,14 +76,14 @@ export class Table extends DurableObject<Env> {
         ...(live ? { came: (host === 0 ? [true, false] : [false, true]) as [boolean, boolean], met: false } : {}),
       };
       await this.keep();
-      if (friend) { this.nudge(other(host), `${me.name} wants a rematch`, live ? `They're in the new ${this.gameName()} game, waiting for you.` : this.g.toMove === other(host) ? 'You go first.' : 'They go first.'); this.g.called = [now, now]; }
+      if (friend) { if (call) this.nudge(other(host), `${me.name} wants a rematch`, live ? `They're in the new ${this.gameName()} game, waiting for you.` : this.g.toMove === other(host) ? 'You go first.' : 'They go first.'); this.g.called = host === 0 ? [0, now] : [now, 0]; }
       return id;
     });
   }
   invite(uid: string | null): Invite | null {
     const g = this.g;
     if (!g) return null;
-    return { id: g.id, kind: g.kind, live: g.live, minutes: g.options.minutes, phase: g.phase, from: g.seats[g.host]!.name, mySeat: this.seatOf(uid) };
+    return { id: g.id, kind: g.kind, live: g.live, minutes: g.options.minutes, phase: g.phase, from: g.seats[g.host]!.name, fromHere: this.here(g.host), mySeat: this.seatOf(uid) };
   }
   join(me: Me) {
     return answer(async () => {
@@ -95,7 +95,7 @@ export class Table extends DurableObject<Env> {
       g.phase = 'play';
       if (g.live) { g.came = [true, true]; g.met = false; }
       g.at = Date.now();
-      g.called = [g.at, g.at];
+      g.called = g.host === 0 ? [g.at, 0] : [0, g.at];
       await this.keep();
       this.tell();
       this.nudge(g.host, g.live ? `${me.name} is here to play` : `${me.name} took your invite`, g.live ? `Open your live ${this.gameName()} game. ${me.name} is in it.` : g.toMove === g.host ? 'You go first.' : 'They go first.');
@@ -349,7 +349,7 @@ export class Table extends DurableObject<Env> {
       open(await players(this.env).mayStart(me.id, g.seats[other(seat)]!));
       if (g.rematch) { this.tell(); return; }
       g.rematch = id;
-      open(await table(this.env, id).create(id, me, { kind: g.kind, live: g.live, minutes: g.options.minutes, map: g.options.map, seat: other(seat) }, g.seats[other(seat)]));
+      open(await table(this.env, id).create(id, me, { kind: g.kind, live: g.live, minutes: g.options.minutes, map: g.options.map, seat: other(seat) }, g.seats[other(seat)], !this.here(other(seat))));
       await this.ctx.storage.put({ g });
     }
     this.tell();

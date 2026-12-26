@@ -21,8 +21,8 @@ interface DurableObjectState {
   blockConcurrencyWhile(f: () => Promise<void>): Promise<void>;
   acceptWebSocket(ws: ServerSocket): void;
   getWebSockets(): ServerSocket[];
-  getWebSocketAutoResponseTimestamp(ws: ServerSocket): Date | null;
   setWebSocketAutoResponse(p: WebSocketRequestResponsePair): void;
+  getWebSocketAutoResponseTimestamp(ws: WebSocket): Date | null;
   waitUntil(p: Promise<unknown>): void;
 }
 interface DurableObjectNamespace<T> { idFromName(name: string): { name?: string }; get(id: { name?: string }, o?: { locationHint?: string }): T }

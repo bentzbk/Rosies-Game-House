@@ -53,7 +53,7 @@ export interface TableView {
 }
 
 /** What anyone holding an invite link can see. */
-export interface Invite { id: string; kind: Kind; live: boolean; minutes?: number; phase: Phase; from: string; mySeat: SeatNo | null }
+export interface Invite { id: string; kind: Kind; live: boolean; minutes?: number; phase: Phase; from: string; /** They have the game open right now. */ fromHere?: boolean; mySeat: SeatNo | null }
 
 export interface GameRow { id: string; kind: Kind; live: boolean; phase: Phase; opponent: string | null; myTurn: boolean; won: boolean | null; at: number }
 

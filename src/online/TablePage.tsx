@@ -1,10 +1,11 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { ApiError, cancelInvite, doneAccepting, invite, join, nowAccepting, useMe, wasAccepting } from './api';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, doneAccepting, invite, join, nowAccepting, useMe, wasAccepting } from './api';
+import { AlertsFirst } from './Alerts';
 import { KIND } from './Online';
 import { Pending, SignIn } from './SignIn';
 import type { Invite } from './protocol';
 import { useTable } from './table';
-import { Btn, Oops, Page, Panel, ShareLink } from './ui';
+import { Btn, Oops, Page, Panel } from './ui';
 
 const OnlineChess = lazy(() => import('../games/chess/OnlineChess'));
 const OnlineSlugs = lazy(() => import('./OnlineSlugs'));
@@ -21,9 +22,6 @@ export default function TablePage({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const look = useCallback(() => invite(id).then((i) => { setInv(i); setErr(''); }).catch((e: ApiError) => { setErr(e.message); if (e.status === 404) setInv(null); }), [id]);
   useEffect(() => { setInv(null); void look(); }, [look, me?.id, me?.standing]);
-  // the sender waits here for the friend, so notice when the invite is taken
-  const waiting = inv?.phase === 'open' && inv.mySeat !== null;
-  useEffect(() => { if (!waiting) return; const t = window.setInterval(() => { if (!document.hidden) void look(); }, 4000); return () => window.clearInterval(t); }, [waiting, look]);
   const accept = async () => { setBusy(true); try { await join(id); await look(); } catch (e) { setErr((e as Error).message); void invite(id).then(setInv).catch(() => {}); } setBusy(false); };
   // Someone who signed in to take this invite is seated as soon as they may play, without another tap.
   const ready = me?.standing === 'ok' && inv?.phase === 'open' && inv.mySeat === null;
@@ -31,24 +29,11 @@ export default function TablePage({ id }: { id: string }) {
   // Waiting for an admin on this page counts too.
   useEffect(() => { if (me?.standing === 'new') nowAccepting(id); }, [me?.standing, id]);
 
-  if (inv && inv.mySeat !== null && inv.phase !== 'open') return <Room key={id} id={id} />;
+  if (inv && inv.mySeat !== null) return <Room key={id} id={id} />;
   const title = inv ? `${KIND[inv.kind].toUpperCase()} ONLINE` : 'PLAY ONLINE';
   if (!inv) return <Page title={title} onBack={toGames} back="GAMES"><Panel>{err ? <><p>{err}</p><Btn main onClick={() => void look()}>Try again</Btn></> : <p>Looking for the game…</p>}</Panel></Page>;
 
   const game = KIND[inv.kind].toLowerCase();
-  if (inv.mySeat !== null) {
-    return (
-      <Page title={title} onBack={toGames} back="GAMES">
-        <Panel>
-          <p>Your invite is ready. The first person who opens the link and accepts plays you: {game}, {pace(inv)}.</p>
-          <ShareLink id={id} text={`${inv.from} invites you to play ${game} in Rosie's Game House. Tap to join:`} />
-          <p className="text-[15px]">{inv.live ? 'Keep this page open. The game starts when you are both here.' : "You can leave this page. The game shows up under your games once they've joined."}</p>
-          <Oops>{err}</Oops>
-          <Btn onClick={() => void cancelInvite(id).then(toGames).catch((e) => setErr(e.message))}>Cancel this invite</Btn>
-        </Panel>
-      </Page>
-    );
-  }
   if (inv.phase !== 'open') {
     return (
       <Page title={title} onBack={() => go('#/')}>
@@ -61,12 +46,12 @@ export default function TablePage({ id }: { id: string }) {
     <Page title={title} onBack={() => go('#/')}>
       <Panel>
         <p className="text-[21px] leading-tight"><b>{inv.from}</b> invites you to play {game}.</p>
-        <p>You'd play {pace(inv)}.</p>
+        <p>You'd play {pace(inv)}.{inv.live && (inv.fromHere ? ` ${inv.from} is in the game, waiting for you.` : ` You can go in now, even if ${inv.from} isn't there yet.`)}</p>
         <Oops>{err}</Oops>
         {me?.standing === 'ok' && <Btn main disabled={busy} onClick={() => void accept()}>{busy ? 'One moment…' : `Play as ${me.name}`}</Btn>}
       </Panel>
-      {!me && <SignIn why="Sign in with Google to accept." />}
-      {me?.standing !== 'ok' && <Pending />}
+      {!me && <SignIn why="Sign in with Google to accept. If it's your first time, Ben or an admin approves you once, and then you go straight into the game." />}
+      {me?.standing !== 'ok' && <Pending then={`you go straight into the game with ${inv.from}`} />}
       {me?.standing !== 'ok' && <Panel><p>You can play the other games in the house without an account.</p><Btn onClick={() => go('#/')}>Look around</Btn></Panel>}
     </Page>
   );
@@ -74,19 +59,12 @@ export default function TablePage({ id }: { id: string }) {
 
 function Room({ id }: { id: string; key?: string }) {
   const h = useTable(id);
+  // the offer of alerts is part of the waiting screen, so nobody is asked again as their friend walks in
+  const waited = useRef(false);
+  if (h.table?.phase === 'open') waited.current = true;
   if (h.link === 'gone') return <Page title="PLAY ONLINE" onBack={toGames} back="GAMES"><Panel><p>This game isn't here any more.</p><Btn main onClick={toGames}>Your games</Btn></Panel></Page>;
   const wait = <Page title="PLAY ONLINE" onBack={toGames} back="GAMES"><Panel><p>Connecting…</p></Panel></Page>;
   if (!h.table) return wait;
-  const them = h.table.seats[h.seat === 0 ? 1 : 0] ?? 'your friend';
-  if (h.table.phase === 'wait') {
-    return (
-      <Page title={`${KIND[h.table.kind].toUpperCase()} ONLINE`} onBack={toGames} back="GAMES">
-        <Panel>
-          <p>Waiting for <b>{them}</b> to open the game. It starts as soon as you are both here.</p>
-          <ShareLink id={id} text={`I'm here and ready to play ${KIND[h.table.kind].toLowerCase()}. Tap to join:`} label={`Tell ${them} on WhatsApp`} />
-        </Panel>
-      </Page>
-    );
-  }
-  return <Suspense fallback={wait}>{h.table.kind === 'slugs' ? <OnlineSlugs h={h} onExit={toGames} /> : <OnlineChess h={h} onExit={toGames} />}</Suspense>;
+  const game = <Suspense fallback={wait}>{h.table.kind === 'slugs' ? <OnlineSlugs h={h} onExit={toGames} /> : <OnlineChess h={h} onExit={toGames} />}</Suspense>;
+  return h.table.live || waited.current || h.table.phase === 'over' ? game : <AlertsFirst onBack={toGames}>{game}</AlertsFirst>;
 }

@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { webcrypto as crypto } from 'node:crypto';
 import { OWNER, fakeGoogle, person } from './fake-google.mjs';
 const BASE = (process.argv[2] ?? 'http://localhost:8787').replace(/\/$/, ''), LISTS = 'test-lists', PORT = 8797;
+const say = (s, m) => s.ws.send(JSON.stringify(m)), leave = async (s) => { s.ws.close(); await sleep(200); };
 let passed = 0;
 const ok = (v, what) => { if (!v) { console.error('FAILED:', what); process.exit(1); } passed++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -60,7 +61,7 @@ ok(/^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=/.test(j.headers.authorization) && j.head
   ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await crypto.subtle.importKey('raw', un(key), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']), un(s), text(`${h}.${p}`)), 'the pass is signed with the key the page was given');
   ok(c.aud === `http://localhost:${PORT}` && c.exp > Date.now() / 1000 && c.exp < Date.now() / 1000 + 86_400, 'the pass is for that service, for less than a day');
 }
-const seat = async (p) => { const ws = new WebSocket(BASE.replace(/^http/, 'ws') + `/api/tables/${id}/ws`), s = { ws, table: null }; ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.table) s.table = m.table; }; await new Promise((r) => { ws.onopen = r; }); ws.send(JSON.stringify({ t: 'hi', token: p.token })); for (let i = 0; i < 60 && !s.table; i++) await sleep(50); ok(s.table, 'sits down'); return s; };
+const seat = async (p, table = id) => { const ws = new WebSocket(BASE.replace(/^http/, 'ws') + `/api/tables/${table}/ws`), s = { ws, table: null }; ws.onmessage = (e) => { if (e.data === 'pong') return; const m = JSON.parse(e.data); if (m.table) s.table = m.table; }; await new Promise((r) => { ws.onopen = r; }); ws.send(JSON.stringify({ t: 'hi', token: p.token })); for (let i = 0; i < 60 && !s.table; i++) await sleep(50); ok(s.table, 'sits down'); return s; };
 const sq = (s) => 'abcdefgh'.indexOf(s[0]) + (8 - Number(s[1])) * 8;
 const sa = await seat(a);
 sa.ws.send(JSON.stringify({ t: 'move', n: 0, from: sq('e2'), to: sq('e4') }));
@@ -70,11 +71,53 @@ await pa.quiet('the player who moved hears nothing');
 const sb = await seat(b);
 sb.ws.send(JSON.stringify({ t: 'move', n: 1, from: sq('e7'), to: sq('e5') }));
 await pa.quiet('no alert for someone who has the game open');
-sa.ws.close(); await sleep(200);
+await leave(sb);
+say(sa, { t: 'move', n: 2, from: sq('d2'), to: sq('d4') });
+const m3 = await pb.next('the second move'); await pb2.next('the second move');
+ok(m3.body === `${a.me.name} played d4.` && m3.tag === m1.tag, 'the next move brings another alert, in place of the first');
+await leave(sa);
+const sb2 = await seat(b);
+say(sb2, { t: 'move', n: 3, from: sq('d7'), to: sq('d5') });
+ok((await pa.next('a move with the app closed')).title === 'Your turn in chess', 'the one who started the game gets them too');
+
+// ---- Slugs by turns
+const slugs = await call('tables', { token: a.token, body: { kind: 'slugs', live: false, seat: 0, map: 'yard' } });
+await call(`tables/${slugs.id}/join`, { token: b.token, method: 'POST' }); await pa.next('someone took the Slugs invite');
+const turn = (n) => ({ t: 'turn', n, acts: [], state: { n } });
+let ga = await seat(a, slugs.id);
+say(ga, turn(0));
+const s0 = await pb.next('a Slugs turn'); await pb2.next('a Slugs turn');
+ok(s0.title === 'Your turn in Slugs' && s0.body === `${a.me.name} took their shot.` && s0.page === `#/t/${slugs.id}`, 'a Slugs turn brings an alert that opens that battle');
+await leave(ga);
+const gb = await seat(b, slugs.id);
+say(gb, turn(1));
+ok((await pa.next('a Slugs turn back')).title === 'Your turn in Slugs', 'and so does the turn that comes back');
+await sleep(46_000); // Bob's phone lost its signal: the connection looks open, but his page has stopped asking
+ga = await seat(a, slugs.id);
+say(ga, turn(2));
+ok((await pb.next('a turn while out of reach')).title === 'Your turn in Slugs', 'a phone that dropped off without a word still gets its alert'); await pb2.next('the same');
+say(gb, turn(3)); await pa.quiet('no alert for someone watching the battle');
+await leave(ga); await leave(gb);
+
+// ---- live: whoever isn't there hears that the other one is
+const live = (await call('tables', { token: a.token, body: { kind: 'chess', live: true, minutes: 5, seat: 0 } })).id;
+let la = await seat(a, live);
+say(la, { t: 'away' }); await sleep(100); // Ann locks her phone, and the line stays open
+await call(`tables/${live}/join`, { token: b.token, method: 'POST' });
+const here = await pa.next('a friend in the live game');
+ok(here.title === `${b.me.name} is here to play` && here.page === `#/t/${live}`, 'the one who waits with a locked phone hears that the friend came');
+let lb = await seat(b, live); await pa.quiet('but only once');
+await leave(la); await leave(lb); la = await seat(a, live);
+const calls = await pb.next('Ann in the live game'); await pb2.next('the same'); ok(calls.title === `${a.me.name} is waiting for you`, 'and the other way round');
+await leave(la); la = await seat(a, live); await pb.quiet('not at every coming and going'); say(la, { t: 'resign' }); await pb.next('the end'); await pb2.next('the end');
+say(la, { t: 'rematch' }); const re = await pb.next('the rematch'); await pb2.next('the rematch'); ok(re.title === `${a.me.name} wants a rematch` && re.page !== `#/t/${live}`, 'a wish for a rematch reaches someone who has left');
+lb = await seat(b, re.page.slice(4)); await pa.next('Bob in the rematch'); await leave(la); await leave(lb);
+
 dead.add('bob-tablet');
-sb.ws.send(JSON.stringify({ t: 'resign' }));
+sb2.ws.send('ping'); // as every open page does
+sb2.ws.send(JSON.stringify({ t: 'resign' }));
 ok((await pa.next('the end')).title === 'Your chess game is over', 'the end of a game is worth an alert');
-sb.ws.close(); await sleep(200);
+await leave(sb2);
 
 // ---- turning them off, and phones that are gone
 ok((await call('alerts', { token: b.token, body: { sub: pb.sub, off: true } })).status === 200, 'turns alerts off');

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { appScript, newTable, rename, session, signOut, useGames } from './api';
+import React, { useState } from 'react';
+import { AlertOffer, AlertSwitch } from './Alerts';
+import { newTable, rename, signOut, useGames } from './api';
 import { Pending, SignIn } from './SignIn';
 import { MINUTES, type GameRow, type Kind } from './protocol';
 import { Btn, Oops, Page, Panel, Pick } from './ui';
@@ -26,18 +27,19 @@ export default function Online({ kind }: { kind: Kind | null }) {
     <Page title="PLAY ONLINE" onBack={() => go('#/')}>
       <Oops>{error && <span className="text-[#ffb3c1]">{error}</span>}</Oops>
       {asks > 0 && <Panel><p>{asks === 1 ? 'Someone is' : `${asks} people are`} asking to play.</p><Btn main onClick={() => go('#/players')}>See who</Btn></Panel>}
+      <AlertOffer />
       {now.length > 0 && <Panel><h2 className="font-arcade text-[10px]">YOUR GAMES</h2><List games={now} /></Panel>}
       <NewGame first={kind} />
       {done.length > 0 && <Panel><h2 className="font-arcade text-[10px]">FINISHED</h2><List games={done} /></Panel>}
-      <Alerts />
+      <AlertSwitch />
       <Account name={me.name} admin={me.admin} />
     </Page>
   );
 }
 
 const line = (g: GameRow) =>
-  g.phase === 'open' ? 'Waiting for someone to take your invite'
-    : g.phase === 'wait' ? 'Starts when you are both here'
+  g.phase === 'open' ? (g.live ? 'Go in and wait for your friend' : 'Waiting for someone to take your invite')
+    : g.phase === 'wait' ? 'Go in. It starts when you have both come'
       : g.phase === 'over' ? (g.won === null ? 'Draw' : g.won ? 'You won' : 'They won')
         : g.myTurn ? 'Your turn' : 'Their turn';
 function List({ games }: { games: GameRow[] }) {
@@ -73,43 +75,12 @@ function NewGame({ first }: { first: Kind | null }) {
       <h2 className="font-arcade text-[10px]">INVITE A FRIEND</h2>
       {ONLINE_KINDS.length > 1 && <Pick label="Game" value={kind} options={ONLINE_KINDS.map((k) => [k, KIND[k]])} onPick={setKind} />}
       <Pick label="How" value={pace} options={[['turns', 'A turn at a time'], ['live', 'Live']]} onPick={setPace} />
-      <p className="text-[15px] -mt-1">{live ? 'You both have the game open and play it through.' : 'Each of you plays when you have a minute, over hours or days.'}</p>
+      <p className="text-[15px] -mt-1">{live ? 'You play it through together. Go in and wait: it starts by itself when your friend comes.' : 'Each of you plays when you have a minute, over hours or days.'}</p>
       {kind === 'chess' && live && <Pick label="Time for each player" value={minutes} options={MINUTES.map((m) => [m, `${m} min`])} onPick={setMinutes} />}
       {kind === 'chess' && <Pick label="You play" value={side} options={[['any', 'Either'], ['w', 'White'], ['b', 'Black']]} onPick={setSide} />}
       {kind === 'slugs' && <Pick label="Where" value={map} options={MAPS} onPick={setMap} />}
       <Oops>{err}</Oops>
-      <Btn main disabled={busy} onClick={() => void start()}>{busy ? 'One moment…' : 'Get an invite link'}</Btn>
-    </Panel>
-  );
-}
-
-/** Alerts on this phone when it's your turn. Only the installed app can do that, so the plain web page shows nothing. */
-function Alerts() {
-  const [, again] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  useEffect(() => {
-    const f = () => again((n) => n + 1), s = session();
-    window.addEventListener('gamehouse', f);
-    if (s) void appScript()?.alerts.mend('turns', s.token);
-    return () => window.removeEventListener('gamehouse', f);
-  }, []);
-  const a = appScript()?.alerts, how = a?.state('turns');
-  if (!a || !how || how === 'no') return null;
-  const flip = async () => {
-    const s = session();
-    if (!s) return;
-    setBusy(true); setErr('');
-    try { await (how === 'on' ? a.off('turns', s.token) : a.on('turns', s.token)); } catch (e) { setErr((e as Error).message); }
-    setBusy(false);
-  };
-  return (
-    <Panel>
-      <h2 className="font-arcade text-[10px]">ALERTS</h2>
-      {how === 'install' ? <p>To get an alert when it's your turn, add the app first: tap Share, then Add to Home Screen.</p>
-        : how === 'blocked' ? <p>Alerts are blocked. Allow notifications for this app in your phone settings.</p>
-          : <><p>{how === 'on' ? "This device tells you when it's your turn." : "Get an alert on this device when it's your turn."}</p><Btn disabled={busy} onClick={() => void flip()}>{busy ? 'One moment…' : how === 'on' ? 'Turn alerts off' : 'Turn alerts on'}</Btn></>}
-      <Oops>{err}</Oops>
+      <Btn main disabled={busy} onClick={() => void start()}>{busy ? 'One moment…' : 'Open the game and invite'}</Btn>
     </Panel>
   );
 }
