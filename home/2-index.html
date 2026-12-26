@@ -54,7 +54,7 @@ function gate(msg){app.innerHTML=`<div id=gate><h1>🏠 Home</h1><p class=mu>Pri
 if(!GH?.behind)app.innerHTML="<main><p class=mu>Opening your lists…</p></main>";
 onAuthStateChanged(auth,u=>{me=u;if(unsub){unsub();unsub=null}D=[];live=false;if(!u){keep.set("gh-home",null);gate();return}
  unsub=onSnapshot(query(items),{includeMetadataChanges:true},s=>{err="";D=s.docs.map(d=>({id:d.id,...d.data()}));live=!s.metadata.fromCache;unsent=s.metadata.hasPendingWrites;
-  if(live){keep.set("gh-home","in");keep.set("gh-home-at",String(Date.now()));if(GH?.behind)parent.postMessage("gh-lists-kept",location.origin);else sendNews()}draw()},e=>{live=false;err=e.code==="permission-denied"?"This Google account isn't on the access list.":e.message;D=[];if(err.startsWith("This")){gate(err+" ("+u.email+")");}else draw()});draw()});
+  if(live){keep.set("gh-home","in");keep.set("gh-home-at",String(Date.now()));if(GH?.behind)parent.postMessage("gh-lists-kept",location.origin);else sendNews();heartNews()}draw()},e=>{live=false;err=e.code==="permission-denied"?"This Google account isn't on the access list.":e.message;D=[];if(err.startsWith("This")){gate(err+" ("+u.email+")");}else draw()});draw()});
 // Not awaited by the forms: without a connection it finishes only when the change has been sent.
 async function add(o){news(o);await addDoc(items,{...o,by:me.email,ts:serverTimestamp()})}
 // Whoever turned alerts on hears about new shopping items, a few at a time.
@@ -65,9 +65,14 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeo
 const fresh=()=>live?"Up to date":`Last updated ${GH?GH.ago(+keep.get("gh-home-at")):"earlier"}`;
 setInterval(()=>{const f=$("#fresh");if(f)f.textContent=fresh()},30000);
 addEventListener("gamehouse",()=>{if(me&&cur==="Home")draw()});
+// The heart button: app.js keeps and sends the hearts, this only shows how it went.
+let heart={},heartAsked=false;
+async function heartNews(){if(!GH?.hearts||!me||(heartAsked&&!GH.hearts.waiting)||(GH.behind&&!GH.hearts.waiting))return;heartAsked=true;heart={...heart,...await GH.hearts.go(()=>me.getIdToken())};draw()}
+async function sendHeart(){if(!GH.hearts.add())return;heart={...heart,bad:false,text:"Sending…"};draw();heart={...heart,...await GH.hearts.go(()=>me.getIdToken())};draw()}
+const heartCard=()=>GH?.hearts?`<div class=card style="text-align:center"><button class=b style="background:#ff5c7a;color:#2b0610;font-size:18px;padding:14px 22px" onclick="H.heart()">❤️ Send ${heart.to?esc(heart.to)+" ":""}a heart</button>${heart.text?`<p role=status class="${heart.bad?"err":""}">${esc(heart.text)}</p>`:""}${heart.last?`<p class=mu>${heart.waiting>1?`${heart.waiting} hearts were waiting for you. The last came from`:"Last heart from"} ${esc(heart.last.first)}: ${esc(GH.ago(heart.last.at))}</p>`:""}${GH.alerts.state("home")==="off"?`<p class=mu>To get hearts on this phone, turn on alerts.</p><button class=g onclick="H.flip()">Turn on alerts</button>`:""}${alertErr?`<p class=err>${esc(alertErr)}</p>`:""}</div>`:"";
 async function leave(){if(unsent&&!confirm("Some changes haven't been sent yet and will be lost. Sign out?"))return;
  try{if(GH?.alerts.state("home")==="on")await GH.alerts.off("home",await me.getIdToken())}catch{}
- if(unsub){unsub();unsub=null}["gh-home","gh-home-at","gh-news"].forEach(k=>keep.set(k,null));await signOut(auth);try{await terminate(db);await clearIndexedDbPersistence(db)}catch{}location.reload()}
+ if(unsub){unsub();unsub=null}["gh-home","gh-home-at","gh-news","gh-hearts","gh-heart-at"].forEach(k=>keep.set(k,null));await signOut(auth);try{await terminate(db);await clearIndexedDbPersistence(db)}catch{}location.reload()}
 async function flip(){const on=GH.alerts.state("home")==="on";try{await GH.alerts[on?"off":"on"]("home",me.getIdToken());alertErr=""}catch(e){alertErr=e.message}draw()}
 let alertErr="";
 const upd=(id,o)=>updateDoc(doc(db,"items",id),o),del=id=>deleteDoc(doc(db,"items",id));
@@ -84,14 +89,14 @@ window.H={
  setTag:t=>{tagF=tagF===t?"":t;draw()},
  idea:async()=>{const f=$("#i-f").files[0];let img="";if(f)img=await shrink(f);const t=$("#i-t").value.trim(),u=$("#i-u").value.trim(),tg=$("#i-g").value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);if(!t&&!u&&!img)return;add({type:"idea",text:t,url:u,tags:tg,img,who:who()});["i-t","i-u","i-g","i-f"].forEach(i=>$("#"+i).value="")},
  exp:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D.map(({id,...r})=>({...r,ts:undefined})),null,1)],{type:"application/json"}));a.download="data.json";a.click()},
- out:leave,flip,install:()=>GH?.install()};
+ out:leave,flip,heart:sendHeart,install:()=>GH?.install()};
 function shrink(file){return new Promise(r=>{const im=new Image();im.onload=()=>{const m=900,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.72))};im.src=URL.createObjectURL(file)})}
 const today=()=>new Date().toISOString().slice(0,10);
 const addBox=(t,ph)=>`<div class=add><input type=text id="in-${t}" placeholder="${ph}"><button onclick="H.addItem('${t}')">Add</button></div>`;
 const rowChk=x=>`<div class="row ${x.done?'done':''}"><input type=checkbox ${x.done?'checked':''} onchange="H.tog('${x.id}',${!!x.done})"><span class=t>${esc(x.text)}</span>${x.who?`<span class=pill>${esc(x.who)}</span>`:""}<button class=x onclick="H.del('${x.id}')">×</button></div>`;
 const V={
 Overview:()=>{const ev=T("ev").filter(e=>e.date>=today()).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))).slice(0,4);const open=T("list").filter(x=>!x.done).length;const pk=T("pkg").filter(p=>p.status!=="Delivered").length;
- return `<div class=grid><div class=card><h2>Open list items</h2><div class=big>${open}</div></div><div class=card><h2>Packages coming</h2><div class=big>${pk}</div></div></div>
+ return heartCard()+`<div class=grid><div class=card><h2>Open list items</h2><div class=big>${open}</div></div><div class=card><h2>Packages coming</h2><div class=big>${pk}</div></div></div>
  <div class=card><h2>Next up</h2>${ev.map(e=>`<div class=row><b>${esc(e.date.slice(5))} ${esc(e.time||"all day")}</b><span class=t>${esc(e.text)}</span><span class=pill>${esc(e.who||"")}</span></div>`).join("")||"<span class=mu>Nothing coming up</span>"}</div>
  <div class=card><h2>Bills due</h2>${T("bill").filter(b=>!b.done).map(b=>`<div class=row><span class=t>${esc(b.text)}</span><span class="pill wa">${esc(b.due||"")}</span></div>`).join("")||"<span class=mu>All paid</span>"}</div>`},
 Lists:()=>{const A=T("list");const names=[...LISTS,...[...new Set(A.map(x=>x.list))].filter(n=>n&&!LISTS.includes(n)).sort()];
@@ -113,7 +118,7 @@ Games:()=>`<div class=card><h2>Rosie's Game House</h2><p class=mu>The mini-games
 Home:()=>`${appCard()}<div class=card><h2>Other dashboards</h2><a class=b style="display:inline-block;text-decoration:none;border-radius:10px;padding:10px 14px;background:var(--ac);color:#0b1020;font-weight:600" href="../dashboards/">Open them</a></div><div class="card lock"><h2>Smart home (later)</h2><p class=mu>Lights and AC controls will live here. Not connected yet.</p></div><div class=card><h2>Data</h2><button class=g onclick="H.exp()">Export data.json</button></div>`};
 function appCard(){if(!GH)return"";const a=GH.alerts.state("home");return `<div class=card><h2>This app</h2><p class=mu>${GH.kept?"Everything here is kept on this device and opens without a connection. New versions arrive by themselves.":"Getting the offline copy ready…"}</p>${GH.build?`<small>Version ${esc(GH.build)}</small>`:""}
  ${GH.canInstall?`<div class=add><button onclick="H.install()">Install the app</button></div>`:!GH.installed&&GH.apple?"<p class=mu>To install it on iPhone: tap Share, then Add to Home Screen.</p>":""}
- ${a==="on"||a==="off"?`<div class=add><button onclick="H.flip()">${a==="on"?"Turn off shopping alerts":"Alert me about new shopping items"}</button></div>`:a==="blocked"?"<p class=mu>Alerts are blocked. Allow notifications for this app in your phone settings.</p>":""}${alertErr?`<p class=err>${esc(alertErr)}</p>`:""}</div>`}
+ ${a==="on"||a==="off"?`<div class=add><button onclick="H.flip()">${a==="on"?"Turn off alerts":"Alert me about hearts and new shopping items"}</button></div>`:a==="blocked"?"<p class=mu>Alerts are blocked. Allow notifications for this app in your phone settings.</p>":""}${alertErr?`<p class=err>${esc(alertErr)}</p>`:""}</div>`}
 function draw(){if(!me||GH?.behind)return;const keep={};document.querySelectorAll('main input[id]:not([type=file]),main select[id],main textarea[id]').forEach(e=>keep[e.id]=e.value);const af=document.activeElement?.id;draw2();for(const k in keep){const e=document.getElementById(k);if(e&&keep[k])e.value=keep[k]}if(af){const e=document.getElementById(af);if(e&&e.focus)e.focus()}}
 function draw2(){app.innerHTML=`<header><h1>🏠 Home</h1><span><small id=fresh>${esc(fresh())}</small> <small>${esc(who())}</small> <button class=g onclick="H.out()">Sign out</button></span></header><nav>${TABS.map(t=>`<button class="${t===cur?'on':''}" onclick="H.tab('${t}')">${t}</button>`).join("")}</nav><main>${!live&&unsent?`<p class=mu>Your changes are on this device and will be sent when you're back online.</p>`:""}${err?`<p class=err>${esc(err)}</p>`:""}${V[cur]()}</main>`}
 </script></body></html>

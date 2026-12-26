@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GAMES, ROOMS } from '../games/registry';
 import { isKidsGame, t } from '../shared/kidsMode';
-import { isTestCopy } from '../shared/testCopy';
+import { isTestCopy, usesHomeLists } from '../shared/testCopy';
 import type { GameMeta, RoomId, SpotId } from '../shared/types';
 import { load, save } from '../shared/storage';
 import { useGames } from '../online/api';
@@ -367,6 +367,12 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
             <h1 className="flex-1 font-arcade text-[13px] leading-relaxed tracking-wide">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
           )}
           {!kids && !isTestCopy() && <PlayerChip />}
+          {!kids && usesHomeLists() && (
+            <a href="heart/" aria-label="Send a heart"
+              className="gb-dialog shrink-0 px-2 py-1.5 text-[15px] leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              ❤️
+            </a>
+          )}
           {!kids && (
             <a href="home/" aria-label="Home dashboard"
               className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">

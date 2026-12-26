@@ -99,5 +99,26 @@ ok(s1.title === 'One added to the shopping list' && s1.body === 'milk, eggs' && 
 await p1.quiet('the person who added it does not');
 await call('home/added', { token: two, body: { items: ['a', 'b', 'c', 'd', 'e', 'f'] } });
 ok((await p1.next('many')).body === 'a, b, c and 3 more', 'a long list is shortened');
+
+// ---- hearts
+const id1 = 'aaaaaaaaaaaaaaaaaaaaaaaa', heart = (token, id) => call('home/heart', { token, body: id ? { id } : {} });
+ok((await heart(await lists('three'), id1)).status === 403 && (await heart(a.token, id1)).status >= 400 && (await heart('', id1)).status >= 400, 'only the two people of the lists can send a heart');
+ok((await heart(one, 'x')).status === 400, 'a broken heart is refused');
+const h1 = await heart(one, id1), n1 = await p2.next('a heart');
+ok(h1.on && h1.told && h1.to === 'Two' && n1.title === 'One sent you a heart \u2764\uFE0F' && n1.page === 'heart/' && n1.tag === `heart-${id1}`, 'a heart reaches the other phone and says who it is from');
+await p1.quiet('not the phone of whoever sent it'); await pa.quiet('and no player of the games');
+ok((await heart(one, id1)).told === true, 'asking again about the same heart is fine'); await p2.quiet('and it is not sent twice');
+await Promise.all([heart(one, 'bbbbbbbbbbbbbbbbbbbbbbbb'), heart(one, 'bbbbbbbbbbbbbbbbbbbbbbbb')]); await p2.next('one of a pair'); await p2.quiet('not even when both arrive at once');
+const seen = await heart(two); ok(seen.last?.first === 'One' && seen.waiting === 0 && !seen.told, 'the other page shows the last heart');
+await call('home/alerts', { token: two, body: { sub: p2.sub, off: true } });
+const h2 = await heart(one, 'cccccccccccccccccccccccc'); await heart(one, 'dddddddddddddddddddddddd');
+ok(h2.on === false && h2.told === false && h2.to === 'Two', 'it says when the other one has no alerts'); await p2.quiet('nothing goes out then');
+await call('home/alerts', { token: two, body: { sub: p2.sub } });
+ok((await p2.next('waiting hearts')).title === 'One sent you 2 hearts \u2764\uFE0F', 'waiting hearts arrive when alerts go on');
+await call('home/alerts', { token: two, body: { sub: p2.sub } }); await p2.quiet('once');
+await call('home/alerts', { token: two, body: { sub: p2.sub, off: true } }); await heart(one, 'eeeeeeeeeeeeeeeeeeeeeeee');
+ok((await heart(two)).waiting === 1 && (await heart(two)).waiting === 0, 'or they show in the app, once');
+await call('home/alerts', { token: two, body: { sub: p2.sub } }); await p2.quiet('and then need no alert');
+dead.add('two-phone'); const h3 = await heart(one, 'ffffffffffffffffffffffff'); ok(!h3.told && !h3.on, 'a phone that is gone counts as no alerts');
 console.log(`${passed} alert checks passed`);
 process.exit(0);

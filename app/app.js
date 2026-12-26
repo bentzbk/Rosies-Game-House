@@ -86,8 +86,10 @@
   const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const canAlert = () => !!reg && 'PushManager' in window && 'Notification' in window;
   const tell = async (path, token, body) => {
-    const r = await fetch(`${SERVER}/api/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${await token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Alerts couldn't be changed. Try again.");
+    const r = await fetch(`${SERVER}/api/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${await token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(20_000) });
+    const a = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(a.error || "Alerts couldn't be changed. Try again."), { status: r.status });
+    return a;
   };
   const alerts = {
     /** 'on' and 'off', 'blocked' in the phone's settings, 'install' when an iPhone needs the app first, 'no' when this browser can't. */
@@ -126,6 +128,48 @@
   };
   const same = (a, b) => { const x = new Uint8Array(a ?? 0); return x.length === b.length && x.every((v, i) => v === b[i]); };
 
+  // ---------------------------------------------------------------- hearts
+
+  // A heart is written down here before it is sent and crossed out once the server has it, so a bad connection neither loses nor doubles it.
+  const QUEUE = 'gh-hearts';
+  const queue = () => { try { const q = JSON.parse(mem.get(QUEUE) ?? '[]'); return Array.isArray(q) ? q : []; } catch { return []; } };
+  const keepQueue = (q) => mem.set(QUEUE, q.length ? JSON.stringify(q) : null);
+  let going = null;
+  const hearts = {
+    get waiting() { return queue().length; },
+    /** Writes a heart down. A second tap within two seconds is the same heart. */
+    add() {
+      const now = Date.now(), since = now - Number(mem.get('gh-heart-at') ?? 0);
+      if (since >= 0 && since < 2000) return false;
+      mem.set('gh-heart-at', String(now));
+      keepQueue([...queue(), Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')].slice(-50));
+      return true;
+    },
+    /** Sends what is written down, or only asks how things stand. `token` is a function. Answers with what to tell the person. */
+    go(token) {
+      going ??= (async () => {
+        let a = null, sent = 0;
+        try {
+          if (!navigator.onLine) throw new Error('offline');
+          // the second round is for a heart tapped while the first was only asking
+          for (let id = queue()[0]; id || !a; id = queue()[0]) {
+            if (!id) { a = await tell('home/heart', token(), {}); continue; }
+            const drop = () => keepQueue(queue().filter((x) => x !== id));
+            try { a = await tell('home/heart', token(), { id }); } catch (e) { if (e.status === 403 || e.status === 429) { drop(); return { bad: true, text: e.message }; } throw e; }
+            drop(); sent++;
+          }
+        } catch { return { bad: true, text: queue().length ? 'No connection right now. Your heart is safe on this phone and goes out the next time the app is open with a connection.' : '' }; }
+        const them = a.to || 'The other one', it = sent > 1 ? `${sent} hearts` : 'Your heart', is = sent > 1 ? 'are' : 'is';
+        return { ...a, sent, bad: false, text: !sent ? '' : a.told ? `${it} ${is} on the way${a.to ? ` to ${a.to}` : ''}.`
+          : a.on ? `${them}'s phone didn't take the alert. ${it} ${is} in the app, to see when it's next opened.`
+          : `${them} hasn't switched alerts on yet. ${it} ${is} saved and will go to their phone as soon as they do.` };
+      })().finally(() => { going = null; });
+      return going;
+    },
+  };
+  // Opened from the heart icon on the home screen. The address loses its ?send at once, so going back or reopening the app doesn't send another.
+  if (here === 'heart/' && new URLSearchParams(location.search).has('send')) { hearts.add(); history.replaceState(null, '', location.pathname); }
+
   // ---------------------------------------------------------------- the home lists, fetched while you are on the games
 
   const FRESH = 10 * 60_000;
@@ -161,7 +205,7 @@
   }
 
   window.GameHouse = {
-    installed, apple, behind, test, alerts, install, ago, look, say,
+    installed, apple, behind, test, alerts, hearts: test ? null : hearts, install, ago, look, say,
     get canInstall() { return !!offer; },
     get build() { return build; },
     get kept() { return !!navigator.serviceWorker?.controller; },
