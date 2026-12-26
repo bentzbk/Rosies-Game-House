@@ -167,6 +167,7 @@ dead.add('two-phone'); const h3 = await heart(one, 'ffffffffffffffffffffffff'); 
 // ---- what a phone chose to hear about
 dead.delete('two-phone');
 ok((await call('home/alerts', { token: two, body: { sub: p2.sub, kinds: ['hearts', 'turns'] } })).status === 200, 'only hearts, please');
+await p2.next('the heart that waited');
 await call('home/added', { token: one, body: { items: ['tea'] } }); await p2.quiet('no shopping alert for someone who only wants hearts');
 ok((await heart(one, 'gggggggggggggggggggggggg')).told && /a heart/.test((await p2.next('a heart')).title), 'a heart still gets there');
 await call('home/alerts', { token: two, body: { sub: p2.sub, kinds: ['shopping'] } }); ok((await call('home/heart', { token: one, body: {} })).on === false, 'the sender is told when hearts are off');

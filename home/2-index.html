@@ -30,7 +30,7 @@ input[type=text],input[type=date],input[type=time],select,textarea{background:va
 .idea img{width:100%;aspect-ratio:1;object-fit:cover;background:#000}.idea .in{padding:12px;flex:1}.idea .ph{aspect-ratio:2;display:flex;align-items:center;justify-content:center;font-size:34px;background:var(--in)}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}.tag{cursor:pointer;min-height:36px;background:none;font-family:inherit}.tag.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .err{color:#ffa3a3}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-@media(min-width:800px){body{background:#4c3c8c;padding-top:24px}#app{min-height:calc(100dvh - 130px);border:12px solid #14122a;border-radius:38px;padding:18px 24px 26px;background:linear-gradient(165deg,#3b2f7a,#1d2450 45%,#1a1838)}.cards{grid-template-columns:repeat(3,1fr)}.cards .todo{grid-column:span 2;grid-row:span 2}header h1{font-size:28px}}
+@media(min-width:800px){body{background:#4c3c8c;padding-top:24px}#app{min-height:calc(100dvh - 130px);border:12px solid #14122a;border-radius:38px;padding:18px 24px 26px;background:linear-gradient(165deg,#3b2f7a,#1d2450 45%,#1a1838)}.cards{grid-template-columns:repeat(3,1fr)}.cards .wide{grid-column:auto}.cards .todo{grid-column:span 2;grid-row:span 2}#si{align-self:start}header h1{font-size:28px}}
 </style></head><body>
 <div id="app"></div>
 <script type="module">
@@ -62,7 +62,7 @@ function gate(msg){app.innerHTML=`<header><h1>The phone</h1></header><main class
 if(!GH?.behind)app.innerHTML="<main><p class=mu>Opening your lists…</p></main>";
 addEventListener("hashchange",()=>{draw(true);scrollTo(0,0)});
 // The test copy can show made-up lists at home/?demo (.github/workflows/test-app.yml adds the file). The real site never does.
-if(GH?.test&&location.search==="?demo")import("./demo.js").then(m=>{[me,D,heart]=m.default;live=true;draw()});
+if(GH?.test&&location.search==="?demo")import("./demo.js?"+Date.now()).then(m=>{[me,D,heart]=m.default;live=true;draw()});
 else onAuthStateChanged(auth,u=>{me=u;if(location.hash==="#signout"){if(u)leave();else location.replace("../#/settings");return}if(unsub){unsub();unsub=null}D=[];live=false;if(!u){keep.set("gh-home",null);keep.set("gh-badge",null);tell();gate();return}
  unsub=onSnapshot(query(items),{includeMetadataChanges:true},s=>{err="";D=s.docs.map(d=>({id:d.id,...d.data()}));live=!s.metadata.fromCache;unsent=s.metadata.hasPendingWrites;
   if(live){if(keep.get("gh-home")!=="in"){keep.set("gh-home","in");tell()}count();keep.set("gh-home-at",String(Date.now()));if(GH?.behind)parent.postMessage("gh-lists-kept",location.origin);else sendNews();heartNews();greet()}draw()},e=>{live=false;err=e.code==="permission-denied"?"This Google account isn't on the access list.":e.message;D=[];if(err.startsWith("This")){gate(err+" ("+u.email+")");}else draw()});draw()});
