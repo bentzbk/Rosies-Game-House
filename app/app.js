@@ -20,7 +20,7 @@
     if (behind || !document.body) return;
     bar?.remove(); clearTimeout(timer);
     bar = document.createElement('div');
-    bar.className = 'gh-bar'; bar.setAttribute('role', 'status');
+    bar.className = onGames ? 'gh-bar gh-top' : 'gh-bar'; bar.setAttribute('role', 'status');
     const p = document.createElement('span'); p.textContent = text; bar.append(p);
     const add = (label, f, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', () => { bar?.remove(); bar = null; f?.(); }); bar.append(b); };
     if (button) add(button, tap, 'gh-main');
