@@ -146,7 +146,7 @@ export class Table extends DurableObject<Env> {
   private nudge(seat: SeatNo, title: string, body: string) {
     const g = this.g!, them = g.seats[seat];
     if (!them || this.here(seat)) return;
-    this.ctx.waitUntil(players(this.env).alert([them.id], { title, body, page: `#/t/${g.id}`, tag: g.id }).catch((e) => console.error(e)));
+    this.ctx.waitUntil(players(this.env).alert([them.id], { title, body, page: `#/t/${g.id}`, tag: g.id }, g.live ? 'live' : 'turns').catch((e) => console.error(e)));
   }
   private name(seat: SeatNo) { return this.g!.seats[seat]?.name ?? 'Your friend'; }
   private gameName() { return this.g!.kind === 'chess' ? 'chess' : 'Slugs'; }

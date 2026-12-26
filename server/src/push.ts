@@ -7,6 +7,10 @@ export interface Subscription { endpoint: string; p256dh: string; auth: string }
 /** The pair of keys that alerts are signed with. The server makes them itself, once, and the private one never leaves it (`Players`). */
 export interface Keys { pub: string; key: string }
 export interface Alert { title: string; body: string; page: string; tag: string }
+/** What a phone can choose to hear about: a player's games, and the home lists. */
+export type AlertKind = 'turns' | 'live' | 'shopping' | 'hearts';
+/** The phone's choice, or null from a page that doesn't offer one yet: then it gets them all. */
+export const readKinds = (raw: unknown, may: AlertKind[]): AlertKind[] | null => (Array.isArray(raw) ? may.filter((k) => raw.includes(k)) : null);
 
 const text = (s: string) => new TextEncoder().encode(s);
 const to64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...(b instanceof Uint8Array ? b : new Uint8Array(b)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

@@ -1,6 +1,8 @@
 /** Made-up lists for the test copy, to look at the phone's pages without anyone's real ones: home/?demo. Never part of the live site. */
 const L = (text, list, more = {}) => ({ id: text, type: 'list', text, list, done: false, who: 'Ben', ...more });
 const soon = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+// as it looks when signed in: the whole bar, and a heart that goes nowhere
+localStorage.setItem('gh-home', 'in'); GameHouse.hearts = { waiting: 0, add: () => false, go: async () => ({}) }; dispatchEvent(new Event('gamehouse'));
 export default [{ displayName: 'Ben Demo', email: 'demo@example.com', getIdToken: async () => '' }, [
   L('Call the plumber about the kitchen tap', 'To-dos', { for: 'Ben' }), L('Return the library books', 'To-dos', { for: 'Ben', who: 'Shay' }), L('Pick a paint colour for the bedroom, the samples are in the drawer by the door', 'Home'), L('לתלות את התמונות בסלון', 'Home'), L('Book a table for the anniversary', 'Errands & planning'),
   L('Glaze for the studio', 'To-dos', { for: 'Shay', who: 'Shay' }), L('חלב', 'Shopping'), L('Tomatoes', 'Shopping'), L('Olive oil, the big one https://example.com/oil', 'Shopping'), L('Batteries', 'Shopping'), L('Bread', 'Shopping', { done: true }),

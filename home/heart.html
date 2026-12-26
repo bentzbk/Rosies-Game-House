@@ -20,7 +20,6 @@ button.b{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#
 details{border-top:1px solid #3a3757;padding-top:12px;align-self:stretch}summary{cursor:pointer;min-height:32px}details p{margin-top:8px}[hidden]{display:none!important}
 </style></head><body>
 <main>
-<div class="top"><a href="../">Games</a><a href="../home/">Home lists</a></div>
 <div id="mid">
 <h1 id="title">Send a heart</h1>
 <button id="heart" type="button" aria-label="Send a heart"><svg viewBox="0 0 13 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff5c7a" d="M2 0h3v1h1v1h1V1h1V0h3v1h1v1h1v3h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5v-1H4V9H3V8H2V7H1V6H0V2h1V1h1z"/><path fill="#ffc2cd" d="M2 2h2v1H3v1H2z"/></svg></button>
@@ -28,7 +27,7 @@ details{border-top:1px solid #3a3757;padding-top:12px;align-self:stretch}summary
 <button id="in" class="b" type="button" hidden>Sign in with Google</button>
 <p id="last" class="mu"></p>
 <p id="how" class="mu" hidden></p>
-<button id="alerts" class="b" type="button" hidden>Turn on alerts</button>
+<button id="alerts" class="b" type="button" hidden>Alerts in Settings</button>
 </div>
 <details id="put"><summary>Put the heart on your home screen</summary><p id="steps" class="mu"></p></details>
 </main>
@@ -43,7 +42,7 @@ let me=null,known=false,to="";
 const token=()=>me.getIdToken();
 function draw(){
  $("in").hidden=!known||!!me;$("title").textContent=to?`Send ${to} a heart`:"Send a heart";$("heart").setAttribute("aria-label",$("title").textContent);
- const a=me&&GH?GH.alerts.state("home"):"";$("alerts").hidden=a!=="off";$("how").hidden=!["off","blocked","install"].includes(a);
+ const a=me&&GH?GH.alerts.state():"";$("alerts").hidden=a!=="off";$("how").hidden=!["off","blocked","install"].includes(a);
  $("how").textContent=a==="off"?"To get hearts on this phone, turn on alerts.":a==="blocked"?"Alerts are blocked, so hearts can't reach this phone. Allow notifications for this app in the phone's settings.":"To get hearts on this iPhone, add the app to your home screen, open it from there and turn on alerts.";
 }
 async function go(){
@@ -56,7 +55,7 @@ async function go(){
 }
 $("heart").onclick=()=>{if(!H){say("Hearts work only in the live app.",true);return}if(!H.add())return;$("heart").className="go";say(me?"Sending…":known?"Sign in once with the Google account you use for the home lists. Then your heart goes out.":"Sending…");if(me)go();else if(known)$("heart").className=""};
 $("in").onclick=async()=>{try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){say(e.message,true)}};
-$("alerts").onclick=async()=>{$("alerts").disabled=true;try{await GH.alerts.on("home",token());say("Alerts are on. Hearts and new shopping items will reach this phone.")}catch(e){say(e.message,true)}$("alerts").disabled=false;draw()};
+$("alerts").onclick=()=>{location.href="../#/settings"};
 addEventListener("gamehouse",draw);
 addEventListener("online",()=>{if(H?.waiting)go()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&H?.waiting)go()});

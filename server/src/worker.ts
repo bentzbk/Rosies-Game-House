@@ -2,7 +2,7 @@
 import type { NewTable } from '../../src/online/protocol';
 import { Refuse, newId, open, players, table, type Env } from './env';
 import { askGoogle, readHousehold } from './google';
-import { readSubscription } from './push';
+import { readKinds, readSubscription } from './push';
 
 export { Players } from './players';
 export { Table } from './table';
@@ -52,13 +52,14 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   if (a === 'alerts' && !id) {
     if (!post) return json({ key: await all.alertKey() });
     const me = await need(), b = await body();
-    open(await all.alertMe(me.id, readSubscription(env, b.sub), b.off !== true));
+    open(await all.alertMe(me.id, readSubscription(env, b.sub), b.off !== true, readKinds(b.kinds, ['turns', 'live'])));
     return json({ ok: true });
   }
   if (post && a === 'home') {
     const who = await readHousehold(env, token), b = await body();
+    if (id === 'player') { if (!who.google) throw new Refuse(403, 'Sign in with Google.'); return json(open(await all.fromHome(who.google))); }
     if (id === 'alerts') {
-      open(await all.alertMe(`home:${who.email}`, readSubscription(env, b.sub), b.off !== true));
+      open(await all.alertMe(`home:${who.email}`, readSubscription(env, b.sub), b.off !== true, readKinds(b.kinds, ['shopping', 'hearts'])));
       if (b.off !== true) open(await all.heartsWaiting(who.email, who.first));
       return json({ ok: true });
     }

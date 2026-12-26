@@ -395,7 +395,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
           {kids ? (
             <h1 className="flex-1 font-arcade text-[15px] leading-relaxed">בית המשחקים של <span className="text-[#f0c040]">רוזי</span> — <span className="text-[#7ee787]">ילדים</span></h1>
           ) : (
-            <h1 className="flex-1 font-arcade text-[13px] leading-relaxed tracking-wide">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
+            <h1 className="flex-1 font-arcade text-[11px] leading-relaxed">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
           )}
           {!kids && !isTestCopy() && <PlayerChip />}
           {!kids && usesHomeLists() && (
@@ -409,6 +409,11 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
               className="gb-dialog relative shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               <svg viewBox="0 0 9 14" className="h-[17px] w-[14px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M1 0h7v1h1v12H8v1H1v-1H0V1h1z" /><path fill="#7fd4f2" d="M1 2h7v9H1z" /><path fill="#f0c040" d="M2 3h2v2H2z" /><path fill="#56a03c" d="M5 3h2v2H5z" /><path fill="#e86848" d="M2 6h2v2H2z" /><path fill="#a04870" d="M5 6h2v2H5z" /></svg>
               {badge > 0 && <span className="absolute -top-2 -end-2 min-w-[20px] px-1 py-1 text-center font-arcade text-[8px] rounded-full bg-[#ff4a5e] text-white border-2 border-[#1c1a30]">{badge > 9 ? '9+' : badge}</span>}
+            </a>
+          )}
+          {!kids && (
+            <a href="#/settings" aria-label="Settings" className="gb-dialog shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              <svg viewBox="0 0 11 11" className="h-[17px] w-[17px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M4 0h3v2h1V1h2v2H9v1h2v3H9v1h1v2H8V9H7v2H4V9H3v1H1V8h1V7H0V4h2V3H1V1h2v1h1zM4 4v3h3V4z" /></svg>
             </a>
           )}
         </header>
