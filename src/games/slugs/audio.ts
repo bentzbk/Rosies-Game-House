@@ -84,6 +84,7 @@ export class Sfx {
   yum() { if (!this.clip('crunch') && this.gate('yum', 0.2)) this.tone(500, 900, 0.2, 0.2); if (this.gate('yum2', 0.2)) { this.tone(660, 660, 0.1, 0.12, 'triangle', 0.25); this.tone(880, 880, 0.16, 0.12, 'triangle', 0.35); } }
   turn() { if (this.gate('turn', 0.3)) { this.tone(440, 440, 0.09, 0.12, 'triangle'); this.tone(660, 660, 0.14, 0.12, 'triangle', 0.1); } }
   bell() { if (this.gate('bell', 0.3)) for (const [f, at] of [[880, 0], [698, 0.22]] as const) { this.tone(f, f, 0.45, 0.16, 'sine', at); this.tone(f * 2, f * 2, 0.2, 0.05, 'triangle', at); } }
+  wake() { if (this.gate('wake', 0.1)) for (const [i, f] of [620, 780, 980, 1240].entries()) this.tone(f, f * 1.06, 0.08, 0.16, 'square', i * 0.17); }
   /** The running noise of whatever is being driven. */
   motor(k: 'vac' | 'rocket' | null) {
     if (this.hum && this.hum.k !== k) { try { this.hum.o.stop(); } catch { /* already stopped */ } this.hum = null; }

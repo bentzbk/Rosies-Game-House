@@ -1,6 +1,6 @@
 /** The computer player: tries lots of throws in its head on the real physics, then aims a bit worse on purpose. */
 import {
-  BLAST, DT, MAX_SPEED, Match, R, ROCKET_FUEL, SLIME, W, blastAt, bounceSoap, crawl, flyProj, flyRocket, free, heading, heave, mulberry, muzzle, solid,
+  BLAST, DT, MAX_SPEED, Match, R, ROCKET_FUEL, SLIME, W, blastAt, bounceSoap, crawl, flyProj, flyRocket, free, heading, heave, mulberry, muzzle, sits, slideTurtle, solid, TURTLE_NEAR, TURTLE_SETTLE,
   type Body, type ProjKind, type Slug, type WeaponId,
 } from './sim';
 
@@ -35,6 +35,8 @@ export class Planner {
       for (let i = 1; i <= SLIME / 2 - 6; i++) {
         if (!crawl(m.mask, b, dir)) break;
         if (b.y > m.level - 40) break;
+        // not past a turtle
+        if (m.turtles.some((q) => Math.hypot(q.x - b.x, q.y - b.y) < TURTLE_NEAR + 12)) break;
         // a parcel or some lettuce on the way is worth a walk
         const treat = !bonus && (m.crates.some((c) => c.landed && Math.hypot(c.x - b.x, c.y - b.y) < R + 15) || m.leaves.some((l) => l.landed && Math.hypot(l.x - b.x, l.y - b.y) < R + 13));
         if (treat) bonus = 16;
@@ -64,6 +66,8 @@ export class Planner {
 
   private value(x: number, y: number, k: string, me: Body): number {
     let v = 0;
+    // turtles close to it go off as well
+    if (k !== 'turtle') for (const q of this.m.turtles) if (Math.hypot(q.x - x, q.y - y) < BLAST[k].r + 12) v += this.value(q.x, q.y, 'turtle', me) * 0.8;
     for (const s of this.m.slugs) {
       if (!s.alive) continue;
       const at = s === this.me ? me : s;
@@ -86,6 +90,16 @@ export class Planner {
     const p = { k, x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, r: 7 };
     const dt = DT * 1.0, m = this.m;
     if (!free(m.mask, x, y, 6)) return -60;
+    if (w === 'turtle') {
+      p.r = 9;
+      for (let t = 0; t < TURTLE_SETTLE; t += dt) { slideTurtle(m.mask, p, dt); if (p.y > m.level || p.x < 0 || p.x > W) return -40; }
+      while (!sits(m.mask, p.x, p.y)) if ((p.y += 5) > m.level) return -40;
+      const near = (s: Body) => Math.hypot(s.x - p.x, s.y - p.y), mine = m.slugs.filter((s) => s.alive && s.team === this.me.team);
+      if (near(b) < TURTLE_NEAR + 8 || mine.some((s) => s !== this.me && near(s) < TURTLE_NEAR + 8)) return -50;
+      if (this.foes.some((f) => near(f) < TURTLE_NEAR)) return this.value(p.x, p.y, 'turtle', b) - 4;
+      // otherwise somewhere a neighbour will want to crawl
+      return this.foes.some((f) => near(f) < 130) && near(b) > 150 ? 11 : -10;
+    }
     if (w === 'soap') {
       for (let t = 0; t < 3.4; t += dt) {
         flyProj(p, 0, dt); bounceSoap(m.mask, p, dt);
@@ -112,7 +126,7 @@ export class Planner {
     for (let i = 0; i < n; i++) {
       const ang = -Math.PI * (this.rng() * 1.24 - 0.12), pow = 0.25 + this.rng() * 0.75;
       const r = this.rng();
-      const w: WeaponId = r > 0.75 && this.has('melon') ? 'melon' : r < 0.22 && this.has('soap') ? 'soap' : r < 0.36 && this.skill > 0 && this.has('tabasco') ? 'tabasco' : 'lemon';
+      const w: WeaponId = r > 0.75 && this.has('melon') ? 'melon' : r > 0.64 && r <= 0.75 && this.has('turtle') ? 'turtle' : r < 0.22 && this.has('soap') ? 'soap' : r < 0.36 && this.skill > 0 && this.has('tabasco') ? 'tabasco' : 'lemon';
       this.offer({ dir, steps, weapon: w, ang, pow, score: this.shot(b, w, ang, pow) - steps * 0.02 });
     }
   }
@@ -192,7 +206,7 @@ export class Planner {
 
   private refine() {
     const b0 = this.best;
-    if (!['lemon', 'soap', 'tabasco', 'melon'].includes(b0.weapon) || b0.at) return;
+    if (!['lemon', 'soap', 'tabasco', 'melon', 'turtle'].includes(b0.weapon) || b0.at) return;
     const b: Body = { x: this.me.x, y: this.me.y, ux: this.me.ux, uy: this.me.uy };
     for (let i = 0; i < b0.steps; i++) crawl(this.m.mask, b, b0.dir);
     for (let i = 0; i < 12; i++) {
