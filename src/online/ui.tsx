@@ -4,8 +4,8 @@ import { linkTo } from './api';
 /** The look of the online pages: the map's own panels and buttons, with text that is easy to read on a phone. */
 export function Page({ title, onBack, back = 'MAP', children }: { title: string; onBack: () => void; back?: string; children: React.ReactNode }) {
   return (
-    <div className="gb-screen fixed inset-0 overflow-y-auto font-pixel text-[17px] leading-snug select-text">
-      <div className="w-full max-w-[460px] mx-auto px-3 pt-2 pb-10 flex flex-col gap-3">
+    <div data-gh-bar className="gb-screen fixed inset-0 overflow-y-auto font-pixel text-[17px] leading-snug select-text">
+      <div className="w-full max-w-[460px] mx-auto px-3 pt-2 pb-28 flex flex-col gap-3">
         <header className="flex items-center gap-3">
           <button onClick={onBack} className="font-arcade text-[9px] px-2 min-h-11 shrink-0 bg-[#2a3570] text-[#faf6e6] border-2 border-[#faf6e6]">◀ {back}</button>
           <h1 className="font-arcade text-[12px] leading-relaxed">{title}</h1>

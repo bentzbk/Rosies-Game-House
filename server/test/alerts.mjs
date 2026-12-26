@@ -124,7 +124,7 @@ for (const [t, why] of [[await lists('one', { forged: true }), 'a forged sign-in
   ok((await call('home/added', { token: t, body: { items: ['milk'] } })).status >= 400, `${why} is refused`);
 await call('home/added', { token: one, body: { items: ['milk', ' eggs ', '', 5] } });
 const s1 = await p2.next('new items');
-ok(s1.title === 'One added to the shopping list' && s1.body === 'milk, eggs' && s1.page === 'home/', 'the other person hears what was added');
+ok(s1.title === 'One added to the shopping list' && s1.body === 'milk, eggs' && s1.page === 'home/#lists/Shopping', 'the other person hears what was added');
 await p1.quiet('the person who added it does not');
 await call('home/added', { token: two, body: { items: ['a', 'b', 'c', 'd', 'e', 'f'] } });
 ok((await p1.next('many')).body === 'a, b, c and 3 more', 'a long list is shortened');

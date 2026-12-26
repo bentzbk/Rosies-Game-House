@@ -21,7 +21,7 @@ export interface Box { x: number; y: number; w: number; h: number }
 /** Furniture and props, drawn by art.ts. `solid` blocks walking on every tile of the box. */
 export type PropKind =
   | 'tree' | 'spool' | 'pallets' | 'gardenbed' | 'pool' | 'herbs' | 'can' | 'reel'
-  | 'shelf' | 'sofaV' | 'sofaH' | 'coffee' | 'rug' | 'roomba' | 'plant' | 'lamp'
+  | 'shelf' | 'sofaV' | 'sofaH' | 'coffee' | 'rug' | 'roomba' | 'plant' | 'lamp' | 'sidetable'
   | 'bed' | 'nightstand' | 'wardrobe' | 'bedrug'
   | 'fridge' | 'counterTop' | 'stove' | 'sink' | 'counterLow' | 'urn' | 'plata'
   | 'shower' | 'toilet' | 'basin' | 'puddle' | 'mat' | 'streettree';
@@ -85,6 +85,7 @@ export const PROPS: Prop[] = [
   { kind: 'sofaH', ...R(17, 14, 4, 1), solid: true },
   { kind: 'coffee', ...R(17, 11, 2, 2), solid: true },
   { kind: 'plant', ...R(11, 18, 1, 1), solid: true },
+  { kind: 'sidetable', ...R(14, 16, 1, 1), solid: true },
   { kind: 'roomba', ...R(19, 17, 1, 1), solid: true },
   // bedroom
   { kind: 'bedrug', ...R(14, 24, 4, 3), solid: false },
@@ -130,6 +131,7 @@ export const SPOTS: Record<SpotId, Spot> = {
   'bedroom-wardrobe': { trigger: P(20, 22), objects: tiles(R(20, 20, 2, 2)), face: 'up', label: 'Wardrobe' },
   'living-floor': { trigger: P(18, 17), objects: [P(19, 17)], face: 'right', label: 'Roomba' },
   'living-coffee': { trigger: P(17, 13), objects: tiles(R(17, 11, 2, 2)), face: 'up', label: 'Chess' },
+  'living-phone': { trigger: P(14, 15), objects: [P(14, 16)], face: 'down', label: 'Phone' },
   'living-windows': { trigger: P(11, 9), objects: [P(10, 8), P(10, 9), P(10, 16), P(10, 17)], face: 'left', label: 'Windows' },
   'kitchen-cabinets': { trigger: P(26, 3), objects: tiles(R(22, 2, 9, 1)), face: 'up', label: 'Cabinets' },
   'kitchen-counter': { trigger: P(34, 5), objects: tiles(R(31, 6, 6, 1)), face: 'down', label: 'Counter' },

@@ -212,7 +212,7 @@ export class Players extends DurableObject<Env> {
       this.limit(`added:${await sha(by)}`, 100, DAY, 'Enough alerts for today.');
       const rest = this.rows("SELECT DISTINCT who FROM alerts WHERE who LIKE 'home:%' AND who <> ?", `home:${by}`).map((r) => r.who as string);
       const list = items.length > 4 ? `${items.slice(0, 3).join(', ')} and ${items.length - 3} more` : items.join(', ');
-      await this.alert(rest, { title: `${first} added to the shopping list`, body: list, page: 'home/', tag: 'shopping' });
+      await this.alert(rest, { title: `${first} added to the shopping list`, body: list, page: 'home/#lists/Shopping', tag: 'shopping' });
       return true;
     });
   }

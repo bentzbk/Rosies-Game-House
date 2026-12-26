@@ -9,6 +9,7 @@ export type SpotId =
   | 'living-floor'
   | 'living-windows'
   | 'living-coffee'
+  | 'living-phone' // not a game: the phone that opens the home dashboard
   | 'street-door'
   | 'fps-wall'
   | 'bunny-wall'

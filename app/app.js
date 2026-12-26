@@ -1,6 +1,6 @@
 /**
- * The part that makes the site an app. It is added to every page by app/build.mjs, and does four things:
- * keeps the offline copy going (sw.js), moves to a new version by itself, offers to install, and turns alerts on and off.
+ * The part that makes the site an app. It is added to every page by app/build.mjs, and does five things:
+ * keeps the offline copy going (sw.js), moves to a new version by itself, offers to install, turns alerts on and off, and draws the way back to the house.
  * Pages reach it as window.GameHouse; without it they are ordinary web pages.
  */
 (() => {
@@ -28,6 +28,59 @@
     if (close) add('Not now', close);
     document.body.append(bar);
     if (ms) timer = setTimeout(() => { bar?.remove(); bar = null; }, ms);
+  }
+
+  // ---------------------------------------------------------------- getting around
+
+  /** The entry for a page this visit has already been to, so going there steps back instead of piling up. */
+  const bare = (u) => u.replace(/#\/?$/, '');
+  function goTo(to) {
+    const url = new URL(to, root).href, nav = window.navigation, at = nav?.currentEntry?.index ?? -1;
+    if (bare(url) === bare(location.href)) return;
+    const been = at > 0 && nav.entries().slice(0, at).reverse().find((e) => e.url && bare(e.url) === bare(url));
+    if (been) nav.traverseTo(been.key); else location.href = url;
+  }
+  const ICONS = {
+    house: '<path d="M3 11 12 3l9 8"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
+    phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    lists: '<path d="m4 6 1.5 1.5L8 5"/><path d="m4 12.5 1.5 1.5L8 11.5"/><path d="M11.5 6.5H20M11.5 13H20M11.5 19.5H20"/><circle cx="6" cy="19.5" r="1"/>',
+    trips: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M8 7v13M16 7v13"/>',
+  };
+  const PLACES = [['house', 'House', './'], ['phone', 'Phone', 'home/'], ['lists', 'Lists', 'home/#lists'], ['trips', 'Trips', 'home/#trips']];
+  let places = null;
+  /** The bar at the bottom of every page but the house itself and a running game: the first button always leads to the house. */
+  function showPlaces() {
+    if (behind || !document.body || /[?&]kids=1/.test(location.search)) return;
+    if (!places) { places = document.createElement('nav'); places.className = `gh-nav${onGames ? ' gh-games' : ''}`; places.setAttribute('aria-label', 'House and phone'); document.body.append(places); document.documentElement.classList.toggle('gh-with-nav', !onGames); }
+    const mine = mem.get('gh-home') === 'in', h = location.hash;
+    const now = here !== 'home/' && here !== 'home/index.html' ? '' : /^#lists/.test(h) ? 'lists' : /^#trips/.test(h) ? 'trips' : 'phone';
+    places.replaceChildren(...PLACES.filter(([id]) => id === 'house' || mine).map(([id, label, to]) => {
+      const a = document.createElement('a'); a.href = new URL(to, root).href; a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg><span>${label}</span>`;
+      if (id === now) a.setAttribute('aria-current', 'page');
+      a.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); goTo(to); });
+      return a;
+    }));
+  }
+  addEventListener('hashchange', showPlaces); addEventListener('storage', showPlaces); addEventListener('gamehouse', showPlaces);
+
+  /**
+   * Opened straight onto a deep page (an alert, an invite, an icon on the home screen), the app has nothing behind it, so the phone's
+   * back button would close it. At the first touch the pages above are put behind this one. (Browsers ignore pages added without a touch.)
+   */
+  function pagesBehind() {
+    if (!installed || behind || history.length > 1) return;
+    const above = onGames ? (/^#\/(play|online|t|players|room)\b/.test(location.hash) ? ['./'] : []) : here === 'home/' && location.hash.length < 2 ? ['./'] : ['./', 'home/'];
+    const path = location.pathname;
+    addEventListener('popstate', () => { if (location.pathname !== path) location.reload(); }); // that page isn't loaded yet
+    const put = () => {
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      for (const e of ['pointerup', 'keydown']) removeEventListener(e, put, true);
+      if (history.length > 1 || !above.length) return;
+      const now = location.href, state = history.state;
+      above.forEach((p, i) => history[i ? 'pushState' : 'replaceState'](null, '', new URL(p, root)));
+      history.pushState(state, '', now);
+    };
+    for (const e of ['pointerup', 'keydown']) addEventListener(e, put, true);
   }
 
   // ---------------------------------------------------------------- new versions
@@ -187,6 +240,7 @@
 
   function start() {
     if (behind) return;
+    showPlaces(); pagesBehind();
     if (mem.get('gh-updated')) { mem.set('gh-updated', null); say('Updated to the newest version.', { ms: 4000 }); }
     else if (!navigator.onLine) say(onGames ? "You're offline. The games still work, except playing a friend online." : "You're offline. This is the last copy on this device.", { ms: 5000 });
     window.addEventListener('offline', () => { if (calm()) say("You're offline. The last copy on this device still works.", { ms: 5000 }); });
@@ -207,7 +261,7 @@
   }
 
   window.GameHouse = {
-    installed, apple, behind, test, alerts, hearts: test ? null : hearts, install, ago, look, say,
+    installed, apple, behind, test, alerts, hearts: test ? null : hearts, install, ago, look, say, goTo,
     get canInstall() { return !!offer; },
     get build() { return build; },
     get kept() { return !!navigator.serviceWorker?.controller; },
