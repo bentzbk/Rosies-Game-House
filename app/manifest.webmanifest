@@ -14,6 +14,7 @@
     { "src": "app/icons/maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Send a heart", "short_name": "Heart", "url": "heart/?send", "icons": [{ "src": "app/icons/heart.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Home lists", "url": "home/", "icons": [{ "src": "app/icons/192.png", "sizes": "192x192" }] },
     { "name": "Dashboards", "url": "dashboards/", "icons": [{ "src": "app/icons/192.png", "sizes": "192x192" }] }
   ]

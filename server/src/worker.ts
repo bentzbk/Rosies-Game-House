@@ -57,7 +57,12 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   }
   if (post && a === 'home') {
     const who = await readHousehold(env, token), b = await body();
-    if (id === 'alerts') { open(await all.alertMe(`home:${who.email}`, readSubscription(env, b.sub), b.off !== true)); return json({ ok: true }); }
+    if (id === 'alerts') {
+      open(await all.alertMe(`home:${who.email}`, readSubscription(env, b.sub), b.off !== true));
+      if (b.off !== true) open(await all.heartsWaiting(who.email, who.first));
+      return json({ ok: true });
+    }
+    if (id === 'heart') return json(open(await all.heart(who.email, who.first, b.id)));
     if (id === 'added') {
       const items = (Array.isArray(b.items) ? b.items : []).filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 20).map((x) => x.trim().slice(0, 60));
       if (items.length) open(await all.added(who.email, who.first, items));

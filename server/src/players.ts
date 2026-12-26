@@ -31,6 +31,9 @@ export class Players extends DurableObject<Env> {
       // one row for each phone and what it wants to hear about; who is a player's id, or home:<address>
       'CREATE TABLE IF NOT EXISTS alerts (who TEXT NOT NULL, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (who, endpoint))',
       'CREATE TABLE IF NOT EXISTS keys (one INTEGER PRIMARY KEY CHECK (one = 1), pub TEXT NOT NULL, key TEXT NOT NULL)',
+      // the people of the home lists as the server has met them, and the hearts they send each other; told is 0 until the other one's phone or page has it
+      'CREATE TABLE IF NOT EXISTS home (email TEXT PRIMARY KEY, first TEXT NOT NULL, at INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS hearts (id TEXT PRIMARY KEY, sender TEXT NOT NULL, first TEXT NOT NULL, at INTEGER NOT NULL, told INTEGER NOT NULL DEFAULT 0)',
       'CREATE TABLE IF NOT EXISTS tries (key TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)',
     ]) ctx.storage.sql.exec(q);
     // accounts made before there were admins
@@ -192,12 +195,16 @@ export class Players extends DurableObject<Env> {
   }
   /** What a browser needs to turn alerts on. */
   async alertKey() { return (await this.keys()).pub; }
-  /** Tells every device of theirs. */
-  async alert(who: string[], a: Alert) {
+  /** Tells every device of theirs. Returns how many of those took it. */
+  async alert(who: string[], a: Alert): Promise<number> {
     const keys = await this.keys();
+    let reached = 0;
     for (const w of who) await Promise.all(this.rows('SELECT * FROM alerts WHERE who = ?', w).map(async (r) => {
-      if ((await send(this.env, keys, { endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth }, a)) === 'gone') this.rows('DELETE FROM alerts WHERE endpoint = ?', r.endpoint);
+      const how = await send(this.env, keys, { endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth }, a);
+      if (how === 'gone') this.rows('DELETE FROM alerts WHERE endpoint = ?', r.endpoint);
+      if (how === 'ok') reached++;
     }));
+    return reached;
   }
   /** Someone put things on the shopping list: tell the rest of the household. */
   added(by: string, first: string, items: string[]) {
@@ -206,6 +213,51 @@ export class Players extends DurableObject<Env> {
       const rest = this.rows("SELECT DISTINCT who FROM alerts WHERE who LIKE 'home:%' AND who <> ?", `home:${by}`).map((r) => r.who as string);
       const list = items.length > 4 ? `${items.slice(0, 3).join(', ')} and ${items.length - 3} more` : items.join(', ');
       await this.alert(rest, { title: `${first} added to the shopping list`, body: list, page: 'home/', tag: 'shopping' });
+      return true;
+    });
+  }
+
+  // ---------------------------------------------------------------- hearts, between the people of the home lists
+
+  private met(email: string, first: string) { this.rows('INSERT INTO home (email, first, at) VALUES (?, ?, ?) ON CONFLICT (email) DO UPDATE SET first = excluded.first, at = excluded.at', email, first, Date.now()); }
+  private heartAlert(first: string, n: number, tag: string): Alert { return { title: `${first} sent you ${n === 1 ? 'a heart' : `${n} hearts`} \u2764\uFE0F`, body: 'Tap to send one back.', page: 'heart/', tag }; }
+
+  /**
+   * Sends a heart to everyone else on the lists, or with no `id` only says how things stand.
+   * The page makes the id and may ask twice when the connection is bad: a heart it has already seen isn't sent again.
+   */
+  heart(email: string, first: string, id: unknown) {
+    return answer(async () => {
+      this.met(email, first);
+      if (id !== undefined) {
+        if (typeof id !== 'string' || !/^[a-z0-9-]{12,40}$/.test(id)) throw new Refuse(400, "That heart didn't go through. Try again.");
+        if (!this.rows('SELECT 1 FROM hearts WHERE id = ?', id).length) {
+          this.limit(`heart:${await sha(email)}`, 200, DAY, "That's 200 hearts in a day. The next one can go tomorrow.");
+          const now = Date.now();
+          this.rows('DELETE FROM hearts WHERE at < ?', now - 90 * DAY);
+          // kept before it is sent, so it is there in the app even if no phone takes the alert; the count says whether this call was first
+          if (this.rows('INSERT OR IGNORE INTO hearts (id, sender, first, at) VALUES (?, ?, ?, ?) RETURNING id', id, email, first, now).length) {
+            const rest = this.rows("SELECT DISTINCT who FROM alerts WHERE who LIKE 'home:%' AND who <> ?", `home:${email}`).map((r) => r.who as string);
+            if (await this.alert(rest, this.heartAlert(first, 1, `heart-${id}`))) this.rows('UPDATE hearts SET told = 1 WHERE id = ?', id);
+          }
+        }
+      }
+      const to = this.rows('SELECT first FROM home WHERE email <> ? ORDER BY at DESC', email).map((r) => r.first as string);
+      const last = this.rows('SELECT first, at FROM hearts WHERE sender <> ? ORDER BY at DESC LIMIT 1', email)[0] as { first: string; at: number } | undefined;
+      // whoever asks sees the hearts that were waiting for them
+      const waiting = this.rows('UPDATE hearts SET told = 1 WHERE sender <> ? AND told = 0 RETURNING id', email).length;
+      return {
+        to: to.join(' and '), on: this.rows("SELECT 1 FROM alerts WHERE who LIKE 'home:%' AND who <> ? LIMIT 1", `home:${email}`).length > 0,
+        told: id !== undefined && this.rows('SELECT told FROM hearts WHERE id = ?', id as string)[0]?.told === 1, last: last ?? null, waiting,
+      };
+    });
+  }
+  /** Alerts have just been turned on: hearts that nobody was told about go to that person now. */
+  heartsWaiting(email: string, first: string) {
+    return answer(async () => {
+      this.met(email, first);
+      const w = this.rows('UPDATE hearts SET told = 1 WHERE sender <> ? AND told = 0 RETURNING id, first', email);
+      if (w.length && !(await this.alert([`home:${email}`], this.heartAlert(w[w.length - 1].first, w.length, 'heart-waiting')))) for (const h of w) this.rows('UPDATE hearts SET told = 0 WHERE id = ?', h.id);
       return true;
     });
   }
