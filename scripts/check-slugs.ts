@@ -35,6 +35,7 @@ function play(map: (typeof MAPS)[number]['id'], seed: number, teams: number, ski
   for (const s of m.slugs) if (!free(m.mask, s.x, s.y, R - 1) || !supported(m.mask, s) || s.y > m.level - 30) bad(`${tag}: bad start for slug ${s.id}`);
   let steps = 0, turn = -1, since = 0, plan: Planner | null = null, walked = 0, worst = 0;
   const used: Partial<Record<WeaponId, number>> = {};
+  let turtles = 0, bites = 0;
   let rockets = 0, struck = 0, drops = 0, opened = 0;
   while (m.phase !== 'over' && steps < 60 * 60 * 40) {
     if (m.phase === 'aim' && !m.fired) {
@@ -53,6 +54,7 @@ function play(map: (typeof MAPS)[number]['id'], seed: number, teams: number, ski
     m.step();
     steps++;
     for (const e of m.events) {
+      if (e.e === 'fire' && e.w === 'turtle') turtles++; else if (e.e === 'boom' && e.k === 'turtle') bites++;
       if (e.e === 'crate') drops++; else if (e.e === 'open') opened++; else if (e.e === 'fire' && e.w === 'rocket') rockets++; else if (e.e === 'hit' && e.k === 'rocket' && m.slugs[e.id].team !== m.team) struck++;
     }
     if (steps - since === 60 * 60) bad(`${tag}: turn ${m.turn} is still going after a minute (${m.phase})`);
@@ -65,7 +67,7 @@ function play(map: (typeof MAPS)[number]['id'], seed: number, teams: number, ski
   if (m.holds) bad(`${tag}: ${m.holds} slugs never came to rest by themselves`);
   if (m.phase !== 'over') bad(`${tag}: never ended (turn ${m.turn}, ${m.phase})`);
   replay(m, tag);
-  return { rockets, struck, drops, opened, turns: m.turn + 1, secs: steps * DT, winner: m.winner, used, worst };
+  return { turtles, bites, rockets, struck, drops, opened, turns: m.turn + 1, secs: steps * DT, winner: m.winner, used, worst };
 }
 
 for (const map of MAPS) {
@@ -75,16 +77,17 @@ for (const map of MAPS) {
   const part = n / (W * H);
   if (part < 0.08 || part > 0.6) bad(`${map.id}: ${(part * 100).toFixed(0)}% solid`);
   const wins = [0, 0, 0, 0], used: Record<string, number> = {};
-  let turns = 0, secs = 0, worst = 0, rockets = 0, struck = 0, drops = 0, opened = 0;
+  let turns = 0, secs = 0, worst = 0, turtles = 0, bites = 0, rockets = 0, struck = 0, drops = 0, opened = 0;
   const N = 6;
   for (let i = 0; i < N; i++) {
     const r = play(map.id, 1000 + i * 37, i === N - 1 ? 4 : 2, (i % 3) as Skill);
+    turtles += r.turtles; bites += r.bites;
     rockets += r.rockets; struck += r.struck; drops += r.drops; opened += r.opened;
     turns += r.turns; secs += r.secs; worst = Math.max(worst, r.worst);
     if (r.winner >= 0) wins[r.winner]++;
     for (const [k, v] of Object.entries(r.used)) used[k] = (used[k] ?? 0) + v!;
   }
-  console.log(`ok   ${map.id.padEnd(12)} ${(part * 100).toFixed(0)}% solid, ${(turns / N).toFixed(1)} turns a match, wins ${wins.join('/')}, worst think ${worst.toFixed(0)} ms, ${Object.entries(used).map(([k, v]) => `${k} ${v}`).join(', ')}; rockets ${struck} hits from ${rockets}, parcels ${opened} opened of ${drops}`);
+  console.log(`ok   ${map.id.padEnd(12)} ${(part * 100).toFixed(0)}% solid, ${(turns / N).toFixed(1)} turns a match, wins ${wins.join('/')}, worst think ${worst.toFixed(0)} ms, ${Object.entries(used).map(([k, v]) => `${k} ${v}`).join(', ')}; rockets ${struck} hits from ${rockets}, parcels ${opened} opened of ${drops}, turtles ${bites} went off of ${turtles}`);
 }
 console.log(`ok   replay: ${replayed} turns came out the same from their inputs alone, ${(bytes / replayed).toFixed(0)} bytes a turn; a saved match takes up to ${(saved / 1024).toFixed(1)} KB`);
 
@@ -202,11 +205,67 @@ for (const w of WEAPONS) {
 {
   const m = new Match({ map: 'yard', seed: 8, teams: [{ cpu: false }, { cpu: false }], perTeam: 3, hotseat: false }), good = m.save(), sum = m.sum();
   const twist: ((q: ReturnType<Match['save']>) => unknown)[] = [
-    () => null, () => ({}), () => [], (q) => ({ ...q, v: 2 }), (q) => ({ ...q, map: 'kitchen' }), (q) => ({ ...q, slugs: q.slugs.slice(1) }), (q) => ({ ...q, turn: -1 }), (q) => ({ ...q, cur: 99 }),
+    () => null, (q) => ({ ...q, turtles: null }), (q) => ({ ...q, turtles: { ammo: [1], out: [] } }), (q) => ({ ...q, turtles: { ammo: [1, 1], out: [[1, 2]] } }), () => ({}), () => [], (q) => ({ ...q, v: 2 }), (q) => ({ ...q, map: 'kitchen' }), (q) => ({ ...q, slugs: q.slugs.slice(1) }), (q) => ({ ...q, turn: -1 }), (q) => ({ ...q, cur: 99 }),
     (q) => ({ ...q, wind: 1e6 }), (q) => ({ ...q, level: null }), (q) => ({ ...q, holes: [[1, 2, 1e6, 0]] }), (q) => ({ ...q, crates: [[1, 2, 3, 0, 0, 1, 0, 77, 1]] }), (q) => ({ ...q, teams: [['x']] }), (q) => ({ ...q, slugs: q.slugs.map((r) => r.map(() => NaN)) }),
   ];
   for (const [i, f] of twist.entries()) if (m.load(f(JSON.parse(JSON.stringify(good))) as typeof good) || m.sum() !== sum) bad(`broken save ${i} was taken`);
   if (!m.load(good) || m.sum() !== sum) bad('a good save was turned away');
+}
+// A turtle settles in, waits through quiet turns and a save, wakes when a slug comes near, warns, and goes off once.
+{
+  let set = 0, swam = 0, left = 0, all = 0;
+  for (const map of MAPS) for (let seed = 1; seed <= 15; seed++) {
+    const fresh = () => new Match({ map: map.id, seed, teams: [{ cpu: false }, { cpu: false }], perTeam: 3, hotseat: false });
+    let m = fresh();
+    const tag = `${map.id} seed ${seed}`;
+    m.select('turtle'); m.fire(seed % 2 ? -0.7 : -2.4, 0.3 + (seed % 5) * 0.17);
+    if (m.teams[0].ammo.turtle !== 1) bad(`${tag}: the turtle was not taken from the supply`);
+    all++;
+    const seen: string[] = [];
+    const run = (secs: number, f: () => boolean) => { for (let i = 0; i < 60 * secs && !f(); i++) { m.step(); for (const e of m.events) if (['tuck', 'wake', 'swim'].includes(e.e) || (e.e === 'boom' && e.k === 'turtle')) seen.push(e.e); m.events.length = 0; } };
+    run(30, () => m.turn === 1);
+    if (m.turn !== 1) { bad(`${tag}: the turtle's turn did not end`); continue; }
+    if (seen.includes('swim')) { swam++; continue; }
+    if (seen.includes('boom')) { if (m.turtles.length) bad(`${tag}: a turtle is still there after going off`); continue; }
+    if (!seen.length && !m.turtles.length) { left++; continue; } // out of the room
+    if (m.turtles.length !== 1 || !m.turtles[0].landed) { bad(`${tag}: the turtle did not settle`); continue; }
+    set++;
+    const o = fresh();
+    if (!o.load(JSON.parse(JSON.stringify(m.save()))) || o.sum() !== m.sum()) bad(`${tag}: the turtle was lost in a save`);
+    m = o; seen.length = 0;
+    const q = m.turtles[0], s = m.slugs.find((v) => v.id !== m.cur)!;
+    run(1, () => false);
+    if (seen.length) bad(`${tag}: the turtle woke up by itself`);
+    s.x = q.x + 30; s.y = q.y - 14; const hp = s.hp;
+    run(0.5, () => false);
+    if (seen.join() !== 'wake' || s.hp !== hp) bad(`${tag}: no warning (${seen})`);
+    run(2, () => false);
+    if (seen.filter((v) => v === 'boom').length !== 1 || m.turtles.length || (s.alive && s.hp >= hp)) bad(`${tag}: the turtle did not go off as it should (${seen}, ${hp} to ${s.hp})`);
+  }
+  if (set < all * 0.35) bad(`only ${set}/${all} turtles stayed where they were thrown`);
+  console.log(`ok   turtles: ${all} thrown, ${set} settled in, ${swam} swam off, ${left} flew out of the room`);
+}
+// Crawling into a turtle hurts and ends the turn, and a blast wakes the turtles around it one after another.
+{
+  const m = new Match({ map: 'living-room', seed: 3, teams: [{ cpu: false }, { cpu: false }], perTeam: 3, hotseat: false }), s = m.slug, hp = s.hp;
+  m.turtles.push({ id: 900, x: s.x + 20, y: s.y, vy: 0, dir: 1, landed: true, t: -1 });
+  for (let i = 0; i < 70; i++) m.step();
+  if (s.hp >= hp || (m.turn === 0 && m.phase === 'aim')) bad('sitting on a turtle did not end the turn');
+  const n = new Match({ map: 'yard', seed: 4, teams: [{ cpu: false }, { cpu: false }], perTeam: 3, hotseat: false });
+  n.mask.fill(0); for (let x = 0; x < W; x++) n.mask[400 * W + x] = 1; for (const v of n.slugs) { v.held = true; v.y = 100; }
+  for (let i = 0; i < 5; i++) n.turtles.push({ id: 901 + i, x: 300 + i * 60, y: 388, vy: 0, dir: 1, landed: true, t: -1 });
+  n.skip(); (n as unknown as { boom(x: number, y: number, k: string): void }).boom(290, 380, 'lemon');
+  for (let i = 0; i < 60 * 12 && n.turn === 0; i++) n.step();
+  if (n.turtles.length || n.turn !== 1) bad(`a row of turtles did not go off in turn (${n.turtles.length} left)`);
+}
+// Matches from before there were turtles go on, and what a phone with that older Slugs reads has nothing it doesn't know.
+{
+  const m = new Match({ map: 'kitchen', seed: 6, teams: [{ cpu: false }, { cpu: false }], perTeam: 3, hotseat: false }), { turtles: _, ...old } = m.save();
+  m.turtles.push({ id: 900, x: 400, y: 300, vy: 0, dir: 1, landed: true, t: -1 }); m.holes.push([400, 300, 56, 'roomba']);
+  const q = m.save();
+  if (q.teams.some((r) => r.length !== 12) || q.holes.some((r) => r[3] > 10 || r[3] < 0) || q.crates.some((r) => r[7] > 10)) bad('an older phone could not read a saved match');
+  const f = new Match(m.setup);
+  if (!f.load(old) || f.teams[0].ammo.turtle !== 2) bad('a match from before the turtles did not open');
 }
 if (fails) { console.error(`${fails} slugs check(s) failed`); process.exit(1); }
 console.log('slugs OK');

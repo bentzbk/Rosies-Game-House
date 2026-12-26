@@ -30,6 +30,7 @@ export default function Settings() {
       <Account home={home} onHome={setHome} />
       {me && me.standing !== 'ok' && <Pending />}
       <Alerts player={me?.standing === 'ok'} home={!!home && usesHomeLists()} />
+      {!!home && usesHomeLists() && 'geolocation' in navigator && <Place />}
       <Sound />
       <Panel>
         <Head>LANGUAGE</Head>
@@ -128,6 +129,30 @@ function Alerts({ player, home }: { player: boolean; home: boolean }) {
                   {on && <div className="flex flex-col gap-1 border-t-2 border-[#1c1a30]/20 pt-2">{mine.map((k) => <React.Fragment key={k.id}><Switch small label={k.label} on={!!kinds?.[k.id]} disabled={busy} onFlip={(yes) => flip(k.id, yes)} /></React.Fragment>)}</div>}
                 </>
               )}
+      <Oops>{err}</Oops>
+    </Panel>
+  );
+}
+
+/** The phone's weather (home/2-index.html): it follows the trip or home, or this device once someone says so. The spot is rounded and stays here. */
+function Place() {
+  const [on, setOn] = useState(() => localStorage.getItem('gh-where') === 'me');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const flip = (yes: boolean) => {
+    setErr('');
+    if (!yes) { localStorage.removeItem('gh-where'); localStorage.removeItem('gh-spot'); setOn(false); return; }
+    const near = (n: number) => Math.round(n * 10) / 10;
+    setBusy(true);
+    navigator.geolocation.getCurrentPosition((p) => {
+      localStorage.setItem('gh-where', 'me'); localStorage.setItem('gh-spot', JSON.stringify([near(p.coords.latitude), near(p.coords.longitude)]));
+      setBusy(false); setOn(true);
+    }, (e) => { setBusy(false); setErr(e.code === 1 ? "Location is blocked for this app. Allow it in your phone's settings, then come back." : "This phone couldn't find where it is. Try again in a moment."); }, { maximumAge: 1_800_000, timeout: 15_000 });
+  };
+  return (
+    <Panel>
+      <Head>WEATHER</Head>
+      <Switch label="Use this phone's location" note="Off: the weather is for your place on a trip, or home." on={on} disabled={busy} onFlip={flip} />
       <Oops>{err}</Oops>
     </Panel>
   );

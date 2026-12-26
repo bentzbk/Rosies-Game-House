@@ -22,19 +22,20 @@ export const START_HP = 80;
 const G = 620;
 export const MAX_SPEED = 960;
 
-export type WeaponId = 'lemon' | 'soap' | 'salt' | 'dryer' | 'tabasco' | 'roomba' | 'drain' | 'paw' | 'rocket' | 'melon' | 'socks';
-export const WEAPONS: WeaponId[] = ['lemon', 'rocket', 'soap', 'salt', 'dryer', 'tabasco', 'roomba', 'drain', 'paw', 'melon', 'socks'];
+export type WeaponId = 'lemon' | 'soap' | 'salt' | 'dryer' | 'tabasco' | 'roomba' | 'drain' | 'paw' | 'rocket' | 'melon' | 'socks' | 'turtle';
+/** Saved matches count on this order: add new ones at the end, and see FIRST. */
+export const WEAPONS: WeaponId[] = ['lemon', 'rocket', 'soap', 'salt', 'dryer', 'tabasco', 'roomba', 'drain', 'paw', 'melon', 'socks', 'turtle'];
 /** How a weapon is used: pull back and let go, point only, tap a place, or just press the button. */
 export const USE: Record<WeaponId, 'throw' | 'point' | 'place' | 'press'> = {
   lemon: 'throw', soap: 'throw', tabasco: 'throw', salt: 'point', dryer: 'point', roomba: 'press', drain: 'place', paw: 'place',
-  rocket: 'point', melon: 'throw', socks: 'place',
+  rocket: 'point', melon: 'throw', socks: 'place', turtle: 'throw',
 };
 /** What every team starts with. The melon and the socks only come in parcels. */
-export const AMMO: Record<WeaponId, number> = { lemon: Infinity, rocket: 1, soap: 4, salt: 2, dryer: 2, tabasco: 2, roomba: 1, drain: 2, paw: 1, melon: 0, socks: 0 };
+export const AMMO: Record<WeaponId, number> = { lemon: Infinity, rocket: 1, soap: 4, salt: 2, dryer: 2, tabasco: 2, roomba: 1, drain: 2, paw: 1, melon: 0, socks: 0, turtle: 2 };
 /** What a parcel can hold: weapon, how many, and its share of the draw. */
 const PARCELS: [WeaponId, number, number][] = [['rocket', 1, 5], ['melon', 1, 4], ['socks', 1, 4], ['tabasco', 2, 2], ['roomba', 1, 2], ['paw', 1, 2], ['soap', 2, 1], ['dryer', 1, 1], ['drain', 1, 1]];
 /** Heavy things leave the slug slower. */
-export const heave = (k: string) => (k === 'melon' ? 0.86 : 1);
+export const heave = (k: string) => (k === 'melon' ? 0.86 : k === 'turtle' ? 0.6 : 1);
 
 export interface Body { x: number; y: number; ux: number; uy: number }
 export interface Slug extends Body {
@@ -46,13 +47,15 @@ export interface Slug extends Body {
   /** seconds since it last sat still, and whether it was set down by the clock (so it does not need ground) */
   loose: number; held: boolean;
 }
-export type ProjKind = 'lemon' | 'soap' | 'tabasco' | 'drop' | 'grain' | 'roomba' | 'paw' | 'rocket' | 'melon' | 'sock';
+export type ProjKind = 'lemon' | 'soap' | 'tabasco' | 'drop' | 'grain' | 'roomba' | 'paw' | 'rocket' | 'melon' | 'sock' | 'turtle';
 export interface Proj { id: number; k: ProjKind; x: number; y: number; vx: number; vy: number; r: number; age: number; fuse: number; dir: number; rot: number; by: number; aimY?: number;
   /** rocket only: where it points, and the direction it is being steered to (0 to STEERS - 1, or -1 for straight on) */
   ang: number; want: number; pop: boolean }
 export interface Leaf { id: number; x: number; y: number; vy: number; landed: boolean }
 /** A parcel on a parachute. What is inside stays a surprise until a slug touches it. */
 export interface Crate { id: number; x: number; y: number; vy: number; age: number; landed: boolean; chute: boolean; w: WeaponId; n: number }
+/** A turtle that has settled in: a mine. `t` counts down once a slug has come near; -1 while it is tucked in. */
+export interface Turtle { id: number; x: number; y: number; vy: number; dir: 1 | -1; landed: boolean; t: number }
 export interface Team { ammo: Record<WeaponId, number>; cpu: boolean; next: number }
 
 export type Ev =
@@ -69,6 +72,7 @@ export type Ev =
   | { e: 'turn'; team: number; slug: number }
   | { e: 'crate'; x: number; y: number }
   | { e: 'open'; id: number; w: WeaponId; n: number; x: number; y: number }
+  | { e: 'tuck' | 'wake' | 'swim'; x: number; y: number }
   | { e: 'rise' | 'leaf' | 'timeout' | 'over' };
 
 /**
@@ -102,6 +106,7 @@ export const BLAST: Record<string, { r: number; dmg: number; knock: number }> = 
   melon: { r: 84, dmg: 66, knock: 600 },
   sock: { r: 34, dmg: 24, knock: 280 },
   crate: { r: 40, dmg: 24, knock: 380 },
+  turtle: { r: 56, dmg: 46, knock: 500 },
 };
 
 export function mulberry(seed: number) {
@@ -176,7 +181,7 @@ export function crawl(m: Mask, b: Body, dir: 1 | -1): boolean {
 // ---------------------------------------------------------------- shots (shared with the computer player)
 
 export const WIND_MAX = 150;
-const windy: Partial<Record<ProjKind, number>> = { lemon: 1, tabasco: 0.8, drop: 0.5, melon: 0.35 };
+const windy: Partial<Record<ProjKind, number>> = { lemon: 1, tabasco: 0.8, drop: 0.5, melon: 0.35, turtle: 0 };
 /** Moves a thrown thing one tick through the air (no collisions). */
 export function flyProj(p: { k: ProjKind; vx: number; vy: number }, wind: number, dt: number) {
   p.vy += G * dt;
@@ -224,6 +229,20 @@ export function bounceSoap(m: Mask, p: { x: number; y: number; vx: number; vy: n
   return hit;
 }
 
+// the turtle: thrown a short way, it slides to a stop, tucks in, and wakes up when a slug comes near
+export const TURTLE_SETTLE = 3.5;
+export const TURTLE_NEAR = 52;
+export const TURTLE_WARN = 0.8;
+/** One tick of a thrown turtle: it bounces like the soap, but its belly drags. */
+export function slideTurtle(m: Mask, p: { k: ProjKind; x: number; y: number; vx: number; vy: number; r: number }, dt: number) {
+  flyProj(p, 0, dt);
+  const hit = bounceSoap(m, p, dt);
+  if (!free(m, p.x, p.y + 2, p.r)) { p.vx *= 0.9; p.vy *= 0.9; }
+  return hit;
+}
+/** Is there something for a turtle to sit on? */
+export const sits = (m: Mask, x: number, y: number) => solid(m, x, y + 11) || solid(m, x - 7, y + 11) || solid(m, x + 7, y + 11);
+
 export function blastAt(s: { x: number; y: number }, x: number, y: number, k: string) {
   const b = BLAST[k];
   const d = Math.max(0, hypot(s.x - x, s.y - y) - R * 0.8);
@@ -246,8 +265,11 @@ export interface State {
   leaves: number[][]; crates: number[][];
   /** x, y, r and the index of what made it in BLASTS */
   holes: number[][];
+  /** Turtles came later: each team's supply, and the ones sitting about (id, x, y, fall speed, facing, landed). Matches saved before, or by a phone that hasn't updated, don't have it. */
+  turtles?: { ammo: number[]; out: number[][] };
 }
-const BLASTS = Object.keys(BLAST);
+/** What `State` can name. A phone with an older Slugs turns away a state with numbers it doesn't know, so later weapons and blasts stay out of these lists. */
+const FIRST = WEAPONS.slice(0, 11), BLASTS = ['lemon', 'soap', 'tabasco', 'drop', 'roomba', 'paw', 'pop', 'rocket', 'melon', 'sock', 'crate'];
 
 export class Match {
   map: BattleMap;
@@ -257,6 +279,7 @@ export class Match {
   projs: Proj[] = [];
   leaves: Leaf[] = [];
   crates: Crate[] = [];
+  turtles: Turtle[] = [];
   events: Ev[] = [];
   phase: Phase = 'aim';
   t = 0;
@@ -343,10 +366,11 @@ export class Match {
     return {
       v: 1, map: this.map.id, rng: this.seed, id: this.id, t: this.t, turn: this.turn, team: this.team, cur: this.cur, wind: this.wind, level: this.level, over: this.phase === 'over', winner: this.winner,
       slugs: this.slugs.map((s) => [s.x, s.y, s.ux, s.uy, s.face, s.hp, b(s.alive), b(s.drowned), b(s.stuck), b(s.held), s.crawl, s.name]),
-      teams: this.teams.map((q) => [...WEAPONS.map((w) => (Number.isFinite(q.ammo[w]) ? q.ammo[w] : -1)), q.next]),
+      teams: this.teams.map((q) => [...FIRST.map((w) => (Number.isFinite(q.ammo[w]) ? q.ammo[w] : -1)), q.next]),
       leaves: this.leaves.map((l) => [l.id, l.x, l.y, l.vy, b(l.landed)]),
       crates: this.crates.map((c) => [c.id, c.x, c.y, c.vy, c.age, b(c.landed), b(c.chute), WEAPONS.indexOf(c.w), c.n]),
       holes: this.holes.map(([x, y, r, k]) => [x, y, r, BLASTS.indexOf(k)]),
+      turtles: { ammo: this.teams.map((q) => q.ammo.turtle), out: this.turtles.map((q) => [q.id, q.x, q.y, q.vy, q.dir, b(q.landed)]) },
     };
   }
   /** Puts a saved state in place of this match. It may come from someone else's device, so nothing in it is trusted. */
@@ -356,17 +380,22 @@ export class Match {
     const int = (v: number, lo: number, hi: number) => Number.isInteger(v) && v >= lo && v <= hi;
     const ns = this.slugs.length, nt = this.teams.length;
     if (!q || q.v !== 1 || q.map !== this.map.id || !nums([q.rng, q.id, q.t, q.turn, q.team, q.cur, q.wind, q.level, q.winner], 9)) return false;
-    if (!list(q.slugs, 12, ns, ns) || !list(q.teams, WEAPONS.length + 1, nt, nt) || !list(q.leaves, 5, 20) || !list(q.crates, 9, 20) || !list(q.holes, 4, 3000)) return false;
+    if (!list(q.slugs, 12, ns, ns) || !list(q.teams, FIRST.length + 1, nt, nt) || !list(q.leaves, 5, 20) || !list(q.crates, 9, 20) || !list(q.holes, 4, 3000)) return false;
     if (!int(q.turn, 0, 1e6) || !int(q.team, 0, nt - 1) || !int(q.cur, 0, ns - 1) || !int(q.winner, -1, nt - 1) || Math.abs(q.wind) > WIND_MAX || q.level < 0 || q.level > H) return false;
-    if (!q.slugs.every((r) => r[1] > -5000 && int(r[11], 0, 11) && r[5] <= START_HP * 3) || !q.crates.every((r) => int(r[7], 0, WEAPONS.length - 1)) || !q.holes.every((r) => int(r[3], 0, BLASTS.length - 1) && r[2] > 0 && r[2] <= 200)) return false;
+    if (!q.slugs.every((r) => r[1] > -5000 && int(r[11], 0, 11) && r[5] <= START_HP * 3) || !q.crates.every((r) => int(r[7], 0, FIRST.length - 1)) || !q.holes.every((r) => int(r[3], 0, BLASTS.length - 1) && r[2] > 0 && r[2] <= 200)) return false;
+    const tu = q.turtles;
+    if (tu !== undefined && (!tu || !nums(tu.ammo, nt) || !tu.ammo.every((v) => int(v, 0, 99)) || !list(tu.out, 6, 40))) return false;
     this.seed = q.rng | 0; this.id = q.id; this.t = q.t; this.turn = q.turn; this.team = q.team; this.cur = q.cur; this.wind = q.wind; this.level = q.level; this.winner = q.winner;
     q.slugs.forEach((r, i) => {
       const [x, y, ux, uy, face, hp, alive, drowned, stuck, held, cr, name] = r;
       Object.assign(this.slugs[i], { x, y, ux, uy, face: face < 0 ? -1 : 1, hp, alive: !!alive, drowned: !!drowned, stuck: !!stuck, held: !!held, crawl: cr, name, vx: 0, vy: 0, loose: 0, spin: 0 });
     });
-    q.teams.forEach((r, i) => { WEAPONS.forEach((w, j) => { this.teams[i].ammo[w] = r[j] < 0 ? Infinity : r[j]; }); this.teams[i].next = r[WEAPONS.length]; });
+    q.teams.forEach((r, i) => { FIRST.forEach((w, j) => { this.teams[i].ammo[w] = r[j] < 0 ? Infinity : r[j]; }); this.teams[i].next = r[FIRST.length]; });
+    // without a word about turtles, this match keeps its own
+    if (tu) { this.teams.forEach((x, i) => { x.ammo.turtle = tu.ammo[i]; }); this.turtles = tu.out.map(([id, x, y, vy, dir, landed]) => ({ id, x, y, vy, dir: dir < 0 ? -1 : 1, landed: !!landed, t: -1 })); }
+    else this.turtles.forEach((x) => { x.t = -1; });
     this.leaves = q.leaves.map(([id, x, y, vy, landed]) => ({ id, x, y, vy, landed: !!landed }));
-    this.crates = q.crates.map(([id, x, y, vy, age, landed, chute, w, n]) => ({ id, x, y, vy, age, landed: !!landed, chute: !!chute, w: WEAPONS[w], n }));
+    this.crates = q.crates.map(([id, x, y, vy, age, landed, chute, w, n]) => ({ id, x, y, vy, age, landed: !!landed, chute: !!chute, w: FIRST[w], n }));
     this.holes = q.holes.map(([x, y, r, k]) => [x, y, r, BLASTS[k]]);
     this.mask = buildMask(this.map);
     for (const [x, y, r] of this.holes) carve(this.mask, x, y, r);
@@ -390,7 +419,7 @@ export class Match {
 
   /** A number that differs if two devices' matches do. */
   sum(): number {
-    const f = new Float64Array(this.slugs.flatMap((s) => [s.x, s.y, s.hp, s.alive ? 1 : 0]).concat(this.crates.flatMap((c) => [c.x, c.y]), [this.level, this.slime, this.crates.length, this.leaves.length]));
+    const f = new Float64Array(this.slugs.flatMap((s) => [s.x, s.y, s.hp, s.alive ? 1 : 0]).concat(this.crates.flatMap((c) => [c.x, c.y]), this.turtles.flatMap((c) => [c.x, c.y]), this.teams.map((q) => q.ammo.turtle), [this.level, this.slime, this.crates.length, this.leaves.length]));
     let h = 2166136261;
     for (const w of new Uint32Array(f.buffer)) h = Math.imul(h ^ w, 16777619);
     for (let i = 0; i < this.mask.length; i += 7) h = Math.imul(h ^ this.mask[i], 16777619);
@@ -508,6 +537,7 @@ export class Match {
     switch (w) {
       case 'lemon': this.add('lemon', mx, my, cx * v, cy * v, 7, 0); break;
       case 'tabasco': this.add('tabasco', mx, my, cx * v, cy * v, 7, 0); break;
+      case 'turtle': this.add('turtle', mx, my, cx * v, cy * v, 9, TURTLE_SETTLE); break;
       case 'melon': this.add('melon', mx, my, cx * v, cy * v, 9, 0); break;
       case 'rocket': { const p = this.add('rocket', mx, my, cx * 170, cy * 170, 6, ROCKET_FUEL); p.ang = ang; break; }
       case 'socks': for (let i = 0; i < 5; i++) this.add('sock', at!.x + (i - 2) * 46, -60 - ((i * 2) % 5) * 60, 0, 380, 8, 0); break;
@@ -584,7 +614,7 @@ export class Match {
   private boom(x: number, y: number, k: ProjKind | 'pop' | 'crate') {
     const b = BLAST[k];
     carve(this.mask, x, y, b.r);
-    this.holes.push([x, y, b.r, k]);
+    this.holes.push([x, y, b.r, k === 'turtle' ? 'roomba' : k]);
     this.events.push({ e: 'boom', x, y, r: b.r, k });
     for (const s of this.slugs) {
       if (!s.alive) continue;
@@ -597,7 +627,10 @@ export class Match {
       s.stuck = false;
       s.vx += dx * b.knock * f; s.vy += (dy - 0.45) * b.knock * f;
       this.hurt(s, dmg, k);
+      // walking into a turtle costs the rest of the turn
+      if (k === 'turtle' && this.phase === 'aim' && s.id === this.cur) this.setPhase('settle');
     }
+    for (const q of this.turtles) if (hypot(q.x - x, q.y - y) < b.r + 12) { this.wake(q); q.t = Math.min(q.t, 0.3); }
     for (const l of this.leaves) l.landed = false;
     // a parcel caught in a blast goes off too
     for (const q of [...this.crates]) if (hypot(q.x - x, q.y - y) < b.r + 16 && this.crates.includes(q)) { this.crates = this.crates.filter((o) => o !== q); this.boom(q.x, q.y, 'crate'); }
@@ -618,12 +651,14 @@ export class Match {
     this.stepProjs(dt);
     this.stepLeaves(dt);
     this.stepCrates(dt);
+    this.stepTurtles(dt);
     // whatever goes wrong in the air, the match moves on
     if (this.phase !== 'aim' && this.phase !== 'pass' && this.phase !== 'over' && this.phaseT > PHASE_MAX) {
       this.projs = [];
+      this.turtles = this.turtles.filter((q) => q.t < 0);
       for (const s of this.slugs) if (s.alive && !s.stuck) this.hold(s);
     }
-    const calm = !this.projs.length && this.slugs.every((s) => !s.alive || s.stuck);
+    const calm = !this.projs.length && this.turtles.every((q) => q.t < 0 && q.landed) && this.slugs.every((s) => !s.alive || s.stuck);
     if (this.phase === 'shot' && calm && this.phaseT > 0.5) this.setPhase('settle');
     else if (this.phase === 'settle' && calm && this.phaseT > 0.7) {
       const dead = this.slugs.find((s) => s.alive && s.hp <= 0);
@@ -710,6 +745,7 @@ export class Match {
   private stepProj(p: Proj, dt: number): boolean {
     p.age += dt;
     p.rot += p.vx * dt * 0.035;
+    if (p.y > this.level && p.k === 'turtle') { this.events.push({ e: 'swim', x: p.x, y: this.level }); return false; }
     if (p.y > this.level && p.k !== 'paw') {
       if (p.k !== 'grain') this.events.push({ e: 'splash', x: p.x, y: this.level, big: false, slug: -1 });
       return false;
@@ -732,6 +768,15 @@ export class Match {
         p.fuse -= dt;
         if (p.fuse <= 0) { this.boom(p.x, p.y, 'soap'); return false; }
         return true;
+      }
+      case 'turtle': {
+        const v = hypot(p.vx, p.vy);
+        if (slideTurtle(this.mask, p, dt) && v > 90) this.events.push({ e: 'bounce', x: p.x, y: p.y, k: 'turtle' });
+        p.fuse -= dt;
+        if (p.fuse > 0) return true;
+        this.turtles.push({ id: p.id, x: p.x, y: p.y, vy: 0, dir: p.dir < 0 ? -1 : 1, landed: false, t: -1 });
+        this.events.push({ e: 'tuck', x: p.x, y: p.y });
+        return false;
       }
       case 'roomba': {
         p.fuse -= dt;
@@ -793,6 +838,23 @@ export class Match {
       return true;
     });
   }
+  private wake(q: Turtle) {
+    if (q.t >= 0) return;
+    q.t = TURTLE_WARN;
+    this.events.push({ e: 'wake', x: q.x, y: q.y });
+  }
+  private stepTurtles(dt: number) {
+    for (const q of [...this.turtles]) {
+      if (!this.turtles.includes(q)) continue;
+      const under = sits(this.mask, q.x, q.y);
+      if (under) { q.landed = true; q.vy = 0; } else { q.landed = false; q.vy = Math.min(480, q.vy + G * dt); q.y += q.vy * dt; }
+      if (q.y > this.level) { this.turtles = this.turtles.filter((o) => o !== q); this.events.push({ e: 'swim', x: q.x, y: this.level }); continue; }
+      if (q.t < 0) { const s = this.slugs.find((o) => o.alive && hypot(o.x - q.x, o.y - q.y) < TURTLE_NEAR); if (s) { q.dir = s.x < q.x ? -1 : 1; this.wake(q); } continue; }
+      q.t -= dt;
+      if (q.t < 0) { this.turtles = this.turtles.filter((o) => o !== q); this.boom(q.x, q.y, 'turtle'); }
+    }
+  }
+
   private stepCrates(dt: number) {
     for (const c of [...this.crates]) {
       c.age += dt;
