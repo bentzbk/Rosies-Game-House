@@ -21,6 +21,7 @@ interface DurableObjectState {
   blockConcurrencyWhile(f: () => Promise<void>): Promise<void>;
   acceptWebSocket(ws: ServerSocket): void;
   getWebSockets(): ServerSocket[];
+  getWebSocketAutoResponseTimestamp(ws: ServerSocket): Date | null;
   setWebSocketAutoResponse(p: WebSocketRequestResponsePair): void;
   waitUntil(p: Promise<unknown>): void;
 }

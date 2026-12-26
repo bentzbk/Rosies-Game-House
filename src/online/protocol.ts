@@ -28,7 +28,7 @@ export type Decision = 'ok' | 'no' | 'forget' | 'admin' | 'player';
 
 export type How = 'checkmate' | 'stalemate' | 'draw' | 'agreed' | 'resigned' | 'time' | 'left' | 'won';
 export interface Result { winner: SeatNo | -1; how: How }
-/** open: waiting for a friend to take the invite. wait: live, until both are here. */
+/** open: waiting for a friend to take the invite. wait: a live rematch, until the other one comes in too. */
 export type Phase = 'open' | 'wait' | 'play' | 'over';
 
 export interface TurnRecord<S = unknown, A = unknown> { seat: SeatNo; acts: A[]; state: S }
@@ -48,6 +48,8 @@ export interface TableView {
   /** Who is offering a draw. */
   draw: SeatNo | null;
   rematch: string | null;
+  /** False while a live game has started but the two haven't been in it together yet, so no clock runs. */
+  met?: boolean;
 }
 
 /** What anyone holding an invite link can see. */
@@ -57,6 +59,8 @@ export interface GameRow { id: string; kind: Kind; live: boolean; phase: Phase; 
 
 export type ToServer =
   | { t: 'hi'; token: string }
+  /** The phone shows something else now; a new `hi` takes it back. */
+  | { t: 'away' }
   | { t: 'move'; n: number; from: number; to: number; promo?: string }
   | { t: 'act'; n: number; acts: unknown[] }
   | { t: 'turn'; n: number; acts: unknown[]; state: unknown; over?: { winner: SeatNo | -1 } }

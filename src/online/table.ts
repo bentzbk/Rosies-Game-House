@@ -41,7 +41,8 @@ export function useTable(id: string): TableHandle {
   const acts = useRef(new Set<(a: unknown[]) => void>()), turns = useRef(new Set<(t: TurnRecord, turn: number) => void>());
 
   useEffect(() => {
-    let dead = false, tries = 0, again = 0, beat = 0, lastHeard = 0;
+    let dead = false, tries = 0, again = 0, beat = 0, lastHeard = 0, left = document.hidden ? Date.now() : 0;
+    const hello = (w: WebSocket) => w.send(JSON.stringify({ t: 'hi', token: session()?.token ?? '' } satisfies ToServer));
     const open = () => {
       window.clearTimeout(again);
       if (dead) return;
@@ -49,7 +50,7 @@ export function useTable(id: string): TableHandle {
       ws.current = w;
       lastHeard = Date.now();
       let first = true;
-      w.onopen = () => w.send(JSON.stringify({ t: 'hi', token: session()?.token ?? '' } satisfies ToServer));
+      w.onopen = () => hello(w);
       w.onmessage = (e) => {
         lastHeard = Date.now();
         if (w !== ws.current || e.data === 'pong') return;
@@ -80,8 +81,14 @@ export function useTable(id: string): TableHandle {
     let hide = 0;
     const seen = () => {
       window.clearTimeout(hide);
+      const w = ws.current, since = left;
+      left = document.hidden ? Date.now() : 0;
+      // a phone that locks may stop this page at once, so say it now and hang up in a moment
+      if (document.hidden && w?.readyState === 1) w.send(JSON.stringify({ t: 'away' } satisfies ToServer));
       if (document.hidden) hide = window.setTimeout(() => { if (!document.hidden || dead) return; const w = ws.current; ws.current = null; window.clearTimeout(again); w?.close(); set((o) => ({ ...o, link: 'connecting' })); }, 3000);
-      else check();
+      else if (!since) check();
+      else if (Date.now() - since < 3000 && w?.readyState === 1) hello(w);
+      else redo();
     };
     if (!document.hidden) open();
     beat = window.setInterval(check, 20_000);
