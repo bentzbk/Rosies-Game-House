@@ -110,6 +110,8 @@
       if (sub && !same(sub.options.applicationServerKey, bytes(key))) { await sub.unsubscribe(); sub = null; }
       sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
       await tell(kind === 'home' ? 'home/alerts' : 'alerts', token, { sub: sub.toJSON() });
+      // shows at once that this phone lets them through
+      if (!mem.get(`gh-alerts-${kind}`)) reg.showNotification('Alerts are on', { body: kind === 'home' ? "You'll hear about new shopping items." : "You'll hear when it's your turn.", tag: 'alerts', icon: new URL('app/icons/192.png', root).href, badge: new URL('app/icons/badge.png', root).href }).catch(() => {});
       mem.set(`gh-alerts-${kind}`, sub.endpoint); changed();
     },
     async off(kind, token) {

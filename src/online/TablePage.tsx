@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { ApiError, cancelInvite, doneAccepting, invite, join, nowAccepting, useMe, wasAccepting } from './api';
+import { AlertOffer, AlertsFirst } from './Alerts';
 import { KIND } from './Online';
 import { Pending, SignIn } from './SignIn';
 import type { Invite } from './protocol';
@@ -46,6 +47,7 @@ export default function TablePage({ id }: { id: string }) {
           <Oops>{err}</Oops>
           <Btn onClick={() => void cancelInvite(id).then(toGames).catch((e) => setErr(e.message))}>Cancel this invite</Btn>
         </Panel>
+        {!inv.live && <AlertOffer />}
       </Page>
     );
   }
@@ -88,5 +90,6 @@ function Room({ id }: { id: string; key?: string }) {
       </Page>
     );
   }
-  return <Suspense fallback={wait}>{h.table.kind === 'slugs' ? <OnlineSlugs h={h} onExit={toGames} /> : <OnlineChess h={h} onExit={toGames} />}</Suspense>;
+  const game = <Suspense fallback={wait}>{h.table.kind === 'slugs' ? <OnlineSlugs h={h} onExit={toGames} /> : <OnlineChess h={h} onExit={toGames} />}</Suspense>;
+  return h.table.live || h.table.phase === 'over' ? game : <AlertsFirst onBack={toGames}>{game}</AlertsFirst>;
 }
