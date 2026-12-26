@@ -22,6 +22,7 @@ interface DurableObjectState {
   acceptWebSocket(ws: ServerSocket): void;
   getWebSockets(): ServerSocket[];
   setWebSocketAutoResponse(p: WebSocketRequestResponsePair): void;
+  getWebSocketAutoResponseTimestamp(ws: WebSocket): Date | null;
   waitUntil(p: Promise<unknown>): void;
 }
 interface DurableObjectNamespace<T> { idFromName(name: string): { name?: string }; get(id: { name?: string }, o?: { locationHint?: string }): T }
