@@ -39,12 +39,13 @@ input[type=text],input[type=date],input[type=time],select,textarea{background:va
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}.tag{cursor:pointer;min-height:36px;background:none;font-family:inherit}.tag.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .err{color:#ffa3a3}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 @media(min-width:800px){body{background:#4c3c8c;padding-top:24px}#app{min-height:calc(100dvh - 130px);border:12px solid #14122a;border-radius:38px;padding:18px 24px 26px;background:linear-gradient(165deg,#3b2f7a,#1d2450 45%,#1a1838)}.cards{grid-template-columns:repeat(3,1fr)}.cards .wide{grid-column:auto}.cards .week,.cards .trip{grid-column:span 2}.cards .todo{grid-column:span 2;grid-row:span 2}.cards .trip{grid-row:span 2}.cards .part{grid-column:1/-1}#si{align-self:start}header h1{font-size:28px}}
+.dated-ideas{border-top:1px solid var(--line,#ffffff26);margin-top:8px;padding-top:8px}.dated-ideas .row{align-items:flex-start}.dated-idea-controls{display:flex;flex-wrap:wrap;gap:8px}.dated-idea-controls button,.dated-idea-add{min-height:44px}.dated-idea-controls button[data-idea-remove],.dated-idea-controls button[data-cancel]{background:transparent;color:var(--tx);border:1px solid #ffffff55}.dated-idea-add{align-self:flex-start;margin-top:6px}.dated-idea-dialog{color:var(--tx);background:var(--card);border:1px solid #ffffff35;border-radius:20px;padding:20px;max-width:min(390px,calc(100vw - 32px));width:100%;box-sizing:border-box}.dated-idea-dialog::backdrop{background:#171528b8}.dated-idea-dialog form,.dated-idea-dialog label{display:grid;gap:8px}.dated-idea-dialog h2{margin:0}.dated-idea-dialog input,.dated-idea-dialog select,.dated-idea-dialog textarea{width:100%;box-sizing:border-box}.dated-idea-dialog textarea{min-height:72px}.dated-idea-dialog .err:empty{display:none}
 </style></head><body>
 <div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,terminate,clearIndexedDbPersistence,getFirestore,collection,addDoc,updateDoc,deleteDoc,doc,onSnapshot,query,serverTimestamp,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,terminate,clearIndexedDbPersistence,getFirestore,collection,getDoc,addDoc,updateDoc,deleteDoc,doc,onSnapshot,query,serverTimestamp,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyCxmdLLeqDdj48nEWqJGEEulSTbgZKlWcs",authDomain:"home-dashboard-bs.firebaseapp.com",projectId:"home-dashboard-bs",storageBucket:"home-dashboard-bs.firebasestorage.app",messagingSenderId:"238787107763",appId:"1:238787107763:web:081f92260b53788ab209c6"};
 // Everything in the lists is kept on this device too, so it opens without a connection. Changes made offline are sent later.
 const GH=window.GameHouse;
@@ -56,6 +57,65 @@ const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Each page has its own address (#lists/Shopping), so the back button steps through them and an alert can open one.
 const spot=()=>location.hash.slice(1).split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
+// The private feature record is configured outside this repo.
+const datedIdeasPath="tripIdeaFeatures/parisTogether";
+let datedIdeas=null,datedIdeasStop=null,datedIdeasRun=0;
+function disconnectDatedIdeas(){datedIdeasRun++;datedIdeasStop?.();datedIdeasStop=null;datedIdeas=null;document.getElementById("dated-idea-dialog")?.remove()}
+async function openDatedIdeas(u){
+ const run=datedIdeasRun;
+ try{
+  const f=await getDoc(doc(db,datedIdeasPath));
+  if(run!==datedIdeasRun||!f.exists())return;
+  const cfg=f.data();
+  if(cfg.enabled!==true||typeof cfg.tripId!=="string"||typeof cfg.stopId!=="string"||!Array.isArray(cfg.dates))return;
+  const state={cfg,uid:u.uid,rows:[],ready:false};
+  datedIdeas=state;
+  datedIdeasStop=onSnapshot(query(collection(db,datedIdeasPath,"ideas")),snap=>{
+   if(run!==datedIdeasRun)return;
+   state.rows=snap.docs.map(x=>({id:x.id,...x.data()})).filter(x=>!x.archived);state.ready=true;draw();
+  },()=>{if(run===datedIdeasRun){datedIdeas=null;draw()}});
+ }catch{ /* a disabled or unavailable feature must not affect the rest of the phone. */ }
+}
+const IDEA_DAYPARTS={morning:"Morning",daytime:"Daytime",evening:"Evening"};
+const datedScope=(t,s)=>datedIdeas?.ready&&t===datedIdeas.cfg.tripId&&s===datedIdeas.cfg.stopId;
+function datedRows(d){
+ const state=datedIdeas;
+ if(!state?.cfg.dates.includes(d))return "";
+ const R=state.rows.filter(r=>r.date===d&&Object.hasOwn(IDEA_DAYPARTS,r.daypart)).sort((a,b)=>Object.keys(IDEA_DAYPARTS).indexOf(a.daypart)-Object.keys(IDEA_DAYPARTS).indexOf(b.daypart)||a.title.localeCompare(b.title));
+ return `<div class="dated-ideas">${R.map(r=>`<div class="row it"><b>${IDEA_DAYPARTS[r.daypart]}</b><div class="t" dir="auto">${esc(r.title)}${r.note?`<br><small>${esc(r.note)}</small>`:""}<div class="dated-idea-controls"><button class="b" type="button" data-idea-edit="${esc(r.id)}" aria-label="Edit ${esc(r.title)}">Edit</button><button class="b" type="button" data-idea-remove="${esc(r.id)}" aria-label="Remove ${esc(r.title)}">Remove</button></div></div><span class="pill">Idea</span></div>`).join("")}<button class="b dated-idea-add" type="button" data-idea-add="${esc(d)}" aria-label="Add idea for ${esc(day(d))}">+ Add idea</button></div>`;
+}
+function datedIdeaDialog({date,id,remove,button}){
+ const state=datedIdeas;
+ if(!state?.ready||!state.cfg.dates.includes(date))return;
+ const row=id&&state.rows.find(x=>x.id===id&&x.date===date);
+ if(id&&!row)return;
+ const el=document.createElement("dialog");el.id="dated-idea-dialog";el.className="dated-idea-dialog";el.setAttribute("aria-labelledby","dated-idea-title");
+ el.innerHTML=`<form><h2 id="dated-idea-title">${remove?"Remove idea?":row?"Edit idea":"Add an idea"}</h2><p class="mu">${esc(day(date))}</p>${remove?`<p><strong>${esc(row.title)}</strong> will be hidden from this day. Existing plans stay as they are.</p>`:`<label>Time of day<select name="daypart">${Object.entries(IDEA_DAYPARTS).map(([k,label])=>`<option value="${k}"${k===(row?.daypart||"daytime")?" selected":""}>${label}</option>`).join("")}</select></label><label>Idea<input name="title" type="text" required maxlength="120" value="${esc(row?.title||"")}" autofocus></label><label>Note (optional)<textarea name="note" maxlength="400">${esc(row?.note||"")}</textarea></label>`}<p class="err" role="status"></p><div class="dated-idea-controls"><button class="b" type="button" data-cancel>Cancel</button><button class="b" type="submit">${remove?"Remove idea":"Save idea"}</button></div></form>`;
+ const form=el.querySelector("form"),submit=form.querySelector("[type=submit]"),cancel=form.querySelector("[data-cancel]"),status=form.querySelector("[role=status]");
+ cancel.onclick=()=>el.close();el.addEventListener("cancel",e=>{if(submit.disabled)e.preventDefault()});el.addEventListener("close",()=>{el.remove();button?.focus()},{once:true});
+ form.onsubmit=async e=>{
+  e.preventDefault();if(submit.disabled||datedIdeas!==state||me?.uid!==state.uid)return;
+  const f=new FormData(form),title=String(f.get("title")||"").trim(),note=String(f.get("note")||"").trim(),daypart=f.get("daypart");
+  if(!remove&&(!title||!Object.hasOwn(IDEA_DAYPARTS,daypart))){status.textContent="Enter a title for the idea.";return}
+  if(navigator.onLine===false){status.textContent="Reconnect before saving.";return}
+  submit.disabled=cancel.disabled=true;status.textContent=remove?"Removing…":"Saving…";
+  try{
+   const base=collection(db,datedIdeasPath,"ideas");
+   if(remove)await updateDoc(doc(base,id),{archived:true});
+   else if(row)await updateDoc(doc(base,id),{title,note,daypart});
+   else await addDoc(base,{title,note,daypart,date,authorUid:state.uid,archived:false});
+   if(el.open)el.close();
+  }catch{status.textContent="Couldn't save this change. Try again.";submit.disabled=cancel.disabled=false}
+ };
+ document.body.append(el);el.showModal();
+}
+app.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-idea-add],button[data-idea-edit],button[data-idea-remove]");
+ const [page,t,s,category]=spot();if(!b||page!=="trips"||category||!datedScope(t,s)||document.getElementById("dated-idea-dialog"))return;
+ const id=b.dataset.ideaEdit||b.dataset.ideaRemove;
+ const date=b.dataset.ideaAdd||datedIdeas.rows.find(r=>r.id===id)?.date;
+ if(date)datedIdeaDialog({date,id,remove:Boolean(b.dataset.ideaRemove),button:b});
+});
 const at=(...p)=>"#"+p.map(encodeURIComponent).join("/");
 let gone=null,D=[],me=null,unsub=null,err="",tagF="";
 const TODO="To-dos",LISTS=["Shopping",TODO,"Home","Errands & planning"];
@@ -74,9 +134,9 @@ if(!GH?.behind)app.innerHTML="<main><p class=mu>Opening your lists…</p></main>
 addEventListener("hashchange",()=>{draw(true);scrollTo(0,0)});
 // The test copy can show made-up lists at home/?demo (.github/workflows/test-app.yml adds the file). The real site never does.
 if(GH?.test&&location.search==="?demo")import("./demo.js?"+Date.now()).then(m=>{[me,D,heart]=m.default;live=true;draw();wake()});
-else onAuthStateChanged(auth,u=>{me=u;if(location.hash==="#signout"){if(u)leave();else location.replace("../#/settings");return}if(unsub){unsub();unsub=null}D=[];live=false;if(!u){keep.set("gh-home",null);keep.set("gh-badge",null);tell();gate(GH?.hearts?.waiting?"Sign in once, and your heart goes out.":"");return}
- unsub=onSnapshot(query(items),{includeMetadataChanges:true},s=>{err="";D=s.docs.map(d=>({id:d.id,...d.data()}));live=!s.metadata.fromCache;unsent=s.metadata.hasPendingWrites;
-  if(live){if(keep.get("gh-home")!=="in"){keep.set("gh-home","in");tell()}count();keep.set("gh-home-at",String(Date.now()));if(GH?.behind)parent.postMessage("gh-lists-kept",location.origin);else sendNews();heartNews();greet()}draw();wake()},e=>{live=false;err=e.code==="permission-denied"?"This Google account isn't on the access list.":e.message;D=[];if(err.startsWith("This")){gate(err+" ("+u.email+")");}else draw()});draw()});
+else onAuthStateChanged(auth,u=>{disconnectDatedIdeas();me=u;if(location.hash==="#signout"){if(u)leave();else location.replace("../#/settings");return}if(unsub){unsub();unsub=null}D=[];live=false;if(!u){keep.set("gh-home",null);keep.set("gh-badge",null);tell();gate(GH?.hearts?.waiting?"Sign in once, and your heart goes out.":"");return}
+ let datedIdeasStarted=false;unsub=onSnapshot(query(items),{includeMetadataChanges:true},s=>{err="";D=s.docs.map(d=>({id:d.id,...d.data()}));live=!s.metadata.fromCache;unsent=s.metadata.hasPendingWrites;
+  if(live){if(!datedIdeasStarted){datedIdeasStarted=true;openDatedIdeas(u)}if(keep.get("gh-home")!=="in"){keep.set("gh-home","in");tell()}count();keep.set("gh-home-at",String(Date.now()));if(GH?.behind)parent.postMessage("gh-lists-kept",location.origin);else sendNews();heartNews();greet()}draw();wake()},e=>{live=false;err=e.code==="permission-denied"?"This Google account isn't on the access list.":e.message;D=[];if(err.startsWith("This")){gate(err+" ("+u.email+")");}else draw()});draw()});
 // Not awaited by the forms: without a connection it finishes only when the change has been sent.
 async function add(o){news(o);await addDoc(items,{...o,by:me.email,ts:serverTimestamp()})}
 // Whoever turned alerts on hears about new shopping items, a few at a time.
@@ -256,7 +316,7 @@ function weatherCard(){const {a,b}=spots(),W=stored(WX)||{},w=a&&W[wkey(a)],useM
  <div class=parts>${parts.map(([n,h])=>{const m=h[Math.floor(h.length/2)],rain=Math.max(...h.map(x=>x[3]));return `<div><small>${n}</small><b>${sky((rain>=40?h.find(x=>x[3]===rain):m)[5],+m[0].slice(11)<18)[0]} ${deg(m[1])}</b><small>${rain>=20?`💧 ${rain}%`:`Feels ${deg(m[2])}`}</small></div>`}).join("")}</div>
  ${FH.length?`<p class=next>✈️ <b dir=auto>${esc(b.name)}</b> tomorrow: ${[...new Set([deg(Math.min(...FH.map(h=>h[1]))),deg(Math.max(...FH.map(h=>h[1])))])].join(" to ")}. ${esc(wear(FH))}</p>`:""}${note}<div class=foot><small>${old||!navigator.onLine?`Forecast from ${GH?esc(GH.ago(w.at)):"earlier"}. `:""}<a href="https://open-meteo.com/" target=_blank rel=noopener>Weather data by Open-Meteo</a></small>${useMe}</div></section>`}
 const STATE={booked:"Booked",idea:"Idea",open:"Not settled"};
-const dayCard=([d,title,L])=>`<section class="card wide ${d===today()?"now":""}"><h2>${esc(day(d))}${d===today()?` <span class=n>Today</span>`:""}</h2>${title?`<span class=mu dir=auto>${esc(title)}</span>`:""}<div>${L.map(([t,x,n,st])=>`<div class="row it"><b>${esc(t)}</b><span class=t dir=auto>${txt(x)}${n?`<br><small>${txt(n)}</small>`:""}</span>${STATE[st]?`<span class="pill ${st==="booked"?"ok":st==="open"?"wa":""}">${STATE[st]}</span>`:""}</div>`).join("")}</div></section>`;
+const dayCard=([d,title,L],withDatedIdeas=false)=>`<section class="card wide ${d===today()?"now":""}"><h2>${esc(day(d))}${d===today()?` <span class=n>Today</span>`:""}</h2>${title?`<span class=mu dir=auto>${esc(title)}</span>`:""}<div>${L.map(([t,x,n,st])=>`<div class="row it"><b>${esc(t)}</b><span class=t dir=auto>${txt(x)}${n?`<br><small>${txt(n)}</small>`:""}</span>${STATE[st]?`<span class="pill ${st==="booked"?"ok":st==="open"?"wa":""}">${STATE[st]}</span>`:""}</div>`).join("")}</div>${withDatedIdeas?datedRows(d):""}</section>`;
 const points=(h,l,c="")=>l?.length?`<section class="card wide ${c}"><h2>${h}</h2><ul>${l.map(x=>`<li dir=auto>${txt(x)}</li>`).join("")}</ul></section>`:"";
 const kinds=(t,s)=>[...new Set(t.places.filter(p=>p[0]===s.id).map(p=>p[1]))];
 const map=(q,s)=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${q}, ${s}`)}`;
@@ -265,8 +325,8 @@ const planCards=()=>T("plan").map(x=>`<a class=card href="${at("plans",x.id)}"><
 const tripPage=(id,sid,kind)=>{const all=trips(),t=all.find(x=>x.id===id),s=t?.stops.find(x=>x.id===sid);
  if(s&&kind)return `<div class=card>${t.places.filter(p=>p[0]===sid&&p[1]===kind).map(([,,n,where,hours,note])=>`<div class="row it"><span class=t dir=auto><b>${esc(n)}</b>${[hours,note].filter(Boolean).map(x=>`<br><small>${txt(x)}</small>`).join("")}</span><a class=pill href="${esc(map(n+(where?", "+where:""),s.city||s.name))}" target=_blank rel=noopener aria-label="Map: ${esc(n)}">Map</a></div>`).join("")||none("Nothing here")}</div>`;
  if(s){const notes=T("idea").filter(i=>i.plan===`${id}/${sid}`);
-  return `<div class=cards>${s.stay?`<section class="card wide"><h2>🛏️ ${esc(s.stay[0])}</h2>${s.stay.slice(1).map(x=>`<span class=mu dir=auto>${txt(x)}</span>`).join("")}</section>`:""}${points("⚠️ Still to settle",s.open)}${kinds(t,s).length?`<section class="card wide"><h2>📍 Saved places</h2><div class=picks>${kinds(t,s).map(k=>`<a class=g href="${at("trips",id,sid,k)}">${esc(k)} <span class=n>${t.places.filter(p=>p[0]===sid&&p[1]===k).length}</span></a>`).join("")}</div></section>`:""}${s.days.map(dayCard).join("")}${points("💬 Good to know",s.know)}<section class="card wide"><h2>📝 Your notes for this part</h2>${notes.map(i=>`<div class=row><span class=t dir=auto>${txt(i.text)}${i.url?`<br>${site(i.url)}`:""}</span><small>${esc(i.who||"")}</small>${bin(i)}</div>`).join("")}<form class=add onsubmit="event.preventDefault();H.planIdea('${esc(id+"/"+sid)}')"><input type=text id=pi-t placeholder="An idea or a question" aria-label="A note" dir=auto><input type=text id=pi-u placeholder="Link" aria-label="Link"><button>Add</button></form></section></div>`}
- if(t&&sid==="days")return `<div class=cards>${t.stops.map(s=>`<h2 class="wide part">${esc(s.icon)} ${esc(s.name)}</h2>${s.days.map(dayCard).join("")}`).join("")}</div>`;
+  return `<div class=cards>${s.stay?`<section class="card wide"><h2>🛏️ ${esc(s.stay[0])}</h2>${s.stay.slice(1).map(x=>`<span class=mu dir=auto>${txt(x)}</span>`).join("")}</section>`:""}${points("⚠️ Still to settle",s.open)}${kinds(t,s).length?`<section class="card wide"><h2>📍 Saved places</h2><div class=picks>${kinds(t,s).map(k=>`<a class=g href="${at("trips",id,sid,k)}">${esc(k)} <span class=n>${t.places.filter(p=>p[0]===sid&&p[1]===k).length}</span></a>`).join("")}</div></section>`:""}${s.days.map(x=>dayCard(x,datedScope(id,sid))).join("")}${points("💬 Good to know",s.know)}<section class="card wide"><h2>📝 Your notes for this part</h2>${notes.map(i=>`<div class=row><span class=t dir=auto>${txt(i.text)}${i.url?`<br>${site(i.url)}`:""}</span><small>${esc(i.who||"")}</small>${bin(i)}</div>`).join("")}<form class=add onsubmit="event.preventDefault();H.planIdea('${esc(id+"/"+sid)}')"><input type=text id=pi-t placeholder="An idea or a question" aria-label="A note" dir=auto><input type=text id=pi-u placeholder="Link" aria-label="Link"><button>Add</button></form></section></div>`}
+ if(t&&sid==="days")return `<div class=cards>${t.stops.map(s=>`<h2 class="wide part">${esc(s.icon)} ${esc(s.name)}</h2>${s.days.map(x=>dayCard(x)).join("")}`).join("")}</div>`;
  return `<div class=cards>${all.map(t=>`<section class="card wide trip"><h2 dir=auto>${esc(t.text)} <span class=n>${esc(when(t))}</span></h2><span class=mu>${esc(span(t.from,t.to))}</span><div>${t.stops.map(s=>stopRow(t,s)).join("")}</div><a class=g href="${at("trips",t.id,"days")}">The whole trip, day by day</a></section>${t.stops.filter(s=>s.main).map(s=>`<a class="card wide main" href="${at("trips",t.id,s.id)}"><b aria-hidden=true>${esc(s.icon)}</b><h2>${esc(s.name)}</h2><span class=mu>${esc(span(s.from,s.to))}</span>${s.line?`<span class=mu dir=auto>${esc(s.line)}</span>`:""}</a>`).join("")}${points("⚠️ Still to settle",t.stops.flatMap(s=>(s.open||[]).map(o=>`${s.name}: ${o}`)))}${points("🧳 Weather and packing",t.pack)}`).join("")}${planCards()||(all.length?"":none("No trips yet"))}</div>`};
 const tripName=(id,sid)=>{const t=trips().find(x=>x.id===id);return sid==="days"?"Day by day":t?.stops.find(s=>s.id===sid)?.name||NAMES.trips};
 const NAMES={todos:"To-dos",lists:"Lists",packages:"Packages",ideas:"Ideas",plans:"Plans",bills:"Bills",calendar:"Calendar",trips:"Trips"};
