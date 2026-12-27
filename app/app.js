@@ -262,6 +262,11 @@
   // Opened from a heart's alert, or from the heart icon on the home screen: that tap was the heart. The address loses its ?send at once, so going back or reopening the app doesn't send another.
   if (here === 'home/' && !behind && !test && new URLSearchParams(location.search).has('send')) { hearts.add(); history.replaceState(null, '', location.pathname); }
 
+  // ---------------------------------------------------------------- lights, vacuum and so on
+
+  /** How the house is, after doing what `body` asks for, if anything. The page draws it (home/2-index.html), the server knows it (server/src/devices.ts). */
+  const devices = (token, body = {}) => tell('home/devices', token, body);
+
   // ---------------------------------------------------------------- the home lists, fetched while you are on the games
 
   const FRESH = 10 * 60_000;
@@ -298,7 +303,7 @@
   }
 
   window.GameHouse = {
-    installed, apple, behind, test, alerts, hearts: test ? null : hearts, install, ago, look, say, goTo, join,
+    installed, apple, behind, test, alerts, hearts: test ? null : hearts, devices: test ? null : devices, install, ago, look, say, goTo, join,
     get canInstall() { return !!offer; },
     get build() { return build; },
     get kept() { return !!navigator.serviceWorker?.controller; },

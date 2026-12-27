@@ -56,6 +56,8 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
     if (b.off !== true) open(await all.heartsForPlayer(me.id));
     return json({ ok: true });
   }
+  // the phone at home that is the link to the lights and the vacuum
+  if (a === 'link' && id === 'ws') return req.headers.get('Upgrade') === 'websocket' ? (all as unknown as { fetch(r: Request): Promise<Response> }).fetch(req) : json({ error: 'Not a page.' }, 426);
   if (post && a === 'home') {
     const who = await readHousehold(env, token), b = await body();
     if (id === 'player') { if (!who.google) throw new Refuse(403, 'Sign in with Google.'); return json(open(await all.fromHome(who.google))); }
@@ -64,6 +66,7 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
       if (b.off !== true) open(await all.heartsWaiting(who.email, who.first));
       return json({ ok: true });
     }
+    if (id === 'devices') return json(open(await all.house(who.email, b)));
     if (id === 'heart') return json(open(await all.heart(who.email, who.first, b.id)));
     if (id === 'added') {
       const items = (Array.isArray(b.items) ? b.items : []).filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 20).map((x) => x.trim().slice(0, 60));

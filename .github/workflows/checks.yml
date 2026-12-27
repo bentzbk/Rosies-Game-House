@@ -42,7 +42,7 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: "false"
         run: |
-          npx --yes wrangler@4 dev --port 8787 --var GOOGLE_CLIENT:test-client --var OWNERS:owner@example.com --var FAKE_GOOGLE:http://localhost:8799 --var LISTS_PROJECT:test-lists > /tmp/server.log 2>&1 &
+          npx --yes wrangler@4 dev --port 8787 --var GOOGLE_CLIENT:test-client --var OWNERS:owner@example.com --var FAKE_GOOGLE:http://localhost:8799 --var LISTS_PROJECT:test-lists --var LINE_MS:1000 > /tmp/server.log 2>&1 &
           for i in $(seq 60); do curl -sf localhost:8787/ && break; sleep 1; done
           # each test has its own pretend Google, and the server asks for new keys at most every ten seconds
-          node test/two-players.mjs http://localhost:8787 && sleep 11 && node test/alerts.mjs http://localhost:8787 || { cat /tmp/server.log; exit 1; }
+          node test/two-players.mjs http://localhost:8787 && sleep 11 && node test/alerts.mjs http://localhost:8787 && sleep 11 && node test/devices.mjs http://localhost:8787 || { cat /tmp/server.log; exit 1; }

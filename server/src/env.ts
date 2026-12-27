@@ -12,6 +12,8 @@ export interface Env {
   OWNERS?: string;
   /** The home lists' Firebase project. Whoever its own rules let read the lists can get alerts about new shopping items. */
   LISTS_PROJECT?: string;
+  /** Tests only: how often, in milliseconds, the line to the phone at home gets a word. */
+  LINE_MS?: string;
   /** Tests only: the address of a pretend Google (server/test/fake-google.mjs). */
   FAKE_GOOGLE?: string;
 }
