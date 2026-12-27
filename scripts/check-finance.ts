@@ -46,6 +46,7 @@ refused('an unknown person', { ...file, rows: [{ ...rows[0], who: 'z' }] });
 refused('an unknown category', { ...file, rows: [{ ...rows[0], cat: 'zzz' }] });
 refused('an id with a path in it', { ...file, rows: [{ ...rows[0], id: 'a/b' }] });
 refused('the same id twice', { ...file, rows: [rows[0], rows[0]] });
+refused('a question about nothing', { ...file, home: { ...home, questions: [{ id: 'q', rows: ['nope'], ask: '?' }] } });
 refused('settings it does not know', { ...file, home: { ...home, extra: 1 } });
 same('a formula stays text', csv([{ ...row, text: '=1+1' }], d).includes('"\'=1+1"'), true);
 same('an amount stays a number', csv([{ ...row, amount: -5 }], d).includes('"-5"'), true);

@@ -50,12 +50,13 @@ export default {
     { text: 'בית קפה הדוגמה', who: 'b', days: [0, 1, 2, 3, 4], cat: 'lunch' },
   ],
   choices: {},
-  questions: [{ id: 'q1', row: id('חנות לא מוכרת 17'), ask: 'What did you buy here?' }, { id: 'q2', row: id('העברה נכנסת'), ask: 'What was this transfer for?' }],
+  questions: [{ id: 'q1', row: id('חנות לא מוכרת 17'), ask: 'What did you buy here?' }, { id: 'q3', rows: rows.filter((r) => r.text === 'קולנוע הדוגמה').map((r) => r.id), ask: 'Is this always a night out?' }, { id: 'q2', row: id('העברה נכנסת'), ask: 'What was this transfer for?' }],
   funds: [
     { id: 'f1', name: 'קופה פתוחה לדוגמה', who: 'a', open: true, balance: 42000, year: 3.1, asOf: '2030-03-31' },
     { id: 'f2', name: 'תיק השקעות לדוגמה', who: 'b', open: true, balance: 38000, year: 2.4, asOf: '2030-03-31' },
     { id: 'f3', name: 'פנסיה לדוגמה', who: 'a', open: false, balance: 90000, year: 4.0, asOf: '2030-03-31' },
     { id: 'f4', name: 'קרן השתלמות לדוגמה', who: 'b', open: false, balance: 35000, year: 3.6, asOf: '2030-03-31' },
+    { id: 'f5', name: 'פנסיה בלי דוח לדוגמה', who: 'b', open: false, balance: null, year: null, asOf: null },
   ],
   deposits: months.flatMap((m) => [{ fund: 'f1', day: `${m}-20`, amount: 1500 }, { fund: 'f2', day: `${m}-20`, amount: 1500 }, { fund: 'f3', day: `${m}-01`, amount: 2000 }]),
   trip: { share: 0.1, from: '2030-01-01' },
@@ -63,6 +64,6 @@ export default {
     { id: 'p1', name: 'בריאות לדוגמה', people: ['Noa', 'Omer'], covers: ['ניתוחים', 'תרופות'], month: 130, until: '2030-12-31' },
     { id: 'p2', name: 'בריאות נוספת לדוגמה', people: ['Noa'], covers: ['ניתוחים'], month: 45, until: '2030-09-30' },
     { id: 'p3', name: 'דירה לדוגמה', people: ['Home'], covers: ['תכולה', 'צד שלישי'], month: 55, until: '2030-06-30' },
-    { id: 'p4', name: 'כלב לדוגמה', people: ['The dog'], covers: ['וטרינר'], month: 70, until: '2030-11-30' },
+    { id: 'p4', name: 'כלב לדוגמה', people: ['The dog'], covers: ['וטרינר'], month: 70, guess: true, until: '' },
   ],
 };

@@ -89,6 +89,9 @@ export function checkImport(file, d) {
   for (const r of rows) if (!/^\d{4}-\d{2}-\d{2}$/.test(r.day) || !/^\d{4}-\d{2}$/.test(r.month) || !who.has(r.who) || !isText(r.text) || !isText(r.from) || !Number.isFinite(r.amount) || !catIds.has(r.cat)) bad(`The transaction ${r.id} isn’t right.`);
   for (const [id, c] of Object.entries(choices)) if (!rowIds.has(id) || !catIds.has(c?.cat) || (c.note !== undefined && !isText(c.note, 500))) bad(`The choice for ${id} isn’t right.`);
   for (const r of home.rules ?? []) if (!catIds.has(r.cat)) bad('A sorting rule points to a category that isn’t there.');
+  for (const q of home.questions ?? []) if (!isText(q.ask, 600) || !(q.rows ?? [q.row]).every((id) => rowIds.has(id))) bad('A question points to a transaction that isn’t there.');
+  for (const f of home.funds ?? []) if (!isText(f.name) || !who.has(f.who) || typeof f.open !== 'boolean' || (f.balance !== null && !Number.isFinite(f.balance))) bad(`The fund ${f.id} isn’t right.`);
+  for (const x of [...(home.deposits ?? []), ...(home.policies ?? []).map((p) => ({ amount: p.month }))]) if (!Number.isFinite(x.amount)) bad('A deposit or a policy has no amount.');
   const had = new Set((d?.rows ?? []).map((r) => r.id)), kept = Object.fromEntries(Object.entries(choices).filter(([id]) => !d?.choices[id]));
   return { home, cats: cats.filter((c) => !d?.cats.some((x) => x.id === c.id)), rows, choices: kept, fresh: rows.filter((r) => !had.has(r.id)).length, again: rows.filter((r) => had.has(r.id)).length };
 }

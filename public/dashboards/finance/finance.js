@@ -71,7 +71,8 @@ const pages = {
     ];
   },
   sort() {
-    const open = d.questions.map((q) => ({ ...q, row: d.rows.find((r) => r.id === q.row) })).filter((q) => q.row && !d.choices[q.row.id] && (!st.who || q.row.who === st.who));
+    // A question can be about several transactions (the same shop again and again). It stays open until each of them has an answer.
+    const open = d.questions.map((q) => ({ ...q, rows: (q.rows ?? [q.row]).map((id) => d.rows.find((r) => r.id === id)).filter((r) => r && !d.choices[r.id] && (!st.who || r.who === st.who)) })).filter((q) => q.rows.length);
     const holder = el('div');
     const list = () => {
       const t = st.text.trim().toLowerCase();
@@ -86,9 +87,9 @@ const pages = {
     list();
     return [
       open.length > 0 && card('🙋 We need your help', ...open.map((q) => {
-        const was = st.drafts[q.id] ??= {}, s = catSelect(was.cat ?? catOf(q.row, d), q.ask, { onchange: () => { was.cat = s.value; } }), note = el('input', { dir: 'auto', placeholder: 'Note (optional)', 'aria-label': 'Note', oninput: () => { was.note = note.value; } });
+        const was = st.drafts[q.id] ??= {}, s = catSelect(was.cat ?? catOf(q.rows[0], d), q.ask, { onchange: () => { was.cat = s.value; } }), note = el('input', { dir: 'auto', placeholder: 'Note (optional)', 'aria-label': 'Note', oninput: () => { was.note = note.value; } });
         note.value = was.note ?? '';
-        return el('div', { class: 'ask' }, el('p', {}, el('b', {}, q.ask)), el('p', {}, ...dots(q.row.text, dayName(q.row.day)), ' · ', money(Math.abs(q.row.amount))), s, note, el('button', { class: 'b', onclick: () => choose(q.row, s.value, note.value.trim()) }, 'Save'));
+        return el('div', { class: 'ask' }, el('p', { dir: 'auto' }, el('b', {}, q.ask)), ...q.rows.map((x) => el('p', {}, ...dots(x.text, dayName(x.day)), ' · ', money(Math.abs(x.amount)))), s, note, el('button', { class: 'b', onclick: async () => { const [to, why] = [s.value, note.value.trim()]; for (const x of q.rows) await choose(x, to, why); } }, 'Save'));
       })),
       card('🧾 Transactions', el('div', { class: 'tools' }, find, filter), el('div', { class: 'tools' },
         el('button', { class: 'g', 'aria-expanded': String(st.managing), onclick: () => { st.managing = !st.managing; draw(); } }, 'Edit categories'),
@@ -98,7 +99,7 @@ const pages = {
   save() {
     const F = d.funds.filter((f) => !st.who || f.who === st.who);
     const total = (open) => F.filter((f) => f.open === open).reduce((t, f) => t + f.balance, 0);
-    const part = (title, open) => { const L = F.filter((f) => f.open === open); return card(title, ...(L.length ? L.map((f) => line(f.name, el('span', {}, money(f.balance)), [person(f.who), `${f.year}% this year`, `as of ${dayName(f.asOf)}`])) : [none('No savings here.')])); };
+    const part = (title, open) => { const L = F.filter((f) => f.open === open); return card(title, ...(L.length ? L.map((f) => line(f.name, Number.isFinite(f.balance) ? money(f.balance) : none('No report yet'), [person(f.who), Number.isFinite(f.year) && `${f.year}% this year`, f.asOf && `as of ${dayName(f.asOf)}`, f.note])) : [none('No savings here.')])); };
     return [hero('leaf', '🌱 Active savings', total(true), [['Pension and study funds', total(false)]]), part('🔓 Active', true), part('🔐 Long term', false)];
   },
   trip() {
@@ -109,7 +110,7 @@ const pages = {
     const name = (id) => d.policies.find((p) => p.id === id).name, month = d.policies.reduce((t, p) => t + p.month, 0);
     return [hero('dusk', '☂️ Insurance each month', month, [['Each year', month * 12]]),
       card('📄 Policies', ...doubles(d.policies).map((x) => el('p', { class: 'flag' }, '⚠️ Covered twice? ', bdi(x.person), ' has ', bdi(x.cover), ' in both ', bdi(name(x.ids[0])), ' and ', bdi(name(x.ids[1])), '.')),
-        ...d.policies.map((p) => line(p.name, el('span', {}, money(p.month)), [p.people.join(', '), p.covers.join(', '), `until ${dayName(p.until)}`])))];
+        ...d.policies.map((p) => line(p.name, el('span', {}, money(p.month)), [p.people.join(', '), p.covers.join(', '), p.guess && 'price is an estimate', p.until && `until ${dayName(p.until)}`])))];
   },
 };
 
