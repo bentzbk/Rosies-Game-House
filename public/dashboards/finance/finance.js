@@ -1,9 +1,9 @@
-import { KINDS, apply, catOf, checkImport, csv, doubles, kindOf, merge, monthsOf, pick, rename, sums, totals, tripMoney } from './logic.js';
-import { isDemo, open, save, saveImport, signIn } from './source.js';
+import { KINDS, apply, catOf, charges, csv, doubles, kindOf, monthsOf, pick, rename, sums, totals, tripMoney } from './logic.js';
+import { isDemo, open, save, signIn } from './source.js';
 
 /** Name, picture and the colour behind it, as the apps on the phone (home/2-index.html). The colours are in finance.css. */
 const VIEWS = { all: ['Overview', '📊'], sort: ['Sort', '🏷️'], save: ['Savings', '🌱'], trip: ['Trips', '🧳'], cover: ['Insurance', '☂️'] };
-const st = { view: 'all', who: '', month: '', cat: '', text: '', managing: false, drafts: {} };
+const st = { view: 'all', who: '', month: '', cat: '', text: '', managing: false, drafts: {}, policy: '' };
 let d = null, gate = null, late = false;
 
 const $ = (id) => document.getElementById(id);
@@ -67,8 +67,9 @@ const pages = {
         el('div', { class: 'stack' },
           card('🤝 Donations', ...list(totals(of('give'), (r) => r.text), 'No donations in this period.')),
           card('🏖️ Vacations', ...list(totals(rows.filter((r) => catOf(r, d).startsWith('trip-')), (r) => tripName(catOf(r, d))), 'No vacations in this period.')))),
-      importCard(),
-    ];
+      payslips(),
+      sources(),
+    ].filter(Boolean);
   },
   sort() {
     // A question can be about several transactions (the same shop again and again). It stays open until each of them has an answer.
@@ -99,8 +100,9 @@ const pages = {
   save() {
     const F = d.funds.filter((f) => !st.who || f.who === st.who);
     const total = (open) => F.filter((f) => f.open === open).reduce((t, f) => t + f.balance, 0);
-    const part = (title, open) => { const L = F.filter((f) => f.open === open); return card(title, ...(L.length ? L.map((f) => line(f.name, Number.isFinite(f.balance) ? money(f.balance) : none('No report yet'), [person(f.who), Number.isFinite(f.year) && `${f.year}% this year`, f.asOf && `as of ${dayName(f.asOf)}`, f.note])) : [none('No savings here.')])); };
-    return [hero('leaf', '🌱 Active savings', total(true), [['Pension and study funds', total(false)]]), part('🔓 Active', true), part('🔐 Long term', false)];
+    const part = (title, open) => { const L = F.filter((f) => f.open === open); return card(title, ...(L.length ? L.map((f) => el('div', { class: 'item' }, line(f.name, Number.isFinite(f.balance) ? money(f.balance) : none('No report yet'), [person(f.who), Number.isFinite(f.year) && `${f.year}% this year`, f.asOf && `as of ${dayName(f.asOf)}`]),
+      (f.facts?.length || f.note) && el('details', {}, el('summary', {}, 'Details'), ...(f.facts ?? []).map((x) => x.list ?? x).map(([n, v]) => el('p', { class: 'fact' }, el('small', {}, n), bdi(v))), f.note && el('p', { class: 'mu', dir: 'auto' }, f.note)))) : [none('No savings here.')])); };
+    return [hero('leaf', '🌱 Active savings', total(true), [['Pension and study funds', total(false)]]), part('🔓 Active', true), part('🔐 Long term', false), d.tips?.length > 0 && card('🔎 Worth a look', ...d.tips.map((t) => el('p', { class: 'flag', dir: 'auto' }, t)))].filter(Boolean);
   },
   trip() {
     const T = totals(d.rows.filter((r) => catOf(r, d).startsWith('trip-')), (r) => tripName(catOf(r, d)));
@@ -110,7 +112,7 @@ const pages = {
     const name = (id) => d.policies.find((p) => p.id === id).name, month = d.policies.reduce((t, p) => t + p.month, 0);
     return [hero('dusk', '☂️ Insurance each month', month, [['Each year', month * 12]]),
       card('📄 Policies', ...doubles(d.policies).map((x) => el('p', { class: 'flag' }, '⚠️ Covered twice? ', bdi(x.person), ' has ', bdi(x.cover), ' in both ', bdi(name(x.ids[0])), ' and ', bdi(name(x.ids[1])), '.')),
-        ...d.policies.map((p) => line(p.name, el('span', {}, money(p.month)), [p.people.join(', '), p.covers.join(', '), p.guess && 'price is an estimate', p.until && `until ${dayName(p.until)}`])))];
+        ...d.policies.map(policy))];
   },
 };
 
@@ -128,27 +130,35 @@ function download() {
   const a = el('a', { href: URL.createObjectURL(new Blob([csv(pick(d, st), d)], { type: 'text/csv' })), download: 'finance.csv' });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-/** Reads a file, says what is in it, and saves only after a yes. */
-function importCard() {
-  const box = el('div'), file = el('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'Data file', onchange: async () => {
-    if (!file.files[0]) return;
-    try {
-      const x = checkImport(JSON.parse(await file.files[0].text()), d), s = sums(x.rows, merge(d, x));
-      const go = el('button', { class: 'b', onclick: async () => {
-        go.disabled = true; go.textContent = 'Saving…';
-        try { await saveImport(x); if (isDemo) { d = merge(d, x); gate = null; } if (!gate) draw(); say('The data is saved.'); } catch { go.disabled = false; go.textContent = 'Try again'; say('Saving stopped partway. You can try again with the same file.'); }
-      } }, 'Save');
-      box.replaceChildren(el('div', { class: 'ask' }, el('p', {}, `New transactions: ${x.fresh}. Updated: ${x.again}. New categories: ${x.cats.length}.`),
-        line('Income in the file', money(s.in)), line('Spending in the file', money(s.spent)), line('Savings in the file', money(s.save)), line('Donations in the file', money(s.give)), none('What you sorted by hand stays as it is.'), go));
-    } catch (e) { box.replaceChildren(el('p', { class: 'flag' }, e instanceof SyntaxError ? 'The file couldn’t be read. It has to be a JSON file.' : e.message)); }
-  } });
-  return card(d ? '📥 Update the data' : '📥 The first data', file, box);
+/** Where everything comes from, and how far it goes. */
+const sources = () => d.sources?.length > 0 && card('🔄 Where the data comes from', ...d.sources.map((s) => line(s.name, el('span', { class: `pill ${s.state}` }, { yes: 'Up to date', part: 'Partly', no: 'Missing' }[s.state] ?? ''), [s.note])));
+function payslips() {
+  const L = (d.payslips ?? []).filter((p) => (!st.who || p.who === st.who) && (!st.month || p.month === st.month)); if (!L.length) return null;
+  const t = (k) => L.reduce((a, p) => a + (p[k] ?? 0), 0);
+  return card('💼 Payslips', el('div', { class: 'parts' }, ...[['Before tax', 'gross'], ['Taxes', 'tax'], ['Pension and study', 'saved'], ['After all', 'net']].map(([n, k]) => el('div', {}, el('small', {}, n), el('b', {}, money(t(k)))))),
+    el('details', {}, el('summary', {}, 'Month by month'), ...L.toReversed().map((p) => el('div', { class: 'line' }, el('span', {}, `${monthName(p.month)} · `, bdi(person(p.who)), el('small', {}, 'Before tax ', money(p.gross), ' · taxes ', money(p.tax), p.extra > 0 && ' · reserve duty ', p.extra > 0 && money(p.extra))), money(p.net)))));
+}
+/** A policy: its price, what was really charged, and a form to correct it. */
+function policy(p) {
+  const C = charges(p, d), extra = C.reduce((t, c) => t + c.extra, 0);
+  const form = () => {
+    const price = el('input', { type: 'number', min: 0, step: '0.01', 'aria-label': 'Price a month' }), until = el('input', { type: 'date', 'aria-label': 'Renewal' }), covers = el('input', { dir: 'auto', 'aria-label': 'What it covers', placeholder: 'What it covers, with commas' }), note = el('input', { dir: 'auto', 'aria-label': 'Note', placeholder: 'Note' });
+    price.value = p.month; until.value = p.until ?? ''; covers.value = p.covers.join(', '); note.value = p.note ?? '';
+    return el('div', { class: 'ask' }, price, until, covers, note, el('button', { class: 'b', onclick: () => {
+      const month = Number(price.value); if (!(month >= 0) || price.value === '') return say('Write a price, or 0.');
+      const next = { ...p, month, guess: month === p.month ? !!p.guess : false, until: until.value, covers: covers.value.split(',').map((x) => x.trim()).filter(Boolean), note: note.value.trim() };
+      st.policy = ''; change({ kind: 'policies', value: d.policies.map((x) => (x.id === p.id ? next : x)) }, 'Saved.');
+    } }, 'Save'), el('button', { class: 'g', onclick: () => { st.policy = ''; draw(); } }, 'Cancel'));
+  };
+  return el('div', { class: 'item' }, line(p.name, money(p.month), [p.people.join(', '), p.covers.join(', '), p.guess && 'price is an estimate', p.until && `until ${dayName(p.until)}`]), p.note && el('p', { class: 'mu', dir: 'auto' }, p.note),
+    st.policy === p.id ? form() : el('details', {}, el('summary', {}, C.length ? 'Charges' : 'No charges found'), ...C.toReversed().map((c) => el('div', { class: 'line' }, el('span', {}, monthName(c.month), c.extra > 0.5 && el('small', {}, 'Above the price: ', money(c.extra))), money(c.fixed + c.extra))),
+      extra > 0.5 && none('Above the price is what using it cost, such as a share in a treatment.'), el('button', { class: 'g', onclick: () => { st.policy = p.id; draw(); } }, 'Edit')));
 }
 const GATES = {
   loading: () => [none('Loading…')],
   signin: () => [card('🔒 The household’s money', none('This page is private. Sign in with your Google account to open it.'), el('button', { class: 'b', onclick: enter }, 'Sign in with Google'))],
   denied: (g) => [card('This account can’t open the page', none(`${g.email} isn’t on the finance page’s list.`), el('a', { class: 'g', href: '../../home/#signout' }, 'Sign out'))],
-  empty: () => [importCard()],
+  empty: () => [card('🌱 Nothing here yet', none('The first data is on its way. It appears here by itself.'))],
   error: () => [card('The data didn’t load', none('Check your connection and try again.'), el('button', { class: 'b', onclick: () => location.reload() }, 'Try again'))],
 };
 async function enter() { try { await signIn(); } catch (e) { if (!/popup-closed|cancelled-popup/.test(e?.code)) say('Signing in didn’t work. Try again.'); } }
