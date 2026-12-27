@@ -6,6 +6,7 @@ import { Engine, readRunSave, type Hud, type RunSave } from './engine';
 import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { DOGS, type DogDef } from './dogs';
 import { drawBone, drawDog } from './art';
+import { SocialPostButton } from '../../shared/socialPost';
 import { newPlay } from './bones';
 import { GARDENS } from './gardens';
 import { DISTRICTS, previousWalk } from './world';
@@ -398,6 +399,7 @@ export default function Game({ onExit }: GameProps) {
             <h2 className="rw-h text-[29px] leading-none">{won ? t(`${DOGS[dog].name} is a friend!`, `${DOGS[dog].name} חבר!`) : t(`${DOGS[dog].name} got there first`, `${DOGS[dog].name} הגיע קודם`)}</h2>
             <p className="rw-h mt-2 text-[22px]">{t(`Rosie ${hud.me} : ${hud.them} ${DOGS[dog].name}`, `רוזי ${hud.me} : ${hud.them} ${DOGS[dog].name}`)}</p>
             <p className="mt-1 text-[16px]">{won ? t('+250 points', '+250 נקודות') : t('That costs a paw.', 'זה עולה כפה.')}</p>
+            {won && <SocialPostButton className="rw-btn mt-2 w-full bg-[#fbf3df] py-2 text-[15px]" />}
             {won || hud.paws < 2 ? <Big onClick={() => { go('play'); engRef.current!.resumeWalk(won ? 'won' : 'lost'); }}>{t('KEEP WALKING', 'ממשיכים לטייל')}</Big>
               : <><Big onClick={() => { engRef.current!.again(); go('play'); }}>{t('PLAY AGAIN', 'משחקים שוב')}</Big><Small wide onClick={() => { go('play'); engRef.current!.resumeWalk('lost'); }}>{t('KEEP WALKING', 'ממשיכים לטייל')}</Small></>}
           </Overlay>
@@ -421,6 +423,7 @@ export default function Game({ onExit }: GameProps) {
               <Stat label={newBest ? t('New best!', 'שיא חדש!') : t('Best', 'הכי טוב')} n={best} />
             </div>
             {screen === 'clear' ? <Big onClick={() => brief(lv + 1)}>{t('NEXT WALK', 'הטיול הבא')}</Big> : <Big onClick={() => begin(lv)}>{t('RETRY', 'שוב')}</Big>}
+            {screen === 'clear' && <SocialPostButton className="rw-btn mt-2 w-full bg-[#fbf3df] py-2 text-[15px]" />}
             <div className="mt-2.5 grid grid-cols-2 gap-2">
               <Small onClick={home}>{t('MENU', 'תפריט')}</Small>
               <Small onClick={onExit}>{t('MAP', 'מפה')}</Small>

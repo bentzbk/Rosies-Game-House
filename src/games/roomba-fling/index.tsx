@@ -7,6 +7,7 @@ import { Engine, readRunSave, type HudState, type ClearInfo } from './engine';
 import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { ROSIE_PENALTY } from './sim';
 import { t } from '../../shared/kidsMode';
+import { SocialPostButton } from '../../shared/socialPost';
 
 const ID = meta.id;
 
@@ -206,6 +207,7 @@ export default function Game({ onExit }: GameProps) {
               {screen === 'clear' ? (
                 <>
                   <button onClick={next} className="rf-btn mt-5 w-full bg-[#3fbf74] text-white">{t('NEXT LEVEL', 'לשלב הבא')}</button>
+                  <SocialPostButton className="rf-btn mt-2 w-full bg-[#e8dfd0] text-[#3a332c] !text-[15px]" />
                   <div className="mt-3 flex gap-3">
                     <button onClick={retry} className="rf-btn flex-1 bg-[#e8dfd0] text-[#3a332c] !text-[15px]">{t('RETRY', 'מנסים שוב')}</button>
                     <button onClick={onExit} className="rf-btn flex-1 bg-[#e8dfd0] text-[#3a332c] !text-[15px]">{t('MAP', 'למפה')}</button>

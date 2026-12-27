@@ -8,7 +8,9 @@ import { FOOD, LAP, WORLD, nextFood, pointAt } from './track';
 import { CPU_BUNNY, CPU_TURTLE, bunnyBrain, mulberry, turtleBrain, type Brain } from './ai';
 import { C, drawBunny, drawFood, drawParticles, drawTurtle, paintYard, stepParticles, type Particle } from './art';
 import { Sfx } from './audio';
-import { t } from '../../shared/kidsMode';
+import { isKidsMode, t } from '../../shared/kidsMode';
+import { SoloPlayGate, type SoloPlayControls } from '../../shared/PlayLimitGate';
+import { SocialPostButton } from '../../shared/socialPost';
 
 const ID = meta.id;
 const FONT = '"Fredoka", "Baloo 2", "Trebuchet MS", system-ui, sans-serif';
@@ -195,7 +197,12 @@ function drawRacers(g: CanvasRenderingContext2D, e: Engine) {
   items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
 }
 
-export default function Game({ onExit }: GameProps) {
+export default function Game(props: GameProps) {
+  if (isKidsMode()) return <RaceGame {...props} />;
+  return <SoloPlayGate game="yard-race" onExit={props.onExit}>{(solo) => <RaceGame {...props} solo={solo} />}</SoloPlayGate>;
+}
+
+function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
   useFont();
   const icons = useIcons();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -223,6 +230,7 @@ export default function Game({ onExit }: GameProps) {
 
   const startRace = useCallback((m: Mode) => {
     const e = eng.current;
+    if (solo && !solo.start(m !== '2p', () => e.phase === 'race' && !e.paused)) return;
     sfx.current.unlock();
     e.mode = m;
     e.race = createRace(['turtle', 'bunny']);
@@ -249,7 +257,7 @@ export default function Game({ onExit }: GameProps) {
     setMode(m);
     setResult(null);
     setPhase('count');
-  }, []);
+  }, [solo]);
 
   const finishRace = useCallback(() => {
     const e = eng.current;
@@ -272,7 +280,8 @@ export default function Game({ onExit }: GameProps) {
     const margin = times[0] !== null && times[1] !== null ? Math.abs(times[0] - times[1]) : null;
     setResult({ winner: r.winner, times, newBest: nb, margin });
     setPhase('result');
-  }, []);
+    if (e.mode !== '2p') solo?.finish(human(e.mode, r.winner) ? 1800 : 900);
+  }, [solo]);
 
   // Pause when the tab is hidden.
   useEffect(() => {
@@ -294,6 +303,7 @@ export default function Game({ onExit }: GameProps) {
   // Keyboard (desktop): A = turtle step, L = bunny run; Space drives your racer in 1-player mode.
   useEffect(() => {
     const down = (ev: KeyboardEvent) => {
+      if (solo?.blocked()) return;
       const e = eng.current;
       if (ev.repeat) {
         if (ev.code === 'Space') ev.preventDefault();
@@ -802,6 +812,8 @@ export default function Game({ onExit }: GameProps) {
   };
 
   const winnerName = result ? names[result.winner] : '';
+  /** A human win carries the fake share button; the online table and kids mode do not. */
+  const socialWin = !!solo && !!result && human(mode, result.winner);
   const ink = C.ink;
   return (
     <div className="g-yard-race fixed inset-0 overflow-hidden select-none" style={{ background: '#5a3a26', fontFamily: FONT, color: ink, touchAction: 'none' }}>
@@ -915,6 +927,7 @@ export default function Game({ onExit }: GameProps) {
               <div className="text-[13px] font-semibold mt-2 opacity-75">
                 {t(`Best lap: Turtle ${best.turtle ? fmt(best.turtle) : '–'} · Bunny ${best.bunny ? fmt(best.bunny) : '–'}`, `הסיבוב הכי מהיר: צב ${best.turtle ? fmt(best.turtle) : '–'} · ארנב ${best.bunny ? fmt(best.bunny) : '–'}`)}
               </div>
+              {socialWin && <SocialPostButton className="yr-btn w-full text-[15px] mt-3" />}
               <div className="flex gap-2 mt-4">
                 <button className="yr-btn gold flex-1 text-[16px]" onClick={() => startRace(mode)}>
                   {t('REMATCH', 'משחק חוזר')}

@@ -8,6 +8,7 @@ import { Bentzi, CELL, Defs, FanSprite, FurniturePiece, GasPuff, SofaSet, X0, Y0
 import { Play, savedRun, saveCheckpoint } from './Play';
 import { setMuted, stopHiss } from './sound';
 import { CSS } from './styles';
+import { SocialPostButton } from '../../shared/socialPost';
 
 /** Per-level records: best time (s) and best stars. */
 type Records = Record<string, { t: number; stars: number }>;
@@ -102,6 +103,7 @@ export default function Game({ onExit }: GameProps) {
               <button className="gl-btn" onClick={onExit}>
                 MAP
               </button>
+              <SocialPostButton className="gl-btn" />
             </div>
           </div>
         </div>
