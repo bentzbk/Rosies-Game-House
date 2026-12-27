@@ -26,7 +26,8 @@ const dayName = (x) => new Date(`${x}T12:00:00Z`).toLocaleDateString('en-GB', { 
 const bdi = (text) => el('bdi', {}, text);
 const dots = (...parts) => parts.filter(Boolean).flatMap((x, i) => [i ? ' · ' : '', bdi(x)]);
 const tripName = (id) => cat(id).name.replace(/^\S+\s?[:–-]\s/, '');
-const cat = (id) => d.cats.find((c) => c.id === id);
+/** Transactions and categories arrive separately, so a new category can be a moment late. */
+const cat = (id) => d.cats.find((c) => c.id === id) ?? { id, name: '…', kind: 'live' };
 const person = (id) => d.people.find((p) => p.id === id)?.name ?? '';
 const wide = (e, share) => { e.style.width = `${Math.max(0, Math.min(100, share * 100))}%`; return e; };
 const line = (name, value, small) => el('div', { class: 'line' }, el('span', {}, bdi(name), small && el('small', {}, ...dots(...small))), value);
