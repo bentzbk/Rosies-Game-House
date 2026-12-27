@@ -60,21 +60,29 @@ const spot=()=>location.hash.slice(1).split("/").map(x=>{try{return decodeURICom
 // The private feature record is configured outside this repo.
 const datedIdeasPath="tripIdeaFeatures/parisTogether";
 let datedIdeas=null,datedIdeasStop=null,datedIdeasRun=0;
+// Says on this page whether the private feature came up, so a broken start is visible instead of silent.
+const datedIdeasState=v=>{try{document.documentElement.dataset.datedIdeas=v}catch{}};
 function disconnectDatedIdeas(){datedIdeasRun++;datedIdeasStop?.();datedIdeasStop=null;datedIdeas=null;document.getElementById("dated-idea-dialog")?.remove()}
-async function openDatedIdeas(u){
+async function openDatedIdeas(u,tries=0){
  const run=datedIdeasRun;
+ if(datedIdeas)return;
  try{
   const f=await getDoc(doc(db,datedIdeasPath));
-  if(run!==datedIdeasRun||!f.exists())return;
+  if(run!==datedIdeasRun)return;
+  if(!f.exists()){datedIdeasState("off:missing");return}
   const cfg=f.data();
-  if(cfg.enabled!==true||typeof cfg.tripId!=="string"||typeof cfg.stopId!=="string"||!Array.isArray(cfg.dates))return;
+  if(cfg.enabled!==true||typeof cfg.tripId!=="string"||typeof cfg.stopId!=="string"||!Array.isArray(cfg.dates)){datedIdeasState("off:disabled");return}
   const state={cfg,uid:u.uid,rows:[],ready:false};
   datedIdeas=state;
   datedIdeasStop=onSnapshot(query(collection(db,datedIdeasPath,"ideas")),snap=>{
    if(run!==datedIdeasRun)return;
-   state.rows=snap.docs.map(x=>({id:x.id,...x.data()})).filter(x=>!x.archived);state.ready=true;draw();
-  },()=>{if(run===datedIdeasRun){datedIdeas=null;draw()}});
- }catch{ /* a disabled or unavailable feature must not affect the rest of the phone. */ }
+   state.rows=snap.docs.map(x=>({id:x.id,...x.data()})).filter(x=>!x.archived);state.ready=true;datedIdeasState("on");draw();
+  },()=>{if(run===datedIdeasRun){datedIdeasStop=null;datedIdeas=null;datedIdeasState("off:list");setTimeout(()=>openDatedIdeas(u),1500);draw()}});
+ }catch(e){
+  /* A disabled or unavailable feature must not affect the rest of the phone, but a start that fails on its own is worth retrying. */
+  datedIdeasState("off:error:"+(e?.code||"unknown"));
+  if(run===datedIdeasRun&&tries<5)setTimeout(()=>openDatedIdeas(u,tries+1),600*(tries+1));
+ }
 }
 const IDEA_DAYPARTS={morning:"Morning",daytime:"Daytime",evening:"Evening"};
 const datedScope=(t,s)=>datedIdeas?.ready&&t===datedIdeas.cfg.tripId&&s===datedIdeas.cfg.stopId;
@@ -135,8 +143,8 @@ addEventListener("hashchange",()=>{draw(true);scrollTo(0,0)});
 // The test copy can show made-up lists at home/?demo (.github/workflows/test-app.yml adds the file). The real site never does.
 if(GH?.test&&location.search==="?demo")import("./demo.js?"+Date.now()).then(m=>{[me,D,heart]=m.default;live=true;draw();wake()});
 else onAuthStateChanged(auth,u=>{disconnectDatedIdeas();me=u;if(location.hash==="#signout"){if(u)leave();else location.replace("../#/settings");return}if(unsub){unsub();unsub=null}D=[];live=false;if(!u){keep.set("gh-home",null);keep.set("gh-badge",null);tell();gate(GH?.hearts?.waiting?"Sign in once, and your heart goes out.":"");return}
- let datedIdeasStarted=false;unsub=onSnapshot(query(items),{includeMetadataChanges:true},s=>{err="";D=s.docs.map(d=>({id:d.id,...d.data()}));live=!s.metadata.fromCache;unsent=s.metadata.hasPendingWrites;
-  if(live){if(!datedIdeasStarted){datedIdeasStarted=true;openDatedIdeas(u)}if(keep.get("gh-home")!=="in"){keep.set("gh-home","in");tell()}count();keep.set("gh-home-at",String(Date.now()));if(GH?.behind)parent.postMessage("gh-lists-kept",location.origin);else sendNews();heartNews();greet()}draw();wake()},e=>{live=false;err=e.code==="permission-denied"?"This Google account isn't on the access list.":e.message;D=[];if(err.startsWith("This")){gate(err+" ("+u.email+")");}else draw()});draw()});
+ unsub=onSnapshot(query(items),{includeMetadataChanges:true},s=>{err="";D=s.docs.map(d=>({id:d.id,...d.data()}));live=!s.metadata.fromCache;unsent=s.metadata.hasPendingWrites;
+  if(live){if(!datedIdeas)openDatedIdeas(u);if(keep.get("gh-home")!=="in"){keep.set("gh-home","in");tell()}count();keep.set("gh-home-at",String(Date.now()));if(GH?.behind)parent.postMessage("gh-lists-kept",location.origin);else sendNews();heartNews();greet()}draw();wake()},e=>{live=false;err=e.code==="permission-denied"?"This Google account isn't on the access list.":e.message;D=[];if(err.startsWith("This")){gate(err+" ("+u.email+")");}else draw()});draw()});
 // Not awaited by the forms: without a connection it finishes only when the change has been sent.
 async function add(o){news(o);await addDoc(items,{...o,by:me.email,ts:serverTimestamp()})}
 // Whoever turned alerts on hears about new shopping items, a few at a time.
