@@ -44,9 +44,11 @@ export class Players extends DurableObject<Env> {
     if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('alerts') WHERE name = 'kinds'").toArray().length) ctx.storage.sql.exec('ALTER TABLE alerts ADD COLUMN kinds TEXT');
     // accounts made before there were admins
     if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'admin'").toArray().length) ctx.storage.sql.exec('ALTER TABLE users ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
-    this.devices = new Devices(ctx, (q, ...a) => this.rows(q, ...a));
+    this.devices = new Devices(ctx, (q, ...a) => this.rows(q, ...a), Number(env.LINE_MS) || undefined);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
+  /** The only thing here that needs a clock is the line to the phone at home. */
+  alarm() { return this.devices.warm(); }
   private rows(q: string, ...a: (string | number | null)[]) { return this.ctx.storage.sql.exec(q, ...a).toArray(); }
 
   /** At most `max` of something per `ms`. */

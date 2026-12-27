@@ -32,7 +32,7 @@ interface Did { ok: boolean; why?: unknown }
 /** Part of Players, which is the one object that is there for everybody. */
 export class Devices {
   private waits = new Map<string, (d: Did) => void>();
-  constructor(private ctx: DurableObjectState, private rows: Rows, private wait = 8000) {
+  constructor(private ctx: DurableObjectState, private rows: Rows, private quiet = 50_000, private wait = 8000) {
     // the phone that is the link, by the fingerprint of the secret it keeps; and what it last said
     rows('CREATE TABLE IF NOT EXISTS homelink (one INTEGER PRIMARY KEY CHECK (one = 1), hash TEXT NOT NULL, email TEXT NOT NULL, at INTEGER NOT NULL)');
     rows('CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, n INTEGER NOT NULL, data TEXT NOT NULL)');
@@ -58,7 +58,14 @@ export class Devices {
     this.hang();
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1], ['link']);
+    void this.ctx.storage.setAlarm(Date.now() + this.quiet);
     return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
+  }
+  /** A word to the link now and then. A phone that sleeps can't keep its line warm itself, and a line that nobody uses is dropped on the way. */
+  async warm() {
+    const lines = this.lines();
+    for (const w of lines) try { w.send('{"t":"hi"}'); } catch { /* it is closing */ }
+    if (lines.length) await this.ctx.storage.setAlarm(Date.now() + this.quiet);
   }
   /** What the link says: all devices, one that changed, or how something that was asked for went. */
   heard(ws: ServerSocket, raw: string | ArrayBuffer) {

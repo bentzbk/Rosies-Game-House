@@ -31,7 +31,7 @@ What the two sides say to each other is in `src/online/protocol.ts`.
 
 ```sh
 cd server
-npx wrangler@4 dev --var GOOGLE_CLIENT:test-client --var OWNERS:owner@example.com --var FAKE_GOOGLE:http://localhost:8799
+npx wrangler@4 dev --var GOOGLE_CLIENT:test-client --var OWNERS:owner@example.com --var FAKE_GOOGLE:http://localhost:8799 --var LINE_MS:1000
 node test/two-players.mjs http://localhost:8787      # plays whole games between two connections
 # alerts, and lights and vacuum: start the server with --var LISTS_PROJECT:test-lists too, and wait ten seconds between tests
 node test/alerts.mjs http://localhost:8787
@@ -40,7 +40,7 @@ node test/devices.mjs http://localhost:8787
 
 To use a local server from the site: `VITE_GAME_SERVER=http://localhost:8787 npm run dev`. The Checks workflow runs the same test on every pull request.
 
-The three settings are for tests: they swap Google for a pretend one that the test runs itself (`test/fake-google.mjs`). Never set `FAKE_GOOGLE` on the published server, because then anyone could sign in as anyone.
+The settings are for tests: they swap Google for a pretend one that the test runs itself (`test/fake-google.mjs`), and make the line to the phone at home quicker. Never set `FAKE_GOOGLE` on the published server, because then anyone could sign in as anyone.
 
 ## Settings on the published server
 
@@ -66,7 +66,7 @@ Google shows a home's devices only to an app on an Android phone that is signed 
 2. The link opens a WebSocket at `/api/link/ws` with `Authorization: Bearer <secret>`. It gets a 401 until step 1 is done.
 3. It sends `{"t":"all","devices":[...]}` when it connects and when devices come or go, and `{"t":"one","device":{...}}` when one changes. A device is `{id, name, room, kind, online, on, doing, acts}`. `kind` is `light`, `plug`, `switch`, `fan`, `vacuum` or `other`; `acts` are the ones it can do of `on`, `off`, `start`, `pause`, `dock`; `doing` is for vacuums: `docked`, `cleaning`, `paused`, `returning`, `stuck`. The server drops everything else, so locks, doors, alarms and ovens can't get onto the page.
 4. A tap comes as `{"t":"do","n":...,"id":...,"act":...,"until":...}`. The link does it only before `until` (milliseconds since 1970), and answers `{"t":"did","n":...,"ok":true}`, or `"ok":false` with `"why":"offline"` if the device can't be reached. Taps aren't kept for later: with the link offline, the page says so.
-5. The link may send the text `ping` at any time and gets `pong`.
+5. The link may send the text `ping` at any time and gets `pong`. The server sends `{"t":"hi"}` about once a minute, so the line isn't dropped while the phone sleeps. The link ignores it, and anything else it doesn't know.
 
 Pages ask at `POST /api/home/devices` with their Firebase sign-in, like the hearts, so only the household can look or switch. The body is empty to look, `{id, act}` to switch, `{link}` or `{unlink: true}`. The server keeps the devices' names, rooms and last state until the phone is unlinked.
 

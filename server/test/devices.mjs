@@ -16,7 +16,7 @@ const secret = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toS
 /** The phone at home. `does` says how it answers, or null to stay silent. */
 const phone = async (key) => {
   const ws = new WebSocket(`${BASE.replace('http', 'ws')}/api/link/ws`, { headers: { Authorization: `Bearer ${key}` } }), p = { ws, asked: [], get closed() { return ws.readyState > 1; }, does: () => ({ ok: true }) };
-  ws.onmessage = async (e) => { if (e.data === 'pong') { p.pong = true; return; } const m = JSON.parse(e.data); p.asked.push(m); const a = await p.does(m); if (a) ws.send(JSON.stringify({ t: 'did', n: m.n, ...a })); };
+  ws.onmessage = async (e) => { if (e.data === 'pong') { p.pong = true; return; } const m = JSON.parse(e.data); if (m.t === 'hi') { p.hi = (p.hi ?? 0) + 1; return; } p.asked.push(m); const a = await p.does(m); if (a) ws.send(JSON.stringify({ t: 'did', n: m.n, ...a })); };
   p.say = async (m) => { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); await sleep(150); };
   p.open = await new Promise((r) => { ws.onopen = () => r(true); ws.onerror = () => r(false); });
   return p;
@@ -38,6 +38,8 @@ ok(!(await phone(hash)).open, 'the fingerprint in the address is not the key');
 let p = await phone(key); ok(p.open, 'now its line opens');
 ok((await fetch(`${BASE}/api/link/ws`)).status === 426, 'and it is not a page');
 p.ws.send('ping'); await sleep(100); ok(p.pong, 'the line can be tested');
+// the server runs with LINE_MS=1000 here
+await sleep(2500); ok(p.hi >= 2, 'the server keeps the line warm by itself');
 
 // ---- what there is
 await p.say({ t: 'all', devices: [lamp, robot, { ...lamp, id: 'l1', name: 'Front door', kind: 'lock' }, { ...lamp, id: 'x', name: '' }, { ...lamp, id: 'y', acts: ['unlock'] }, null, 7] });
