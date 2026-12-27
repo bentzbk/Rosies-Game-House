@@ -23,7 +23,7 @@ same('at the limit', byRules({ ...row, text: 'משלוחי הדוגמה', amount
 same('a choice by hand wins', catOf(row, { ...d, choices: { x: { cat: 'play' } } }), 'play');
 
 same('trip money is a tenth of the open savings', tripMoney(d), 1200);
-same('double cover', doubles(d.policies), [{ person: 'נועה', cover: 'ניתוחים', ids: ['p1', 'p2'] }]);
+same('double cover', doubles(d.policies), [{ person: 'Noa', cover: 'ניתוחים', ids: ['p1', 'p2'] }]);
 
 const chosen = apply(d, { kind: 'choices', id: 'd1', value: { cat: 'play' } }), joined = apply(chosen, { kind: 'cats', id: 'play', value: rename(chosen, 'play', 'אוכל בחוץ') });
 same('joining categories keeps the total', sums(joined.rows, joined).fun, sums(chosen.rows, chosen).fun);

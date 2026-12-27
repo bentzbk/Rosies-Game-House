@@ -3,7 +3,7 @@
  * An amount is positive when money goes out and negative when it comes in.
  * Kinds of category: in, live, fun, save, give, skip (a card bill whose purchases are listed one by one, so it isn't counted twice).
  */
-export const KINDS = { in: 'הכנסה', live: 'חיים', fun: 'בילויים', save: 'חיסכון', give: 'תרומה', skip: 'לא נספר' };
+export const KINDS = { in: 'Income', live: 'Living', fun: 'Fun', save: 'Savings', give: 'Donations', skip: 'Not counted' };
 
 const weekday = (day) => new Date(`${day}T12:00:00Z`).getUTCDay();
 
@@ -77,18 +77,18 @@ const ID = /^[A-Za-z0-9_-]{1,80}$/, isText = (x, n = 300) => typeof x === 'strin
  */
 export function checkImport(file, d) {
   const bad = (why) => { throw new Error(why); };
-  if (file?.version !== 1) bad('זה לא קובץ נתונים של עמוד הכספים.');
+  if (file?.version !== 1) bad('This isn’t a data file for the finance page.');
   const { home = {}, cats = [], rows = [], choices = {} } = file;
-  if (![cats, rows].every(Array.isArray) || [home, choices].some((x) => !x || typeof x !== 'object' || Array.isArray(x))) bad('מבנה הקובץ לא תקין.');
-  for (const [k, v] of Object.entries(home)) if (!Object.hasOwn(HOME, k) || !HOME[k](v)) bad(`השדה ${k} לא תקין.`);
-  if (!d) for (const k of Object.keys(HOME)) if (!(k in home)) bad(`בפעם הראשונה חייב להיות גם השדה ${k}.`);
-  const once = (list, what) => { const ids = new Set(); for (const x of list) { if (!ID.test(x?.id ?? '')) bad(`יש ${what} בלי מזהה תקין.`); if (ids.has(x.id)) bad(`המזהה ${x.id} מופיע פעמיים.`); ids.add(x.id); } return ids; };
-  const catIds = new Set([...once(cats, 'קטגוריה'), ...(d?.cats ?? []).map((c) => c.id)]), rowIds = new Set([...once(rows, 'תנועה'), ...(d?.rows ?? []).map((r) => r.id)]);
+  if (![cats, rows].every(Array.isArray) || [home, choices].some((x) => !x || typeof x !== 'object' || Array.isArray(x))) bad('The file isn’t built the right way.');
+  for (const [k, v] of Object.entries(home)) if (!Object.hasOwn(HOME, k) || !HOME[k](v)) bad(`The field ${k} isn’t right.`);
+  if (!d) for (const k of Object.keys(HOME)) if (!(k in home)) bad(`The first file also needs the field ${k}.`);
+  const once = (list, what) => { const ids = new Set(); for (const x of list) { if (!ID.test(x?.id ?? '')) bad(`A ${what} has no proper id.`); if (ids.has(x.id)) bad(`The id ${x.id} is there twice.`); ids.add(x.id); } return ids; };
+  const catIds = new Set([...once(cats, 'category'), ...(d?.cats ?? []).map((c) => c.id)]), rowIds = new Set([...once(rows, 'transaction'), ...(d?.rows ?? []).map((r) => r.id)]);
   const who = new Set((home.people ?? d?.people ?? []).map((p) => p.id));
-  for (const c of cats) if (!isText(c.name, 80) || !c.name || !Object.hasOwn(KINDS, c.kind) || (c.joined && !catIds.has(c.joined))) bad(`הקטגוריה ${c.id} לא תקינה.`);
-  for (const r of rows) if (!/^\d{4}-\d{2}-\d{2}$/.test(r.day) || !/^\d{4}-\d{2}$/.test(r.month) || !who.has(r.who) || !isText(r.text) || !isText(r.from) || !Number.isFinite(r.amount) || !catIds.has(r.cat)) bad(`התנועה ${r.id} לא תקינה.`);
-  for (const [id, c] of Object.entries(choices)) if (!rowIds.has(id) || !catIds.has(c?.cat) || (c.note !== undefined && !isText(c.note, 500))) bad(`הבחירה עבור ${id} לא תקינה.`);
-  for (const r of home.rules ?? []) if (!catIds.has(r.cat)) bad('יש כלל מיון לקטגוריה שלא קיימת.');
+  for (const c of cats) if (!isText(c.name, 80) || !c.name || !Object.hasOwn(KINDS, c.kind) || (c.joined && !catIds.has(c.joined))) bad(`The category ${c.id} isn’t right.`);
+  for (const r of rows) if (!/^\d{4}-\d{2}-\d{2}$/.test(r.day) || !/^\d{4}-\d{2}$/.test(r.month) || !who.has(r.who) || !isText(r.text) || !isText(r.from) || !Number.isFinite(r.amount) || !catIds.has(r.cat)) bad(`The transaction ${r.id} isn’t right.`);
+  for (const [id, c] of Object.entries(choices)) if (!rowIds.has(id) || !catIds.has(c?.cat) || (c.note !== undefined && !isText(c.note, 500))) bad(`The choice for ${id} isn’t right.`);
+  for (const r of home.rules ?? []) if (!catIds.has(r.cat)) bad('A sorting rule points to a category that isn’t there.');
   const had = new Set((d?.rows ?? []).map((r) => r.id)), kept = Object.fromEntries(Object.entries(choices).filter(([id]) => !d?.choices[id]));
   return { home, cats: cats.filter((c) => !d?.cats.some((x) => x.id === c.id)), rows, choices: kept, fresh: rows.filter((r) => !had.has(r.id)).length, again: rows.filter((r) => had.has(r.id)).length };
 }
@@ -101,7 +101,7 @@ export function merge(d, x) {
 export function csv(rows, d) {
   const cell = (v) => { const s = typeof v === 'number' ? String(v) : String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&"); return `"${s.replaceAll('"', '""')}"`; };
   const name = (id) => d.cats.find((c) => c.id === id)?.name ?? id;
-  return '\uFEFF' + [['תאריך', 'חודש', 'מי', 'תיאור', 'סכום', 'קטגוריה', 'מקור', 'הערה'],
+  return '\uFEFF' + [['Date', 'Month', 'Who', 'Description', 'Amount', 'Category', 'Source', 'Note'],
     ...rows.map((r) => [r.day, r.month, d.people.find((p) => p.id === r.who)?.name, r.text, r.amount, name(catOf(r, d)), r.from, d.choices[r.id]?.note])]
     .map((l) => l.map(cell).join(',')).join('\r\n');
 }
