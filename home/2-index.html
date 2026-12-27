@@ -66,9 +66,10 @@ function disconnectDatedIdeas(){datedIdeasRun++;datedIdeasStop?.();datedIdeasSto
 async function openDatedIdeas(u,tries=0){
  const run=datedIdeasRun;
  if(datedIdeas)return;
+ datedIdeasState("start");
  try{
   const f=await getDoc(doc(db,datedIdeasPath));
-  if(run!==datedIdeasRun)return;
+  if(run!==datedIdeasRun){datedIdeasState("retry:run");if(tries<6)setTimeout(()=>openDatedIdeas(u,tries+1),300);return}
   if(!f.exists()){datedIdeasState("off:missing");return}
   const cfg=f.data();
   if(cfg.enabled!==true||typeof cfg.tripId!=="string"||typeof cfg.stopId!=="string"||!Array.isArray(cfg.dates)){datedIdeasState("off:disabled");return}
