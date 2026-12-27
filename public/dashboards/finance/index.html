@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Finance Dashboard</title>
+<link rel="stylesheet" href="./finance.css">
+<script type="module" src="./finance.js"></script>
+</head>
+<body>
+<header class="band"><div class="in">
+<div class="brand"><h1>הכסף שלנו</h1><a href="../">כל הדשבורדים</a></div>
+<div class="who" id="who" role="group" aria-label="של מי"></div>
+<nav class="views" id="views" aria-label="חלקי הדשבורד"></nav>
+</div></header>
+<main>
+<p class="demo" id="demo" hidden><b>נתונים לדוגמה.</b> כל השמות, הסכומים והתנועות כאן מומצאים. שינויים נמחקים ברענון.</p>
+<div class="chips" id="months" role="group" aria-label="חודש"></div>
+<div id="content"></div>
+<p id="say" class="say" role="status" aria-live="polite"></p>
+</main>
+</body></html>
