@@ -42,6 +42,7 @@ Work on a branch and open a pull request. The checks (type check, every `scripts
 - `app/app.js` handles updates, installing, alerts and the bar at the bottom (the house is always first), and refreshes the home lists while someone is on the games.
 - Everything starts from the house map. All settings are on one page, `src/settings/Settings.tsx` (`#/settings`). Don't add a switch anywhere else: a new kind of alert gets a line there and a name in `AlertKind`.
 - `node app/test.mjs dist` plays the whole thing through: install, no connection, a new version.
+- `public/dashboards/finance/finance.css` repeats the look of `home/2-index.html` (colours, cards, buttons). Change them together.
 - A dashboard that reads from Drive keeps its last copy with `public/dashboards/shared/offline-copy.js`. Use the same file for a new dashboard.
 - The branch `claude/phone-app` can be put at a test address in Firebase (`.github/workflows/test-app.yml`, commit message with `[publish]`).
 

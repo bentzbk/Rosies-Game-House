@@ -2,7 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1a30">
 <meta name="referrer" content="strict-origin">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self'; connect-src 'self' https://www.gstatic.com/firebasejs/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com; frame-src https://home-dashboard-bs.firebaseapp.com; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
@@ -15,15 +16,17 @@
 <script type="module" src="./finance.js"></script>
 </head>
 <body>
-<header class="band" id="band" hidden><div class="in">
-<div class="brand"><h1>הכסף שלנו</h1><a href="../">כל הדשבורדים</a></div>
+<div id="app">
+<header><a class="back" href="../../home/" aria-label="חזרה לטלפון"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a><h1>הכסף שלנו</h1><small id="fresh"></small></header>
+<div id="band" hidden>
+<nav class="apps" id="views" aria-label="חלקי עמוד הכספים"></nav>
 <div class="who" id="who" role="group" aria-label="של מי"></div>
-<nav class="views" id="views" aria-label="חלקי הדשבורד"></nav>
-</div></header>
+</div>
 <main>
-<p class="demo" id="demo" hidden><b>נתונים לדוגמה.</b> כל השמות, הסכומים והתנועות כאן מומצאים. שינויים נמחקים ברענון.</p>
-<div class="chips" id="months" role="group" aria-label="חודש"></div>
-<div id="content"><p class="mu">טוען…</p></div>
+<div class="chips" id="months" role="group" aria-label="חודש" hidden></div>
+<div id="content" class="cards"><p class="mu wide">טוען…</p></div>
+<p class="demo mu" id="demo" hidden>🧪 נתונים לדוגמה: הכול כאן מומצא, ושינויים נמחקים ברענון.</p>
 <p id="say" class="say" role="status" aria-live="polite"></p>
 </main>
+</div>
 </body></html>
