@@ -3,6 +3,10 @@ const L = (text, list, more = {}) => ({ id: text, type: 'list', text, list, done
 const soon = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 // as it looks when signed in: the whole bar, and a heart that goes nowhere
 localStorage.setItem('gh-home', 'in'); GameHouse.hearts = { waiting: 0, add: () => false, go: async () => ({}) }; dispatchEvent(new Event('gamehouse'));
+// a made-up house: the buttons work, and switch nothing
+const D = (id, name, room, kind, more = {}) => ({ id, name, room, kind, online: true, on: kind === 'vacuum' ? null : false, doing: null, acts: ['on', 'off'], ...more });
+const house = { linked: true, there: true, devices: [D('d1', 'Ceiling', 'Kitchen', 'light', { on: true }), D('d2', 'Reading lamp', 'Study', 'light'), D('d3', 'Corner lamp', 'Study', 'light', { online: false }), D('d4', 'Fan', 'Bedroom', 'fan'), D('d5', 'Dusty', 'Hall', 'vacuum', { doing: 'docked', acts: ['start', 'pause', 'dock'] })] };
+GameHouse.devices = async (_, o = {}) => { const d = house.devices.find((x) => x.id === o.id); if (d) { await new Promise((r) => setTimeout(r, 400)); if (o.act === 'on' || o.act === 'off') d.on = o.act === 'on'; else d.doing = { start: 'cleaning', pause: 'paused', dock: 'docked' }[o.act]; } return structuredClone(house); };
 // a made-up forecast too, so looking at the page asks nobody
 const start = soon(0) + 'T00:00Z', warm = [9, 8, 8, 7, 7, 8, 9, 11, 13, 15, 17, 18, 19, 20, 20, 19, 18, 16, 15, 14, 13, 12, 11, 10];
 localStorage.setItem('gh-weather', JSON.stringify({ '59.9,10.8': { at: Date.now(), off: 0, now: [warm[new Date().getUTCHours()], 2, 1], h: Array.from({ length: 72 }, (_, i) => [new Date(Date.parse(start) + i * 36e5).toISOString().slice(0, 13), warm[i % 24], warm[i % 24] - 1, i % 24 > 15 && i % 24 < 19 ? 60 : 5, 0, i % 24 > 15 && i % 24 < 19 ? 61 : 2, 20]) } }));

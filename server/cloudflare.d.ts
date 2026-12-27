@@ -19,8 +19,8 @@ interface ServerSocket extends WebSocket { serializeAttachment(v: unknown): void
 interface DurableObjectState {
   storage: DurableObjectStorage;
   blockConcurrencyWhile(f: () => Promise<void>): Promise<void>;
-  acceptWebSocket(ws: ServerSocket): void;
-  getWebSockets(): ServerSocket[];
+  acceptWebSocket(ws: ServerSocket, tags?: string[]): void;
+  getWebSockets(tag?: string): ServerSocket[];
   setWebSocketAutoResponse(p: WebSocketRequestResponsePair): void;
   getWebSocketAutoResponseTimestamp(ws: WebSocket): Date | null;
   waitUntil(p: Promise<unknown>): void;

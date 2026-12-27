@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { NAME_RULE, cleanName, type Account, type Decision, type GameRow, type Kind, type Me, type Mine, type Phase, type SeatNo, type Standing } from '../../src/online/protocol';
+import { Devices } from './devices';
 import { Refuse, answer, newId, type Env } from './env';
 import { readGoogle, type GoogleAccount } from './google';
 import { makeKeys, send, type Alert, type AlertKind, type Keys, type Subscription } from './push';
@@ -16,6 +17,7 @@ export interface Summary { id: string; kind: Kind; live: boolean; phase: Phase; 
 
 /** One object for everybody: who the players are, who is signed in, and each player's list of games. */
 export class Players extends DurableObject<Env> {
+  private devices: Devices;
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     // The first trial used names and passwords. Those players, and what was kept of their passwords, go.
@@ -42,7 +44,11 @@ export class Players extends DurableObject<Env> {
     if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('alerts') WHERE name = 'kinds'").toArray().length) ctx.storage.sql.exec('ALTER TABLE alerts ADD COLUMN kinds TEXT');
     // accounts made before there were admins
     if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'admin'").toArray().length) ctx.storage.sql.exec('ALTER TABLE users ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
+    this.devices = new Devices(ctx, (q, ...a) => this.rows(q, ...a), Number(env.LINE_MS) || undefined);
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
+  /** The only thing here that needs a clock is the line to the phone at home. */
+  alarm() { return this.devices.warm(); }
   private rows(q: string, ...a: (string | number | null)[]) { return this.ctx.storage.sql.exec(q, ...a).toArray(); }
 
   /** At most `max` of something per `ms`. */
@@ -278,6 +284,22 @@ export class Players extends DurableObject<Env> {
     if (w.length && !(await this.ring(phones, this.heartAlert(w[w.length - 1].first as string, w.length, 'heart-waiting')))) for (const h of w) this.rows('UPDATE hearts SET told = 0 WHERE id = ?', h.id as string);
     return true;
   }
+
+  // ---------------------------------------------------------------- lights, vacuum and so on
+
+  /** How the house is, after doing what the page asks for, if anything. */
+  house(email: string, b: { link?: unknown; unlink?: unknown; id?: unknown; act?: unknown }) {
+    return answer(async () => {
+      if (b.link !== undefined) { this.limit('homelink', 20, DAY, 'Too many phones linked today. Try again tomorrow.'); this.devices.link(email, b.link); }
+      else if (b.unlink === true) this.devices.unlink();
+      else if (b.act !== undefined) { this.limit(`act:${await sha(email)}`, 1000, DAY, "That's a lot of switching for one day. It works again tomorrow."); return this.devices.act(b.id, b.act); }
+      return this.devices.house();
+    });
+  }
+  /** The phone at home that is the link opens its line. It is the only thing that connects here; the games' lines go to their tables. */
+  async fetch(req: Request): Promise<Response> { return this.devices.attach(await sha(req.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '')); }
+  webSocketMessage(ws: ServerSocket, raw: string | ArrayBuffer) { this.devices.heard(ws, raw); }
+  webSocketClose(ws: ServerSocket) { try { ws.close(1000, 'gone'); } catch { /* already closed */ } }
 
   // ---------------------------------------------------------------- games
 
