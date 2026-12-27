@@ -16,9 +16,15 @@ export function byRules(row, rules) {
   return r ? r.cat : row.cat;
 }
 
+/** A category that was joined to another points to it, so nothing else has to be rewritten. */
+export function settle(id, d) {
+  for (let i = 0; i < 20; i++) { const to = d.cats.find((c) => c.id === id)?.joined; if (!to) return id; id = to; }
+  return id;
+}
 /** What someone chose by hand always wins over the rules. */
-export const catOf = (row, d) => d.choices[row.id]?.cat ?? byRules(row, d.rules);
+export const catOf = (row, d) => settle(d.choices[row.id]?.cat ?? byRules(row, d.rules), d);
 export const kindOf = (cat, d) => d.cats.find((c) => c.id === cat)?.kind ?? 'live';
+export const monthsOf = (d) => [...new Set(d.rows.map((r) => r.month))].sort();
 
 export const pick = (d, { who = '', month = '' } = {}) => d.rows.filter((r) => (!who || r.who === who) && (!month || r.month === month));
 
@@ -48,13 +54,47 @@ export function doubles(policies) {
   return [...seen].filter(([, ids]) => ids.length > 1).map(([k, ids]) => ({ person: k.split('|')[0], cover: k.split('|')[1], ids }));
 }
 
-/** Rename a category, or join two by giving one the other's name. Returns new data. */
+/** Rename a category, or join it to another by giving it the other's name. Returns the category's new record. */
 export function rename(d, id, name) {
-  const to = d.cats.find((c) => c.name === name && c.id !== id);
-  if (!to) return { ...d, cats: d.cats.map((c) => (c.id === id ? { ...c, name } : c)) };
-  const move = (o) => (o.cat === id ? { ...o, cat: to.id } : o);
-  return { ...d, cats: d.cats.filter((c) => c.id !== id), rows: d.rows.map(move), rules: d.rules.map(move),
-    choices: Object.fromEntries(Object.entries(d.choices).map(([k, v]) => [k, move(v)])) };
+  const { id: _, ...cat } = d.cats.find((c) => c.id === id), to = d.cats.find((c) => c.name === name && c.id !== id && !c.joined);
+  return to ? { ...cat, joined: to.id } : { ...cat, name };
+}
+
+/** One change is one record (a choice or a category), so two people can work at the same time. Returns new data. */
+export function apply(d, { kind, id, value }) {
+  if (kind === 'choices') return { ...d, choices: { ...d.choices, [id]: value } };
+  const cat = { id, ...value };
+  return { ...d, cats: d.cats.some((c) => c.id === id) ? d.cats.map((c) => (c.id === id ? cat : c)) : [...d.cats, cat] };
+}
+
+const HOME = { people: Array.isArray, rules: Array.isArray, questions: Array.isArray, funds: Array.isArray, deposits: Array.isArray, policies: Array.isArray,
+  trip: (x) => Number.isFinite(x?.share) && typeof x?.from === 'string', updated: (x) => typeof x === 'string' };
+const ID = /^[A-Za-z0-9_-]{1,80}$/, isText = (x, n = 300) => typeof x === 'string' && x.length <= n;
+/**
+ * Checks a file before any of it is saved, and says what it would do. `d` is what is there now, or null.
+ * The file: {version: 1, home: {...}, cats: [...], rows: [...], choices: {...}}. Everything but the version may be left out later on.
+ * A choice someone already made is kept, whatever the file says.
+ */
+export function checkImport(file, d) {
+  const bad = (why) => { throw new Error(why); };
+  if (file?.version !== 1) bad('זה לא קובץ נתונים של עמוד הכספים.');
+  const { home = {}, cats = [], rows = [], choices = {} } = file;
+  if (![cats, rows].every(Array.isArray) || [home, choices].some((x) => !x || typeof x !== 'object' || Array.isArray(x))) bad('מבנה הקובץ לא תקין.');
+  for (const [k, v] of Object.entries(home)) if (!Object.hasOwn(HOME, k) || !HOME[k](v)) bad(`השדה ${k} לא תקין.`);
+  if (!d) for (const k of Object.keys(HOME)) if (!(k in home)) bad(`בפעם הראשונה חייב להיות גם השדה ${k}.`);
+  const once = (list, what) => { const ids = new Set(); for (const x of list) { if (!ID.test(x?.id ?? '')) bad(`יש ${what} בלי מזהה תקין.`); if (ids.has(x.id)) bad(`המזהה ${x.id} מופיע פעמיים.`); ids.add(x.id); } return ids; };
+  const catIds = new Set([...once(cats, 'קטגוריה'), ...(d?.cats ?? []).map((c) => c.id)]), rowIds = new Set([...once(rows, 'תנועה'), ...(d?.rows ?? []).map((r) => r.id)]);
+  const who = new Set((home.people ?? d?.people ?? []).map((p) => p.id));
+  for (const c of cats) if (!isText(c.name, 80) || !c.name || !Object.hasOwn(KINDS, c.kind) || (c.joined && !catIds.has(c.joined))) bad(`הקטגוריה ${c.id} לא תקינה.`);
+  for (const r of rows) if (!/^\d{4}-\d{2}-\d{2}$/.test(r.day) || !/^\d{4}-\d{2}$/.test(r.month) || !who.has(r.who) || !isText(r.text) || !isText(r.from) || !Number.isFinite(r.amount) || !catIds.has(r.cat)) bad(`התנועה ${r.id} לא תקינה.`);
+  for (const [id, c] of Object.entries(choices)) if (!rowIds.has(id) || !catIds.has(c?.cat) || (c.note !== undefined && !isText(c.note, 500))) bad(`הבחירה עבור ${id} לא תקינה.`);
+  for (const r of home.rules ?? []) if (!catIds.has(r.cat)) bad('יש כלל מיון לקטגוריה שלא קיימת.');
+  const had = new Set((d?.rows ?? []).map((r) => r.id)), kept = Object.fromEntries(Object.entries(choices).filter(([id]) => !d?.choices[id]));
+  return { home, cats: cats.filter((c) => !d?.cats.some((x) => x.id === c.id)), rows, choices: kept, fresh: rows.filter((r) => !had.has(r.id)).length, again: rows.filter((r) => had.has(r.id)).length };
+}
+export function merge(d, x) {
+  const base = d ?? { cats: [], rows: [], choices: {} }, rows = new Map([...base.rows, ...x.rows].map((r) => [r.id, r]));
+  return { ...base, ...x.home, cats: [...base.cats, ...x.cats], rows: [...rows.values()], choices: { ...x.choices, ...base.choices } };
 }
 
 /** For a spreadsheet. A text that starts like a formula is kept as plain text. */

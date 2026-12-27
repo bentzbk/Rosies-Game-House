@@ -1,0 +1,7 @@
+{
+  "name": "finance-rules",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "firebase emulators:exec --only firestore --project demo-finance \"node test.mjs\"" },
+  "devDependencies": { "@firebase/rules-unit-testing": "^3.0.4", "firebase": "^10.14.1", "firebase-tools": "^14.0.0" }
+}

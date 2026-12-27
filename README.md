@@ -24,6 +24,7 @@ Use `npm run dev` for development. The output is in `dist/`. The `#/` hash route
 - `scripts/check-*.ts`: checks for the map and each game. Run one with `npx tsx scripts/check-map.ts`.
 - `public/assets/`: pictures and sounds. Credits are in `CREDITS.md`.
 - `home/`: the household dashboard (`2-index.html`), which is the phone in the living room. `heart.html` only sends an old address on to it. `demo.js` is made-up data for the test copy only (`home/?demo`).
+- `public/dashboards/finance/`: the household's finance page. `?demo` shows made-up data. Real data is only in Firestore, behind the rule in `finance-rules/`, and never in this repository: no shop names, sorting rules or amounts.
 - `.github/workflows/`: `deploy-app.yml` puts the app live, `deploy-pages.yml` keeps the old address forwarding, and the checks that run on every pull request.
 
 ## How changes land

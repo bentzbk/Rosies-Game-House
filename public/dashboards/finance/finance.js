@@ -1,9 +1,9 @@
-import { KINDS, catOf, csv, doubles, kindOf, pick, rename, sums, totals, tripMoney } from './logic.js';
-import { isDemo, read, save } from './source.js';
+import { KINDS, apply, catOf, checkImport, csv, doubles, kindOf, merge, monthsOf, pick, rename, sums, totals, tripMoney } from './logic.js';
+import { isDemo, open, save, saveImport, signIn } from './source.js';
 
 const VIEWS = { all: 'סקירה', sort: 'מיון', save: 'חסכונות', trip: 'טיולים', cover: 'ביטוחים' };
-const st = { view: 'all', who: '', month: '', cat: '', text: '', managing: false };
-let d;
+const st = { view: 'all', who: '', month: '', cat: '', text: '', managing: false, drafts: {} };
+let d = null, gate = null, late = false;
 
 const $ = (id) => document.getElementById(id);
 /** Every text goes in as text, never as HTML, because it comes from banks and from people. */
@@ -25,14 +25,17 @@ const line = (name, value, small) => el('div', { class: 'line' }, el('span', {},
 
 let hush;
 const say = (text) => { $('say').textContent = text; clearTimeout(hush); hush = setTimeout(() => { $('say').textContent = ''; }, 4000); };
-async function change(next, text) {
-  const before = d; d = next; draw();
-  try { await save(d); say(text); } catch { d = before; draw(); say('השינוי לא נשמר. נסו שוב.'); }
+/** Shown at once and then saved. If saving fails, what was there comes back. */
+async function change(one, text) {
+  if (!isDemo && !navigator.onLine) { say('אין חיבור לאינטרנט, אז השינוי לא נשמר.'); return draw(); }
+  const before = d; d = apply(d, one); draw();
+  try { await save(one); say(text); } catch { d = before; draw(); say('השינוי לא נשמר. נסו שוב.'); }
 }
-const choose = (row, id, note) => change({ ...d, choices: { ...d.choices, [row.id]: { cat: id, ...(note ? { note } : {}) } } }, `נשמר: ${cat(id).name}`);
+const choose = (row, id, note) => change({ kind: 'choices', id: row.id, value: { cat: id, ...(note ? { note } : {}) } }, `נשמר: ${cat(id).name}`);
+const live = () => d.cats.filter((c) => !c.joined);
 const catSelect = (value, label, props = {}) => {
   const s = el('select', { 'aria-label': label, ...props });
-  for (const [k, name] of Object.entries(KINDS)) { const L = d.cats.filter((c) => c.kind === k); if (L.length) s.append(el('optgroup', { label: name }, ...L.map((c) => el('option', { value: c.id }, c.name)))); }
+  for (const [k, name] of Object.entries(KINDS)) { const L = live().filter((c) => c.kind === k); if (L.length) s.append(el('optgroup', { label: name }, ...L.map((c) => el('option', { value: c.id }, c.name)))); }
   s.value = value; return s;
 };
 
@@ -40,7 +43,7 @@ const pages = {
   all() {
     const rows = pick(d, st), s = sums(rows, d), of = (...k) => rows.filter((r) => k.includes(kindOf(catOf(r, d), d)));
     const num = (name, n, cls) => el('div', { class: 'num' }, el('span', {}, name), el('b', {}, money(n, cls)));
-    const by = d.months.filter((m) => !st.month || m === st.month).map((m) => ({ m, s: sums(pick(d, { who: st.who, month: m }), d) }));
+    const by = monthsOf(d).filter((m) => !st.month || m === st.month).map((m) => ({ m, s: sums(pick(d, { who: st.who, month: m }), d) }));
     const top = Math.max(1, ...by.flatMap(({ s: x }) => [x.in, x.live + x.fun + x.save + x.give]));
     const spent = totals(of('live', 'fun'), (r) => catOf(r, d)), most = spent[0]?.sum || 1;
     const list = (T, empty) => (T.length ? T.map((t) => line(t.label, money(t.sum))) : [none(empty)]);
@@ -57,6 +60,7 @@ const pages = {
         el('div', { class: 'two' },
           card('תרומות לפי מקבל', ...list(totals(of('give'), (r) => r.text), 'אין תרומות בתקופה הזו.')),
           card('חופשות', ...list(totals(rows.filter((r) => catOf(r, d).startsWith('trip-')), (r) => cat(catOf(r, d)).name.replace('חופשה: ', '')), 'אין הוצאות על חופשות בתקופה הזו.')))),
+      importCard(),
     ];
   },
   sort() {
@@ -69,13 +73,14 @@ const pages = {
         el('span', {}, r.text, el('small', {}, `${dayName(r.day)} · ${person(r.who)} · ${r.from}${d.choices[r.id]?.note ? ` · ${d.choices[r.id].note}` : ''}`)),
         money(-r.amount, r.amount < 0 ? 'plus' : ''), catSelect(catOf(r, d), `קטגוריה: ${r.text}`, { onchange: (e) => choose(r, e.target.value, d.choices[r.id]?.note) }))));
     };
-    const filter = el('select', { 'aria-label': 'סינון לפי קטגוריה', onchange: (e) => { st.cat = e.target.value; list(); } }, el('option', { value: '' }, 'כל הקטגוריות'), ...d.cats.map((c) => el('option', { value: c.id }, c.name)));
+    const filter = el('select', { 'aria-label': 'סינון לפי קטגוריה', onchange: (e) => { st.cat = e.target.value; list(); } }, el('option', { value: '' }, 'כל הקטגוריות'), ...live().map((c) => el('option', { value: c.id }, c.name)));
     filter.value = st.cat;
     const find = el('input', { type: 'search', placeholder: 'חיפוש שם או סכום', 'aria-label': 'חיפוש', oninput: (e) => { st.text = e.target.value; list(); } }); find.value = st.text;
     list();
     return [
       open.length > 0 && card('צריך את העזרה שלכם', ...open.map((q) => {
-        const s = catSelect(catOf(q.row, d), q.ask), note = el('input', { placeholder: 'הערה (לא חובה)', 'aria-label': 'הערה' });
+        const was = st.drafts[q.id] ??= {}, s = catSelect(was.cat ?? catOf(q.row, d), q.ask, { onchange: () => { was.cat = s.value; } }), note = el('input', { placeholder: 'הערה (לא חובה)', 'aria-label': 'הערה', oninput: () => { was.note = note.value; } });
+        note.value = was.note ?? '';
         return el('div', { class: 'ask' }, el('p', {}, el('b', {}, q.ask)), el('p', {}, `${q.row.text} · ${dayName(q.row.day)} · `, money(Math.abs(q.row.amount))), s, note, el('button', { class: 'btn go', onclick: () => choose(q.row, s.value, note.value.trim()) }, 'שמירה'));
       })),
       card('תנועות', el('div', { class: 'tools' }, find, filter), el('div', { class: 'tools' },
@@ -104,24 +109,58 @@ const pages = {
 function manage() {
   const name = el('input', { placeholder: 'קטגוריה חדשה', 'aria-label': 'שם הקטגוריה החדשה' }), kind = el('select', { 'aria-label': 'סוג' }, ...Object.entries(KINDS).filter(([k]) => k !== 'skip').map(([k, n]) => el('option', { value: k }, n)), el('option', { value: 'trip' }, 'חופשה'));
   kind.value = 'live';
-  const add = () => { const typed = name.value.trim(), trip = kind.value === 'trip', n = trip && typed ? `חופשה: ${typed}` : typed; if (!n) return say('צריך לכתוב שם לקטגוריה.'); if (d.cats.some((c) => c.name === n)) return say('כבר יש קטגוריה בשם הזה.');
-    change({ ...d, cats: [...d.cats, { id: `${trip ? 'trip' : 'c'}-${crypto.randomUUID()}`, name: n, kind: trip ? 'fun' : kind.value }] }, `נוספה: ${n}`); };
+  const add = () => { const typed = name.value.trim(), trip = kind.value === 'trip', n = trip && typed ? `חופשה: ${typed}` : typed; if (!n) return say('צריך לכתוב שם לקטגוריה.'); if (live().some((c) => c.name === n)) return say('כבר יש קטגוריה בשם הזה.');
+    change({ kind: 'cats', id: `${trip ? 'trip' : 'c'}-${crypto.randomUUID()}`, value: { name: n, kind: trip ? 'fun' : kind.value, order: d.cats.length } }, `נוספה: ${n}`); };
   return el('div', { class: 'ask' }, none('אם נותנים לקטגוריה שם של קטגוריה אחרת מאותו סוג, השתיים מתאחדות.'), el('div', { class: 'edit' }, name, kind), el('button', { class: 'btn go', onclick: add }, 'הוספה'),
-    ...d.cats.filter((c) => c.kind !== 'skip').map((c) => { const i = el('input', { 'aria-label': `שם הקטגוריה ${c.name}`, onchange: () => { const n = i.value.trim(), other = d.cats.find((x) => x.name === n && x.id !== c.id);
-      if (!n || n === c.name) { i.value = c.name; return; } if (other && other.kind !== c.kind) { i.value = c.name; say('אפשר לאחד רק קטגוריות מאותו סוג.'); return; } if (st.cat === c.id && other) st.cat = other.id; change(rename(d, c.id, n), other ? 'הקטגוריות אוחדו.' : 'השם שונה.'); } });
+    ...live().filter((c) => c.kind !== 'skip').map((c) => { const i = el('input', { 'aria-label': `שם הקטגוריה ${c.name}`, onchange: () => { const n = i.value.trim(), other = live().find((x) => x.name === n && x.id !== c.id);
+      if (!n || n === c.name) { i.value = c.name; return; } if (other && other.kind !== c.kind) { i.value = c.name; say('אפשר לאחד רק קטגוריות מאותו סוג.'); return; } if (st.cat === c.id && other) st.cat = other.id; change({ kind: 'cats', id: c.id, value: rename(d, c.id, n) }, other ? 'הקטגוריות אוחדו.' : 'השם שונה.'); } });
       i.value = c.name; return el('div', { class: 'edit' }, i, none(KINDS[c.kind])); }));
 }
 function download() {
   const a = el('a', { href: URL.createObjectURL(new Blob([csv(pick(d, st), d)], { type: 'text/csv' })), download: 'finance.csv' });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+/** Reads a file, says what is in it, and saves only after a yes. */
+function importCard() {
+  const box = el('div'), file = el('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'קובץ נתונים', onchange: async () => {
+    if (!file.files[0]) return;
+    try {
+      const x = checkImport(JSON.parse(await file.files[0].text()), d), s = sums(x.rows, merge(d, x));
+      const go = el('button', { class: 'btn go', onclick: async () => {
+        go.disabled = true; go.textContent = 'שומר…';
+        try { await saveImport(x); if (isDemo) { d = merge(d, x); gate = null; } if (!gate) draw(); say('הנתונים נשמרו.'); } catch { go.disabled = false; go.textContent = 'ניסיון נוסף'; say('השמירה נעצרה באמצע. אפשר לנסות שוב עם אותו קובץ.'); }
+      } }, 'שמירה');
+      box.replaceChildren(el('div', { class: 'ask' }, el('p', {}, `${x.fresh} תנועות חדשות, ${x.again} תנועות שיתעדכנו, ${x.cats.length} קטגוריות חדשות.`),
+        line('הכנסות בקובץ', money(s.in)), line('הוצאות בקובץ', money(s.spent)), line('חיסכון בקובץ', money(s.save)), line('תרומות בקובץ', money(s.give)), none('מה שכבר מיינתם ידנית לא ישתנה.'), go));
+    } catch (e) { box.replaceChildren(el('p', { class: 'flag' }, e instanceof SyntaxError ? 'הקובץ לא נקרא. צריך קובץ JSON.' : e.message)); }
+  } });
+  return card(d ? 'עדכון נתונים' : 'הנתונים הראשונים', d?.updated && none(`עודכן ב-${dayName(d.updated)}`), file, box);
+}
+const GATES = {
+  loading: () => [none('טוען…')],
+  signin: () => [card('הכספים של הבית', none('העמוד הזה פרטי. נכנסים עם חשבון הגוגל שלכם.'), el('button', { class: 'btn go', onclick: enter }, 'כניסה עם גוגל'))],
+  denied: (g) => [card('אין לחשבון הזה גישה', none(`${g.email} לא ברשימה של עמוד הכספים.`), el('a', { class: 'btn link', href: '../../home/#signout' }, 'יציאה מהחשבון'))],
+  empty: () => [importCard()],
+  error: () => [card('הנתונים לא נטענו', none('בדקו את החיבור לאינטרנט ונסו שוב.'), el('button', { class: 'btn go', onclick: () => location.reload() }, 'ניסיון נוסף'))],
+};
+async function enter() { try { await signIn(); } catch (e) { if (!/popup-closed|cancelled-popup/.test(e?.code)) say('הכניסה לא הצליחה. נסו שוב.'); } }
+
 function draw() {
+  late = false;
+  $('band').hidden = !!gate;
+  if (gate) { $('months').hidden = true; $('content').replaceChildren(...GATES[gate.is](gate)); return; }
   $('who').replaceChildren(...[...d.people, { id: '', name: 'ביחד' }].map((p) => el('button', { 'aria-pressed': String(st.who === p.id), onclick: () => { st.who = p.id; draw(); } }, p.name)));
   $('views').replaceChildren(...Object.entries(VIEWS).map(([k, n]) => el('button', { 'aria-current': st.view === k ? 'page' : undefined, onclick: () => { st.view = k; st.cat = ''; st.text = ''; draw(); } }, n)));
   $('who').hidden = ['trip', 'cover'].includes(st.view); // these two are always for the whole home
   $('months').hidden = !['all', 'sort'].includes(st.view);
-  $('months').replaceChildren(...['', ...d.months].map((m) => el('button', { 'aria-pressed': String(st.month === m), onclick: () => { st.month = m; draw(); } }, m ? monthName(m) : 'הכול')));
+  $('months').replaceChildren(...['', ...monthsOf(d)].map((m) => el('button', { 'aria-pressed': String(st.month === m), onclick: () => { st.month = m; draw(); } }, m ? monthName(m) : 'הכול')));
   $('content').replaceChildren(...pages[st.view]());
 }
 $('demo').hidden = !isDemo;
-try { d = await read(); draw(); } catch { $('content').replaceChildren(none('הנתונים לא נטענו. רעננו את הדף.')); }
+// News from the other person waits while someone here is in the middle of a field.
+const busy = () => $('content').contains(document.activeElement) && document.activeElement.matches('input,select');
+$('content').addEventListener('focusout', () => setTimeout(() => { if (late && !busy()) draw(); }));
+open({
+  data: (next) => { const was = gate; d = next; gate = null; if (!was && busy()) late = true; else draw(); },
+  gate: (is, more = {}) => { if (is !== 'error' || !d) { d = null; gate = { is, ...more }; draw(); } else say('החיבור נעצר. מה שמוצג אולי לא מעודכן.'); },
+}).catch(() => { gate = { is: 'error' }; draw(); });

@@ -6,7 +6,7 @@ const people = [{ id: 'a', name: 'נועה' }, { id: 'b', name: 'עומר' }];
 const cats = [['pay', 'משכורת', 'in'], ['other-in', 'הכנסה אחרת', 'in'], ['rent', 'שכירות וחשבונות', 'live'], ['food', 'סופר ומזון', 'live'],
   ['lunch', 'ארוחות צהריים', 'live'], ['dog', 'הכלב', 'live'], ['health', 'בריאות', 'live'], ['ride', 'תחבורה', 'live'], ['cover', 'ביטוחים', 'live'],
   ['out', 'אוכל בחוץ', 'fun'], ['play', 'פנאי ובילוי', 'fun'], ['trip-sea', 'חופשה: אי הדוגמה', 'fun'], ['trip-hill', 'חופשה: הר הדוגמה', 'fun'],
-  ['save', 'חיסכון', 'save'], ['give', 'תרומות', 'give'], ['card', 'חיוב כרטיס מפורט', 'skip']].map(([id, name, kind]) => ({ id, name, kind }));
+  ['save', 'חיסכון', 'save'], ['give', 'תרומות', 'give'], ['card', 'חיוב כרטיס מפורט', 'skip']].map(([id, name, kind], order) => ({ id, name, kind, order }));
 const months = ['2030-01', '2030-02', '2030-03', '2030-04'];
 const rows = [];
 const add = (m, day, who, text, amount, cat, from = 'כרטיס לדוגמה') => rows.push({ id: `d${rows.length + 1}`, day: `${m}-${String(day).padStart(2, '0')}`, month: m, who, text, amount, cat, from });
@@ -43,7 +43,7 @@ add('2030-04', 25, 'b', 'העברה נכנסת', -200, 'other-in', 'בנק לד�
 const id = (text) => rows.find((r) => r.text === text).id;
 
 export default {
-  people, cats, months, rows,
+  people, cats, rows,
   updated: '2030-04-26',
   rules: [
     { text: 'משלוחי הדוגמה', over: 200, cat: 'food' },

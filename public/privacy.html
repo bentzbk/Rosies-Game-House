@@ -40,7 +40,9 @@
   <p>Ben and Shay's own page in the house shows the weather. It asks a free service, <a href="https://open-meteo.com/en/terms">Open-Meteo</a>, about a spot rounded to about 11 km, with no name or account. Like any site, the service sees the internet address that asks, and it keeps its logs for up to 90 days. The page uses a device's own location only after someone turns that on, and the location is kept on that device only.</p>
   <h2>Lights and vacuum</h2>
   <p>Ben and Shay's own page can switch their lights and vacuum. An app on Ben's phone reads the names, rooms and state of those devices from his Google Home, and sends them only to our game server, so the two of them see buttons. Nobody else can see or use them, and locks, cameras and doors are never sent. Unlinking the phone deletes all of it. The app uses what it gets from Google for nothing else.</p>
-  <h2>Where it is</h2>
+<h2>The household's finance page</h2>
+  <p>Ben and Shay's finance page opens only for the Google accounts on its own list. Its records are kept in the household's private lists at Google (Firestore), not in the games and not on our game server, and the page keeps no copy on the device. Nobody else can see them. Opened with <code>?demo</code>, it shows made-up numbers.</p>
+    <h2>Where it is</h2>
 <p>Accounts and games are stored with Cloudflare, the company that runs our game server, over encrypted connections.</p>
 
 <h2>Having it deleted</h2>
