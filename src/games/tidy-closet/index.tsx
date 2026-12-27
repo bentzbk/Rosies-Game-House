@@ -9,6 +9,7 @@ import { meta } from './meta';
 import { PlayLimitGate } from '../../shared/PlayLimitGate';
 import { roundEnded } from '../../shared/playLimit';
 import { t } from '../../shared/kidsMode';
+import { SocialPostButton } from '../../shared/socialPost';
 
 type Screen = 'start' | 'play' | 'clear' | 'over';
 
@@ -271,6 +272,7 @@ function TidyCloset({ onExit }: GameProps) {
               <button className="tc-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={() => begin(lv + 1, hud.score)}>
                 {t('NEXT LEVEL', 'השלב הבא')}
               </button>
+              <SocialPostButton className="tc-btn mt-2 w-full py-2 text-[15px] bg-[#fff9ef]" />
               <button className="tc-btn mt-3 w-full py-2 text-[16px] bg-[#fff9ef]" onClick={onExit}>
                 {t('MAP', 'מפה')}
               </button>

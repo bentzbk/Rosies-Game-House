@@ -5,7 +5,8 @@
 import { isKidsMode, t } from '../../shared/kidsMode';
 import { isTestCopy } from '../../shared/testCopy';
 import { load, save } from '../../shared/storage';
-import { roundEnded } from '../../shared/playLimit';
+import { openSocialPost } from '../../shared/socialPost';
+import type { SoloPlayControls } from '../../shared/PlayLimitGate';
 import { renderStatic } from '../../map/art';
 import { ROOM_BOXES, TILE } from '../../map/layout';
 import { drawCrate, drawLettuce, drawMine, drawSlug, drawTurtle, drawWeapon, NAMES, paw, TEAMS, WEAPON_NAME, WEAPON_TIP, type Mood } from './actors';
@@ -115,7 +116,7 @@ export class Game {
   /** Another round of an online game, with the same friend. */
   onAgain: () => void = () => {};
 
-  constructor(private cv: HTMLCanvasElement) { this.c = cv.getContext('2d')!; }
+  constructor(private cv: HTMLCanvasElement, private solo?: SoloPlayControls) { this.c = cv.getContext('2d')!; }
 
   resize(w: number, h: number, dpr: number) {
     this.vw = Math.max(200, w); this.vh = Math.max(200, h); this.dpr = dpr;
@@ -135,6 +136,7 @@ export class Game {
     this.painted = id;
   }
   start() {
+    if (this.solo && !this.solo.start(this.mode === 'solo', () => !!this.m && this.m.phase !== 'over' && !this.quit)) return;
     save('slugs', 'mode', this.mode); save('slugs', 'map', this.map); save('slugs', 'skill', this.skill); save('slugs', 'teams', this.nTeams);
     const teams = this.mode === 'solo' ? [{ cpu: false }, { cpu: true }] : Array.from({ length: this.nTeams }, () => ({ cpu: false }));
     this.begin({ map: this.map, seed: this.seed ?? Math.floor(Math.random() * 1e9), teams, perTeam: teams.length > 2 ? 2 : 3, hotseat: this.mode === 'pass' });
@@ -241,7 +243,7 @@ export class Game {
   back(): boolean {
     if (this.net) return false; // the online page asks before leaving
     if (this.screen === 'play' && this.m && this.m.phase !== 'over' && !this.quit) { this.quit = true; return true; }
-    if (this.screen === 'play' || this.screen === 'setup' || this.screen === 'help') { this.quit = false; this.m = null; this.screen = 'title'; this.sfx.motor(null); return true; }
+    if (this.screen === 'play' || this.screen === 'setup' || this.screen === 'help') { this.solo?.abandon(); this.quit = false; this.m = null; this.screen = 'title'; this.sfx.motor(null); return true; }
     return false;
   }
 
@@ -443,10 +445,11 @@ export class Game {
         const won = m.winner >= 0 && (this.net ? m.winner === this.net.seat : !m.teams[m.winner].cpu);
         if (won) this.sfx.clip('win', 0); else this.sfx.clip('bark', 0);
         if (!this.net) {
-        const st = load('slugs', 'stats', { played: 0, won: 0 });
-        save('slugs', 'stats', { played: st.played + 1, won: st.won + (this.mode === 'solo' && won ? 1 : 0) });
+          const st = load('slugs', 'stats', { played: 0, won: 0 });
+          save('slugs', 'stats', { played: st.played + 1, won: st.won + (this.mode === 'solo' && won ? 1 : 0) });
+          // The result card appears after 1.4 s; give it a beat, and the share button a tap, before asking.
+          if (this.mode === 'solo') this.solo?.finish(won ? 3200 : 2300);
         }
-        roundEnded();
         break;
       }
     }
@@ -581,6 +584,7 @@ export class Game {
   }
 
   tap(id: string) {
+    if (this.solo?.blocked()) return;
     const m = this.m;
     this.sfx.click();
     if (id === 'mode-solo' || id === 'mode-pass') { this.mode = id === 'mode-solo' ? 'solo' : 'pass'; this.screen = 'setup'; }
@@ -589,7 +593,8 @@ export class Game {
     else if (id === 'home' && this.net) this.onLeave();
     else if (id === 'again' && this.net) this.onAgain();
     else if (id === 'skip' && this.watch?.final) this.settle(this.watch.final);
-    else if (id === 'home') { this.m = null; this.quit = false; this.screen = 'title'; }
+    else if (id === 'social') openSocialPost();
+    else if (id === 'home') { this.solo?.abandon(); this.m = null; this.quit = false; this.screen = 'title'; }
     else if (id === 'sound') this.sfx.toggle();
     else if (id.startsWith('map-')) this.map = id.slice(4) as MapId;
     else if (id.startsWith('skill-')) this.skill = Number(id.slice(6)) as Skill;
@@ -1157,20 +1162,26 @@ export class Game {
 
   private drawOver() {
     const m = this.m!, u = this.u, w = this.vw, h = this.vh;
-    const cw = Math.min(340 * u, w - 30), ch = 268 * u, x = (w - cw) / 2, y = Math.max(6, (h - ch) / 2);
     const win = m.winner;
-    this.card(x, y, cw, ch, win >= 0 ? TEAMS[win].belly : PAPER);
     const solo = this.mode === 'solo';
+    /** A human win carries the fake share button; the online table and kids mode do not. */
+    const social = !!this.solo && win >= 0 && !m.teams[win].cpu;
+    const cw = Math.min(340 * u, w - 30), ch = (social ? 320 : 268) * u, x = (w - cw) / 2, y = Math.max(6, (h - ch) / 2);
+    this.card(x, y, cw, ch, win >= 0 ? TEAMS[win].belly : PAPER);
     const head = win < 0 ? t('Nobody left!', 'לא נשאר אף אחד!') : solo ? (m.teams[win].cpu ? t('The computer wins', 'המחשב ניצח') : t('You win!', 'ניצחת!')) : this.net ? (win === this.net.seat ? t('You win!', 'ניצחת!') : t(`${this.teamName(win)} wins`, `${this.teamName(win)} ניצח/ה`)) : t(`${TEAMS[win].name} win!`, `${TEAMS[win].name} ניצחו!`);
     this.fitted(head, w / 2, y + 36 * u, 27 * u, cw - 40 * u);
     const left = win >= 0 ? m.alive(win).length : 0;
     this.text(win < 0 ? t('The house is quiet again.', 'שוב שקט בבית.') : t(`${left} still slimy after ${m.turn + 1} turns`, `${left} נשארו אחרי ${m.turn + 1} תורות`), w / 2, y + 64 * u, 14 * u, INK, 'center', 500);
     if (win >= 0) for (let i = 0; i < left; i++) this.slugArt(w / 2 + (i - (left - 1) / 2) * 76 * u, y + 130 * u, 1.15 * u, win, 1, 'happy', i * 2);
-    let by = this.button('again', x + 20 * u, y + 158 * u, cw - 40 * u, 48 * u, '#f2b632'); this.text(this.net ? t('Another round', 'עוד סיבוב') : t('Again!', 'עוד פעם!'), w / 2, by + 24 * u, 21 * u);
+    if (social) {
+      const p = this.button('social', x + 20 * u, y + 158 * u, cw - 40 * u, 42 * u, '#8fcc58');
+      this.fitted(t('Post on social media', 'פרסום ברשתות חברתיות'), w / 2, p + 21 * u, 15 * u, cw - 56 * u);
+    }
+    let by = this.button('again', x + 20 * u, y + (social ? 208 : 158) * u, cw - 40 * u, 48 * u, '#f2b632'); this.text(this.net ? t('Another round', 'עוד סיבוב') : t('Again!', 'עוד פעם!'), w / 2, by + 24 * u, 21 * u);
     if (this.net) { by = this.button('home', x + 20 * u, y + 216 * u, cw - 40 * u, 38 * u, '#ffffff'); this.text(t('Done', 'סיימנו'), w / 2, by + 19 * u, 14.5 * u); return; }
-    const hw = (cw - 50 * u) / 2;
-    by = this.button('setup', x + 20 * u, y + 216 * u, hw, 38 * u, '#ffffff'); this.text(t('Another room', 'חדר אחר'), x + 20 * u + hw / 2, by + 19 * u, 14.5 * u);
-    by = this.button('home', x + 30 * u + hw, y + 216 * u, hw, 38 * u, '#ffffff'); this.text(t('Menu', 'תפריט'), x + 30 * u + hw * 1.5, by + 19 * u, 14.5 * u);
+    const rowY = y + (social ? 262 : 216) * u, hw = (cw - 50 * u) / 2;
+    by = this.button('setup', x + 20 * u, rowY, hw, 38 * u, '#ffffff'); this.text(t('Another room', 'חדר אחר'), x + 20 * u + hw / 2, by + 19 * u, 14.5 * u);
+    by = this.button('home', x + 30 * u + hw, rowY, hw, 38 * u, '#ffffff'); this.text(t('Menu', 'תפריט'), x + 30 * u + hw * 1.5, by + 19 * u, 14.5 * u);
   }
 
   private drawQuit() {

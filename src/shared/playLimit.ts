@@ -41,6 +41,11 @@ export function idleCheck(s: PlayLimitState, now: number): PlayLimitState {
 export const onBreak = (s: PlayLimitState, now: number) => s.breakUntil > now;
 export const shouldAsk = (s: PlayLimitState, now: number) => !onBreak(s, now) && idleCheck(s, now).played > LIMIT_MS;
 
+/** Two completed solo rounds include two wins in a row, so overlapping reasons only ask once. */
+export function shouldAskSolo(s: PlayLimitState, now: number, completedRounds: number) {
+  return !onBreak(s, now) && (completedRounds >= 2 || shouldAsk(s, now));
+}
+
 export function answeredRight(s: PlayLimitState, now: number): PlayLimitState {
   return { ...s, played: 0, lastActive: now };
 }
@@ -62,9 +67,9 @@ export function pickQuestion(s: PlayLimitState, ids: string[], rand = Math.rando
 
 const KEY = 'rgh-local:play-limit:v1';
 
-export function readState(): PlayLimitState {
+export function readState(scope?: string): PlayLimitState {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const raw = JSON.parse(localStorage.getItem(scope ? `${KEY}:${scope}` : KEY) || 'null');
     if (raw && typeof raw === 'object') {
       const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
       return { played: num(raw.played), lastActive: num(raw.lastActive), breakUntil: num(raw.breakUntil), asked: Array.isArray(raw.asked) ? raw.asked.filter((a: unknown) => typeof a === 'string') : [] };
@@ -73,8 +78,8 @@ export function readState(): PlayLimitState {
   return INITIAL;
 }
 
-export function writeState(s: PlayLimitState) {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* Storage may be blocked. */ }
+export function writeState(s: PlayLimitState, scope?: string) {
+  try { localStorage.setItem(scope ? `${KEY}:${scope}` : KEY, JSON.stringify(s)); } catch { /* Storage may be blocked. */ }
 }
 
 export const ROUND_END_EVENT = 'rgh:round-end';

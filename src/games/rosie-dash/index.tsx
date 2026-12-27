@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameProps } from '../../shared/types';
 import { ExitButton } from '../../shared/ExitButton';
 import { LandscapeFrame } from '../../shared/LandscapeFrame';
+import { SocialPostButton } from '../../shared/socialPost';
 import { load, save } from '../../shared/storage';
 import { meta } from './meta';
 import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
@@ -235,6 +236,7 @@ export default function Game({ onExit }: GameProps) {
             <div className="text-[34px] mt-2">{medal(result.time, lv.par)}</div>
             <div className="text-[20px] font-black">{result.time.toFixed(1)} s {result.newBest && <span className="text-[#c0602e]">NEW BEST</span>}</div>
             <div className="text-[13px] mt-1 opacity-80">🦴 {result.bones}/{lv.bones.length} · par {lv.par}s</div>
+            <SocialPostButton className="w-full rounded-xl border-[3px] border-[#1f2f46] bg-white font-black py-2 text-[15px] mt-3" />
             <div className="flex gap-2 mt-4">
               <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#9be29b] font-black py-2" onClick={() => startLevel(li)}>AGAIN</button>
               {li + 1 < LEVELS.length && <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#ffd23f] font-black py-2" onClick={() => startLevel(li + 1)}>NEXT</button>}

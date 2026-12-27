@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { AvatarProfiles, LevelScore } from '../types';
 import { RotateCcw, ChevronRight, List } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { SocialPostButton } from '../shared/socialPost';
 
 interface WinModalProps {
   isOpen: boolean;
@@ -163,6 +164,7 @@ export function WinModal({
               <List className="w-3.5 h-3.5" /> NIGHTS
             </button>
           </div>
+          <SocialPostButton className="arcade-btn btn-dark w-full py-2.5 font-arcade text-[8px]" />
         </div>
       </motion.div>
     </div>
