@@ -1,0 +1,38 @@
+rules_version = '2';
+// The finance page's part of the household's database rules. README.md says how it goes live.
+// Nothing here names an account, because this repository is public: the list is in the database, at financeAccess/members.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ---- copy from here
+    function onFinanceList() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email in get(/databases/$(database)/documents/financeAccess/members).data.emails;
+    }
+    // The list itself is changed only in the Firebase console.
+    match /financeAccess/{any=**} { allow read, write: if false; }
+    match /finance/home {
+      allow read, create, update: if onFinanceList();
+      allow delete: if false;
+      match /rows/{id} {
+        allow read: if onFinanceList();
+        allow create, update: if onFinanceList()
+          && request.resource.data.keys().hasOnly(['day', 'month', 'who', 'text', 'amount', 'cat', 'from', 'key'])
+          && request.resource.data.amount is number && request.resource.data.text is string && request.resource.data.cat is string;
+      }
+      match /cats/{id} {
+        allow read: if onFinanceList();
+        allow create, update: if onFinanceList()
+          && request.resource.data.keys().hasOnly(['name', 'kind', 'order', 'joined'])
+          && request.resource.data.name is string && request.resource.data.kind in ['in', 'live', 'fun', 'save', 'give', 'skip'];
+      }
+      match /choices/{id} {
+        allow read: if onFinanceList();
+        allow create, update: if onFinanceList()
+          && request.resource.data.keys().hasOnly(['cat', 'note']) && request.resource.data.cat is string;
+      }
+    }
+    // ---- to here
+  }
+}

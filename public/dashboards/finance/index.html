@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1a30">
+<meta name="referrer" content="strict-origin">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self'; connect-src 'self' https://www.gstatic.com/firebasejs/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com; frame-src https://home-dashboard-bs.firebaseapp.com; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Finance Dashboard</title>
+<!-- The app's build brings these onto the device (app/build.mjs), which it can only do for addresses written in a page. source.js reads them from here. -->
+<link rel="modulepreload" data-fb="app" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
+<link rel="modulepreload" data-fb="auth" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
+<link rel="modulepreload" data-fb="firestore" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
+<link rel="stylesheet" href="./finance.css">
+<script type="module" src="./finance.js"></script>
+</head>
+<body>
+<div id="app">
+<header><a class="back" href="../../home/" aria-label="Back to the phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><h1>Our money</h1><small id="fresh"></small></header>
+<div id="band" hidden>
+<nav class="apps" id="views" aria-label="Finance sections"></nav>
+<div class="who" id="who" role="group" aria-label="Whose"></div>
+</div>
+<main>
+<div class="chips" id="months" role="group" aria-label="Month" hidden></div>
+<div id="content" class="cards"><p class="mu wide">Loading…</p></div>
+<p class="demo mu" id="demo" hidden>🧪 Sample data: everything here is made up, and changes go when you reload.</p>
+<p id="say" class="say" role="status" aria-live="polite"></p>
+</main>
+</div>
+</body></html>
