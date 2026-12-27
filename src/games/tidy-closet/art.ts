@@ -4,6 +4,7 @@
  */
 import { THONG } from './sim';
 import { isKidsMode, t } from '../../shared/kidsMode';
+import { paintThong } from '../../shared/thongArt';
 
 export const INK = '#2b2140';
 
@@ -45,8 +46,6 @@ const sockBody = P('M13 4 H25 V21 L32 25.5 Q37 30 31.5 35 Q28 36.5 24 35 L15 30.
 const towelBody = P('M8 7 H32 Q33.5 7 33.5 8.5 V31.5 Q33.5 33 32 33 H8 Q6.5 33 6.5 31.5 V8.5 Q6.5 7 8 7Z');
 const boxerBody = P('M7.5 11 H32.5 L35 31 Q28 33.5 22 31.5 L20 23 L18 31.5 Q12 33.5 5 31 Z');
 const boxerBand = P('M7 6.5 H33 Q34 6.5 34 7.5 V11.5 H6 V7.5 Q6 6.5 7 6.5Z');
-const thongBand = P('M3 10 Q20 15.5 37 10 L37 13.2 Q20 18.8 3 13.2 Z');
-const thongPouch = P('M12.5 13.5 Q20 17 27.5 13.5 Q27.5 23 20 32 Q12.5 23 12.5 13.5Z');
 
 
 /** Kids mode bonus item: a golden bone for Rosie (replaces the thong). */
@@ -115,37 +114,7 @@ const ITEM_PAINT: Record<number, Painter> = {
     }
     line(c, 'M20 23 V31', INK, 1);
   },
-  [THONG]: (c) => {
-    // a men's leopard-print thong: thin waistband, small pouch, gold trim
-    fillStroke(c, thongBand, '#e0a63a', 1.8);
-    fillStroke(c, thongPouch, '#e9a640', 2);
-    c.save();
-    c.clip(thongPouch);
-    c.fillStyle = '#3a2412';
-    for (const [x, y, r] of [[16, 17, 1.6], [21, 19, 1.3], [24.5, 16.5, 1.4], [18, 23.5, 1.5], [22.5, 25, 1.2], [20, 29, 1]] as const) {
-      c.beginPath();
-      c.ellipse(x, y, r * 1.2, r, 0.4, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#a05a1a';
-      c.beginPath();
-      c.ellipse(x, y, r * 0.5, r * 0.4, 0.4, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#3a2412';
-    }
-    c.restore();
-    line(c, 'M13 14 Q20 17.6 27 14', '#ffe08a', 1.2);
-    c.lineWidth = 2;
-    c.strokeStyle = INK;
-    c.stroke(thongPouch);
-    // a little gold ring on each hip
-    c.strokeStyle = '#ffd34d';
-    c.lineWidth = 1.4;
-    for (const x of [7, 33]) {
-      c.beginPath();
-      c.arc(x, 11.8, 1.6, 0, Math.PI * 2);
-      c.stroke();
-    }
-  },
+  [THONG]: paintThong,
 };
 
 /** One clothing item centred on (x, y), `size` units across. `fold` 0..1 squashes it as it gets folded away. */

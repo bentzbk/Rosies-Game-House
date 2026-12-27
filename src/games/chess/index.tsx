@@ -5,6 +5,7 @@ import { chessPlayers, firebaseConfig } from '../../shared/firebaseConfig';
 import { load, save } from '../../shared/storage';
 import { isTestCopy } from '../../shared/testCopy';
 import { Board, MoveList, Shell } from './Board';
+import { SocialPostButton } from '../../shared/socialPost';
 import { apply, inCheck, san, startPos, status, type Move, type Pos } from './rules';
 
 const Household = lazy(() => import('./household'));
@@ -49,6 +50,7 @@ function OnePhone({ onExit, onMenu }: GameProps & { onMenu: () => void }) {
         <div className="flex justify-center gap-2 mt-4 flex-wrap">
           <button className="cx-btn" aria-pressed={turnBoard} onClick={() => setTurnBoard(!turnBoard)}>{turnBoard ? 'Keep the board still' : 'Turn the board each move'}</button>
           <button className={`cx-btn ${st === 'play' ? '' : 'cx-main'}`} onClick={again}>New game</button>
+          {st === 'checkmate' && <SocialPostButton className="cx-btn" />}
         </div>
         <MoveList moves={g.moves} />
       </div>

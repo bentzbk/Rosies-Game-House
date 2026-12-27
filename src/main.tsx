@@ -1,6 +1,7 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import { SocialPostReveal } from './shared/socialPost';
 import './index.css';
 import { startSync } from './shared/sync';
 
@@ -27,5 +28,6 @@ if (typeof __BUILD_ID__ === 'string' && !__BUILD_ID__.startsWith('local') && !na
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    <SocialPostReveal />
   </StrictMode>,
 );

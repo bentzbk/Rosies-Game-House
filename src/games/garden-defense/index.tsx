@@ -30,6 +30,7 @@ import {
 } from './art';
 import { Sfx } from './audio';
 import { t } from '../../shared/kidsMode';
+import { SocialPostButton } from '../../shared/socialPost';
 
 const ID = meta.id;
 const HINT = t('Tap & hold a hedge to water it', 'נוגעים ומחזיקים שיח כדי להשקות אותו');
@@ -602,10 +603,11 @@ export default function Game({ onExit }: GameProps) {
                 {result.bunnies > 3 ? t(`The bunnies multiplied to ${result.bunnies}.`, `הארנבים התרבו ל-${result.bunnies}.`) : result.won ? t('No baby bunnies. Well sprayed!', 'אין ארנבים תינוקות. שפריץ מצוין!') : ''}
               </p>
               <p className="text-[13px] mt-2 tracking-[0.12em]">{result.newBest ? t('NEW BEST!', 'שיא חדש!') : best > 0 ? t(`BEST ${fmt(best)}`, `הכי טוב ${fmt(best)}`) : t('Win to set a best.', 'מנצחים וקובעים שיא.')}</p>
-              <div className="flex justify-center gap-3 mt-4">
+              <div className="flex flex-wrap justify-center gap-3 mt-4">
                 <button className="gd-btn primary text-[16px]" onClick={startGame}>
                   {t('RETRY', 'שוב')}
                 </button>
+                {result.won && <SocialPostButton className="gd-btn text-[13px]" style={{ padding: '10px 12px' }} />}
                 <button className="gd-btn text-[16px]" onClick={onExit}>
                   {t('MAP', 'מפה')}
                 </button>

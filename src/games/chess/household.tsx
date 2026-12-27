@@ -8,6 +8,7 @@ declare const __BUILD_ID__: string;
 const BUILD_ID = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
 import { connect, DEFAULT_PREFS, type Cloud, type GameDoc, type NotifyMode, type Prefs } from './cloud';
 import { chessPlayers, firebaseConfig } from '../../shared/firebaseConfig';
+import { SocialPostButton } from '../../shared/socialPost';
 
 const [BEN, SHAY] = chessPlayers ?? ['player-one', 'player-two'];
 const NAMES: Record<string, string> = { [BEN]: 'Player One', [SHAY]: 'Player Two' };
@@ -241,6 +242,11 @@ export default function HouseholdChess({ onExit }: GameProps) {
           <span>⚫ {nameOf(doc.black)}{doc.wins[doc.black] ? ` · ${doc.wins[doc.black]} wins` : ''}</span>
         </div>
         <div data-testid="banner" className="text-center font-semibold my-2" style={{ color: myTurn ? '#ffd966' : '#f3ead8' }}>{banner}</div>
+        {doc.over && !doc.lobby && !!doc.winner && (
+          <div className="flex justify-center mb-1">
+            <SocialPostButton className="cx-btn" />
+          </div>
+        )}
         <div className="grid grid-cols-8 border-4 border-[#5a3c22] rounded-md overflow-hidden" data-testid="board">
           {cells.map((i) => {
             const ch = pos.board[i], dark = (i >> 3) % 2 !== (i & 7) % 2;

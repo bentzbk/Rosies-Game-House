@@ -1,6 +1,6 @@
 // Checks the play-time limit logic used by Tidy the Closet and the trivia list.
 import {
-  INITIAL, LIMIT_MS, BREAK_MS, IDLE_RESET_MS, addPlay, answeredRight, answeredWrong, onBreak, pickQuestion, shouldAsk,
+  INITIAL, LIMIT_MS, BREAK_MS, IDLE_RESET_MS, addPlay, answeredRight, answeredWrong, onBreak, pickQuestion, shouldAsk, shouldAskSolo,
   type PlayLimitState,
 } from '../src/shared/playLimit';
 import { TRIVIA } from '../src/shared/trivia';
@@ -42,6 +42,17 @@ s = answeredWrong(s, t);
 ok(onBreak(s, t + BREAK_MS - 1000), 'break still running near its end');
 ok(!onBreak(s, t + BREAK_MS + 1), 'break over after 2.5 minutes');
 ok(!shouldAsk(s, t + 1000), 'no question during a break');
+
+// Solo asks at the earliest qualifying result, whether a win or a loss.
+const atLimit = { ...INITIAL, played: LIMIT_MS, lastActive: t };
+const overLimit = { ...atLimit, played: LIMIT_MS + 1 };
+ok(!shouldAskSolo(INITIAL, t, 1), 'quick first solo round does not ask');
+ok(shouldAskSolo(INITIAL, t, 2), 'two completed solo rounds ask even without much elapsed play');
+ok(!shouldAskSolo(atLimit, t, 1), 'keeps the original strictly-over-three-minutes threshold');
+ok(shouldAskSolo(overLimit, t, 1), 'the first solo round can ask once it passes three minutes');
+ok(!shouldAskSolo(overLimit, t + IDLE_RESET_MS + 1, 1), 'idle solo time is discarded');
+ok(!shouldAskSolo(answeredWrong(overLimit, t), t + 1000, 2), 'the cooldown wins over both triggers');
+ok(!shouldAskSolo(answeredRight(overLimit, t), t, 0), 'a correct answer starts a fresh cycle');
 
 // No repeats until every question was asked.
 const ids = TRIVIA.map((q) => q.id);

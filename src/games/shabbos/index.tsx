@@ -5,6 +5,7 @@ import { getHighScore, load, save, submitScore } from '../../shared/storage';
 import { meta } from './meta';
 import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
 import { CSS } from './styles';
+import { SocialPostButton } from '../../shared/socialPost';
 import { CounterTop, INK, KitchenBackdrop, Loaf, P, Person, Phone, PlataSurface, Urn, WallClock, type Mood } from './art';
 import { attention } from './logic/attention';
 import { useCandle } from './useCandle';
@@ -491,6 +492,7 @@ export default function Game({ onExit }: GameProps) {
                 MAP
               </button>
             </div>
+            <SocialPostButton className="sh-btn alt w-full" style={{ fontSize: 16, padding: '6px 10px' }} />
           </div>
         </div>
       )}

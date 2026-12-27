@@ -7,6 +7,7 @@ import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRu
 import { levelDef } from './levels';
 import { meta } from './meta';
 import { t } from '../../shared/kidsMode';
+import { SocialPostButton } from '../../shared/socialPost';
 
 type Screen = 'start' | 'play' | 'clear' | 'over';
 
@@ -291,6 +292,7 @@ export default function Game({ onExit }: GameProps) {
               <button className="cb-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={next}>
                 {t('NEXT LEVEL', 'לשלב הבא')}
               </button>
+              <SocialPostButton className="cb-btn mt-2 w-full py-2 text-[15px] bg-[#fff8ea]" />
               <button className="cb-btn mt-3 w-full py-2 text-[16px] bg-[#fff8ea]" onClick={onExit}>
                 {t('MAP', 'למפה')}
               </button>

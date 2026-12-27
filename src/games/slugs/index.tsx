@@ -2,17 +2,25 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { GameProps } from '../../shared/types';
 import { ExitButton } from '../../shared/ExitButton';
 import { LandscapeFrame } from '../../shared/LandscapeFrame';
-import { t } from '../../shared/kidsMode';
+import { isKidsMode, t } from '../../shared/kidsMode';
+import { SoloPlayGate, type SoloPlayControls } from '../../shared/PlayLimitGate';
 import { Game } from './game';
 import type { SlugsTable } from './online';
 
 const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap';
 
+type Props = GameProps & { online?: SlugsTable; onAgain?: () => void };
+
+export default function Slugs(props: Props) {
+  if (props.online || isKidsMode()) return <SlugsBoard {...props} />;
+  return <SoloPlayGate game="slugs" onExit={props.onExit}>{(solo) => <SlugsBoard {...props} solo={solo} />}</SoloPlayGate>;
+}
+
 /**
  * Slugs: a turn-based battle between two to four teams of slugs, with things from the house. Always landscape.
  * With `online` it goes straight into that game against another device; give it a new `key` to open another one.
  */
-export default function Slugs({ onExit, online, onAgain }: GameProps & { online?: SlugsTable; onAgain?: () => void }) {
+function SlugsBoard({ onExit, online, onAgain, solo }: Props & { solo?: SoloPlayControls }) {
   const leave = useRef(onExit), again = useRef(onAgain);
   leave.current = onExit; again.current = onAgain;
   const host = useRef<HTMLDivElement>(null);
@@ -28,7 +36,7 @@ export default function Slugs({ onExit, online, onAgain }: GameProps & { online?
       document.head.appendChild(l);
     }
     const el = wrap.current!, cv = canvas.current!, outer = host.current!;
-    const g = new Game(cv);
+    const g = new Game(cv, solo);
     game.current = g;
     /** Same rule as LandscapeFrame: a taller-than-wide space gets the game turned a quarter turn. */
     const turned = () => outer.clientHeight > outer.clientWidth;
@@ -55,7 +63,7 @@ export default function Slugs({ onExit, online, onAgain }: GameProps & { online?
     const move = (e: PointerEvent) => g.moveTo(e.pointerId, ...at(e));
     const up = (e: PointerEvent) => g.up(e.pointerId, ...at(e));
     const cancel = (e: PointerEvent) => g.up(e.pointerId, ...at(e), true);
-    const kd = (e: KeyboardEvent) => { if (e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement) return; if (e.repeat ? /^Arrow| /.test(e.key) : g.key(e.key, true)) e.preventDefault(); };
+    const kd = (e: KeyboardEvent) => { if (solo?.blocked() || e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement) return; if (e.repeat ? /^Arrow| /.test(e.key) : g.key(e.key, true)) e.preventDefault(); };
     const ku = (e: KeyboardEvent) => g.key(e.key, false);
     const blur = () => { g.cancelAll(); last = performance.now(); };
     const stop = (e: Event) => e.preventDefault();

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExitButton } from '../../shared/ExitButton';
+import { SocialPostButton } from '../../shared/socialPost';
 import { LEVELS } from './levels';
 import { meta } from './meta';
 import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
@@ -490,6 +491,7 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
               <button className="gl-btn" onClick={onExit}>
                 MAP
               </button>
+              <SocialPostButton className="gl-btn" />
             </div>
           </div>
         )}
