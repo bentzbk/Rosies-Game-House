@@ -2,13 +2,18 @@
 // offline copy (app/build.mjs), so it is never fetched or kept on anyone else's device. The data itself lives
 // in Firestore behind the jobsAccess allowlist; the database rules, not this page, decide who may read it.
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const LABEL={ready:"Ready",applied:"Applied",replied:"Replied",interview:"Interview",offer:"Offer",closed:"Closed",hold:"On hold"};
+const LABEL={ready:"Not applied",applied:"Applied",replied:"Replied",interview:"Interview",offer:"Offer",closed:"Closed",hold:"On hold"};
+// A row that is not applied yet says where it stands, so "Ready" never stands in for "needs review" or "near miss".
+const QUAL=["Needs review","Near miss","Reached out","Found, not reviewed","Shortlisted","Ready to apply"];
 const ORDER=["interview","offer","replied","applied","ready","hold","closed"];
 const CSS=`#jobs-slot .row{display:block;padding:10px 0}#jobs-slot .row .jhead{display:flex;align-items:baseline;gap:10px;justify-content:space-between}#jobs-slot .row .jhead b{font-size:17px;min-width:0}#jobs-slot .row .t{display:block;padding:2px 0 6px}#jobs-slot .row .b{align-self:flex-start}`;
 const link=u=>/^https:\/\/[^\s]+$/.test(String(u||""))?u:"";
 function row(r){
   const packet=link(r.packet);
-  return `<div class=row><b dir=auto>${esc(r.company)}</b><span class=t dir=auto>${esc(r.role)}${r.next?`<br><small>${esc(r.next)}</small>`:""}${r.note?`<br><small>${esc(r.note)}</small>`:""}${r.applied?`<br><small>Applied ${esc(r.applied)}</small>`:""}</span><span class=pill>${esc(LABEL[r.status]||r.status||"")}</span>${packet?`<a class=b href="${esc(packet)}" target=_blank rel=noopener>Packet</a>`:""}</div>`;
+  const qual=r.status==="ready"&&QUAL.includes(String(r.next||"").trim())?String(r.next).trim():"";
+  const pill=qual||LABEL[r.status]||r.status||"";
+  const next=qual?"":r.next;
+  return `<div class=row><div class=jhead><b dir=auto>${esc(r.company)}</b><span class=pill>${esc(pill)}</span></div><span class=t dir=auto>${esc(r.role)}${next?`<br><small>${esc(next)}</small>`:""}${r.note?`<br><small>${esc(r.note)}</small>`:""}${r.applied?`<br><small>Applied ${esc(r.applied)}</small>`:""}</span>${packet?`<a class=b href="${esc(packet)}" target=_blank rel=noopener>Packet</a>`:""}</div>`;
 }
 /** Fills el with the jobs list and returns a function that stops listening. */
 export function mount(el,{db,F}){
