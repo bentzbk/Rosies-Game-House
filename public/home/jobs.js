@@ -4,6 +4,7 @@
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LABEL={ready:"Ready",applied:"Applied",replied:"Replied",interview:"Interview",offer:"Offer",closed:"Closed",hold:"On hold"};
 const ORDER=["interview","offer","replied","applied","ready","hold","closed"];
+const CSS=`#jobs-slot .row{display:block;padding:10px 0}#jobs-slot .row .jhead{display:flex;align-items:baseline;gap:10px;justify-content:space-between}#jobs-slot .row .jhead b{font-size:17px;min-width:0}#jobs-slot .row .t{display:block;padding:2px 0 6px}#jobs-slot .row .b{align-self:flex-start}`;
 const link=u=>/^https:\/\/[^\s]+$/.test(String(u||""))?u:"";
 function row(r){
   const packet=link(r.packet);
@@ -11,6 +12,7 @@ function row(r){
 }
 /** Fills el with the jobs list and returns a function that stops listening. */
 export function mount(el,{db,F}){
+  if(!document.getElementById("jobs-css")){const st=document.createElement("style");st.id="jobs-css";st.textContent=CSS;document.head.append(st)}
   const {collection,onSnapshot,query}=F;
   el.innerHTML='<div class=card><p class=mu>Opening your jobs…</p></div>';
   return onSnapshot(query(collection(db,"jobs","home","rows")),s=>{
