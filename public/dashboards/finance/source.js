@@ -2,16 +2,17 @@
  * Where the dashboard's data comes from: a private place in the household's Firestore, or made-up data at ?demo.
  * Real data never goes in this repository.
  *
- * finance/home          the settings: people, sorting rules, open questions, funds, deposits, trip share, policies
- * finance/home/rows     one record for each transaction
+ * finance/home          people, open questions, funds, trip money, policies, payslips and where the data comes from
+ * finance/home/months   one record for each month, with its transactions
  * finance/home/cats     one for each category
  * finance/home/choices  one for each transaction somebody sorted by hand
  *
+ * The page writes only what people do here: choices, categories and policies. Everything else comes from finance-sync/.
  * Who may read and write them is decided only by the database rule (finance-rules/). This page just shows what it is given.
  * Nothing is kept on the device: the copy is in memory and goes when the page closes.
  */
 const CONFIG = { apiKey: 'AIzaSyCxmdLLeqDdj48nEWqJGEEulSTbgZKlWcs', authDomain: 'home-dashboard-bs.firebaseapp.com', projectId: 'home-dashboard-bs', messagingSenderId: '238787107763', appId: '1:238787107763:web:081f92260b53788ab209c6' };
-const KINDS = ['rows', 'cats', 'choices'];
+const KINDS = ['months', 'cats', 'choices'];
 
 export const isDemo = new URLSearchParams(location.search).has('demo');
 let auth, A, F, db;
@@ -36,7 +37,7 @@ export async function open({ data, gate }) {
     const show = () => {
       if (!['home', ...KINDS].every((k) => k in got)) return;
       if (!got.home) return gate('empty');
-      data({ ...got.home, rows: got.rows, cats: got.cats.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), choices: Object.fromEntries(got.choices.map(({ id, ...c }) => [id, c])) });
+      data({ ...got.home, rows: got.months.flatMap((m) => m.rows.map((r) => ({ ...r, month: m.id }))), cats: got.cats.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), choices: Object.fromEntries(got.choices.map(({ id, ...c }) => [id, c])) });
     };
     const failed = (e) => { stops.forEach((stop) => stop()); stops = []; if (e.code === 'permission-denied') gate('denied', { email: user.email }); else gate('error'); };
     stops = [F.onSnapshot(home(), (s) => { got.home = s.exists() ? s.data() : null; show(); }, failed),
@@ -46,16 +47,7 @@ export async function open({ data, gate }) {
 export const signIn = () => A.signInWithPopup(auth, new A.GoogleAuthProvider());
 
 /** One record at a time, so two people never write over each other's work. */
-export const save = async ({ kind, id, value }) => { if (!isDemo) await F.setDoc(F.doc(part(kind), id), value); };
-
-/** The settings go last: until they are there the page still asks for the first file, so a stopped import can simply be run again. */
-export async function saveImport({ home: settings, cats, rows, choices }) {
+export async function save({ kind, id, value }) {
   if (isDemo) return;
-  const all = [...cats.map((c) => ['cats', c]), ...rows.map((r) => ['rows', r]), ...Object.entries(choices).map(([id, c]) => ['choices', { ...c, id }])];
-  for (let i = 0; i < all.length; i += 400) {
-    const batch = F.writeBatch(db);
-    for (const [kind, { id, ...value }] of all.slice(i, i + 400)) batch.set(F.doc(part(kind), id), value);
-    await batch.commit();
-  }
-  if (Object.keys(settings).length) await F.setDoc(home(), settings, { merge: true });
+  if (kind === 'policies') await F.updateDoc(home(), { policies: value }); else await F.setDoc(F.doc(part(kind), id), value);
 }

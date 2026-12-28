@@ -12,15 +12,11 @@ service cloud.firestore {
     }
     // The list itself is changed only in the Firebase console.
     match /financeAccess/{any=**} { allow read, write: if false; }
+    // Everything but people's own changes is written by finance-sync, which goes past these rules with its own permission.
     match /finance/home {
-      allow read, create, update: if onFinanceList();
-      allow delete: if false;
-      match /rows/{id} {
-        allow read: if onFinanceList();
-        allow create, update: if onFinanceList()
-          && request.resource.data.keys().hasOnly(['day', 'month', 'who', 'text', 'amount', 'cat', 'from', 'key'])
-          && request.resource.data.amount is number && request.resource.data.text is string && request.resource.data.cat is string;
-      }
+      allow read: if onFinanceList();
+      allow update: if onFinanceList() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['policies']) && request.resource.data.policies is list;
+      match /months/{id} { allow read: if onFinanceList(); }
       match /cats/{id} {
         allow read: if onFinanceList();
         allow create, update: if onFinanceList()

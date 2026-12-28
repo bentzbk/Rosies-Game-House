@@ -1,6 +1,6 @@
 // The finance dashboard's sums and rules, on made-up data.
 import demo from '../public/dashboards/finance/demo.js';
-import { apply, byRules, catOf, checkImport, csv, doubles, merge, monthsOf, pick, rename, sums, tripMoney } from '../public/dashboards/finance/logic.js';
+import { apply, byMonth, byRules, catOf, charges, checkImport, csv, doubles, merge, monthsOf, pick, rename, sums, tripMoney } from '../public/dashboards/finance/logic.js';
 
 let fails = 0;
 const same = (what: string, got: unknown, want: unknown) => { if (JSON.stringify(got) !== JSON.stringify(want)) { fails++; console.error(`FAIL ${what}: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`); } };
@@ -22,7 +22,9 @@ same('over the limit', byRules({ ...row, text: 'משלוחי הדוגמה', amou
 same('at the limit', byRules({ ...row, text: 'משלוחי הדוגמה', amount: 200 }, d.rules), 'out');
 same('a choice by hand wins', catOf(row, { ...d, choices: { x: { cat: 'play' } } }), 'play');
 
-same('trip money is a tenth of the open savings', tripMoney(d), 1200);
+same('trip money: a tenth of the reports and of the deposits since', tripMoney(d), 900);
+same('a policy charged above its price', charges(d.policies.find((p: { id: string }) => p.id === 'p5'), d)[0], { month: '2030-01', fixed: 200, extra: 30 });
+same('rows are kept by month', [...byMonth(d.rows).values()].flat().length, d.rows.length);
 same('double cover', doubles(d.policies), [{ person: 'Noa', cover: 'ניתוחים', ids: ['p1', 'p2'] }]);
 
 const chosen = apply(d, { kind: 'choices', id: 'd1', value: { cat: 'play' } }), joined = apply(chosen, { kind: 'cats', id: 'play', value: rename(chosen, 'play', 'אוכל בחוץ') });
@@ -46,6 +48,7 @@ refused('an unknown person', { ...file, rows: [{ ...rows[0], who: 'z' }] });
 refused('an unknown category', { ...file, rows: [{ ...rows[0], cat: 'zzz' }] });
 refused('an id with a path in it', { ...file, rows: [{ ...rows[0], id: 'a/b' }] });
 refused('the same id twice', { ...file, rows: [rows[0], rows[0]] });
+refused('a question about nothing', { ...file, home: { ...home, questions: [{ id: 'q', rows: ['nope'], ask: '?' }] } });
 refused('settings it does not know', { ...file, home: { ...home, extra: 1 } });
 same('a formula stays text', csv([{ ...row, text: '=1+1' }], d).includes('"\'=1+1"'), true);
 same('an amount stays a number', csv([{ ...row, amount: -5 }], d).includes('"-5"'), true);

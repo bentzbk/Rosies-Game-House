@@ -1,11 +1,11 @@
-# Tests the finance page's database rule against a database inside the test itself. It never touches Firebase.
-name: Finance rule
+# Tests the finance page's database rule and its sync against a database inside the test itself. It never touches Firebase.
+name: Finance rule and sync
 on:
   push:
-    branches: [claude/finance-dashboard]
-    paths: ['finance-rules/**', '.github/workflows/finance-rules.yml']
+    branches: [claude/finance-first-data]
+    paths: ['finance-rules/**', 'finance-sync/**', 'public/dashboards/finance/**', '.github/workflows/finance-rules.yml']
   pull_request:
-    paths: ['finance-rules/**', '.github/workflows/finance-rules.yml']
+    paths: ['finance-rules/**', 'finance-sync/**', 'public/dashboards/finance/**', '.github/workflows/finance-rules.yml']
 permissions:
   contents: read
 jobs:

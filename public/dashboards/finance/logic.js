@@ -41,10 +41,23 @@ export function totals(rows, label) {
   return [...t.values()].sort((a, b) => b.sum - a.sum);
 }
 
-/** Trip money: a share of what went into savings that can be reached, for the whole home together. */
+/** Trip money: a share of what went into savings that can be reached. `base` is from the reports, and since `live.from` it follows the transactions. */
 export function tripMoney(d) {
-  const open = new Set(d.funds.filter((f) => f.open).map((f) => f.id));
-  return d.deposits.filter((x) => open.has(x.fund) && x.day >= d.trip.from).reduce((t, x) => t + x.amount, 0) * d.trip.share;
+  const { share, base, live } = d.trip, words = live.words;
+  return (base.reduce((t, x) => t + x.amount, 0) + d.rows.filter((r) => r.who === live.who && r.day >= live.from && kindOf(catOf(r, d), d) === 'save' && words.some((w) => r.text.includes(w)))
+    .reduce((t, r) => t + r.amount, 0)) * share;
+}
+
+const pattern = (text) => { try { return text ? new RegExp(text) : null; } catch { return null; } };
+/** What was really charged for a policy, month by month: up to its price is the policy, anything above it (or found by `usage`) is what using it cost. */
+export function charges(policy, d) {
+  const own = pattern(policy.match), use = pattern(policy.usage), by = new Map();
+  for (const r of d.rows) {
+    if (policy.who && r.who !== policy.who || kindOf(catOf(r, d), d) === 'skip') continue;
+    const mine = own?.test(r.text), used = !mine && use?.test(r.text); if (!mine && !used) continue;
+    const x = by.get(r.month) ?? { month: r.month, paid: 0, used: 0 }; x[mine ? 'paid' : 'used'] += r.amount; by.set(r.month, x);
+  }
+  return [...by.values()].sort((a, b) => a.month.localeCompare(b.month)).map(({ month, paid, used }) => { const fixed = Math.min(paid, policy.month || paid); return { month, fixed, extra: paid - fixed + used }; });
 }
 
 /** The same cover for the same person in two policies is worth a look. */
@@ -63,12 +76,15 @@ export function rename(d, id, name) {
 /** One change is one record (a choice or a category), so two people can work at the same time. Returns new data. */
 export function apply(d, { kind, id, value }) {
   if (kind === 'choices') return { ...d, choices: { ...d.choices, [id]: value } };
+  if (kind === 'policies') return { ...d, policies: value };
   const cat = { id, ...value };
   return { ...d, cats: d.cats.some((c) => c.id === id) ? d.cats.map((c) => (c.id === id ? cat : c)) : [...d.cats, cat] };
 }
 
-const HOME = { people: Array.isArray, rules: Array.isArray, questions: Array.isArray, funds: Array.isArray, deposits: Array.isArray, policies: Array.isArray,
-  trip: (x) => Number.isFinite(x?.share) && typeof x?.from === 'string', updated: (x) => typeof x === 'string' };
+const HOME = { people: Array.isArray, rules: Array.isArray, questions: Array.isArray, funds: Array.isArray, policies: Array.isArray,
+  trip: (x) => Number.isFinite(x?.share) && Array.isArray(x?.base) && x.base.every((b) => Number.isFinite(b.amount)) && Array.isArray(x?.live?.words) && typeof x.live.from === 'string', updated: (x) => typeof x === 'string' };
+/** These may be missing. */
+const MORE = { payslips: Array.isArray, sources: Array.isArray, tips: Array.isArray };
 const ID = /^[A-Za-z0-9_-]{1,80}$/, isText = (x, n = 300) => typeof x === 'string' && x.length <= n;
 /**
  * Checks a file before any of it is saved, and says what it would do. `d` is what is there now, or null.
@@ -80,7 +96,7 @@ export function checkImport(file, d) {
   if (file?.version !== 1) bad('This isn’t a data file for the finance page.');
   const { home = {}, cats = [], rows = [], choices = {} } = file;
   if (![cats, rows].every(Array.isArray) || [home, choices].some((x) => !x || typeof x !== 'object' || Array.isArray(x))) bad('The file isn’t built the right way.');
-  for (const [k, v] of Object.entries(home)) if (!Object.hasOwn(HOME, k) || !HOME[k](v)) bad(`The field ${k} isn’t right.`);
+  for (const [k, v] of Object.entries(home)) if (!(Object.hasOwn(HOME, k) ? HOME[k](v) : Object.hasOwn(MORE, k) && MORE[k](v))) bad(`The field ${k} isn’t right.`);
   if (!d) for (const k of Object.keys(HOME)) if (!(k in home)) bad(`The first file also needs the field ${k}.`);
   const once = (list, what) => { const ids = new Set(); for (const x of list) { if (!ID.test(x?.id ?? '')) bad(`A ${what} has no proper id.`); if (ids.has(x.id)) bad(`The id ${x.id} is there twice.`); ids.add(x.id); } return ids; };
   const catIds = new Set([...once(cats, 'category'), ...(d?.cats ?? []).map((c) => c.id)]), rowIds = new Set([...once(rows, 'transaction'), ...(d?.rows ?? []).map((r) => r.id)]);
@@ -89,8 +105,18 @@ export function checkImport(file, d) {
   for (const r of rows) if (!/^\d{4}-\d{2}-\d{2}$/.test(r.day) || !/^\d{4}-\d{2}$/.test(r.month) || !who.has(r.who) || !isText(r.text) || !isText(r.from) || !Number.isFinite(r.amount) || !catIds.has(r.cat)) bad(`The transaction ${r.id} isn’t right.`);
   for (const [id, c] of Object.entries(choices)) if (!rowIds.has(id) || !catIds.has(c?.cat) || (c.note !== undefined && !isText(c.note, 500))) bad(`The choice for ${id} isn’t right.`);
   for (const r of home.rules ?? []) if (!catIds.has(r.cat)) bad('A sorting rule points to a category that isn’t there.');
+  for (const q of home.questions ?? []) if (!isText(q.ask, 600) || !(q.rows ?? [q.row]).every((id) => rowIds.has(id))) bad('A question points to a transaction that isn’t there.');
+  for (const f of home.funds ?? []) if (!isText(f.name) || !who.has(f.who) || typeof f.open !== 'boolean' || (f.balance !== null && !Number.isFinite(f.balance))) bad(`The fund ${f.id} isn’t right.`);
+  for (const p of home.policies ?? []) if (!isText(p.name) || !Number.isFinite(p.month) || ![p.people, p.covers].every(Array.isArray)) bad(`The policy ${p.id} isn’t right.`);
+  for (const p of home.payslips ?? []) if (!who.has(p.who) || !['gross', 'tax', 'saved', 'net'].every((k) => Number.isFinite(p[k]))) bad(`The payslip of ${p.month} isn’t right.`);
   const had = new Set((d?.rows ?? []).map((r) => r.id)), kept = Object.fromEntries(Object.entries(choices).filter(([id]) => !d?.choices[id]));
   return { home, cats: cats.filter((c) => !d?.cats.some((x) => x.id === c.id)), rows, choices: kept, fresh: rows.filter((r) => !had.has(r.id)).length, again: rows.filter((r) => had.has(r.id)).length };
+}
+/** The rows as they are stored: one record a month, so opening the page reads a handful of records and not every transaction. */
+export function byMonth(rows) {
+  const m = new Map();
+  for (const { month, ...r } of rows) m.set(month, [...(m.get(month) ?? []), r]);
+  return m;
 }
 export function merge(d, x) {
   const base = d ?? { cats: [], rows: [], choices: {} }, rows = new Map([...base.rows, ...x.rows].map((r) => [r.id, r]));

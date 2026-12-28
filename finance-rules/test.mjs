@@ -12,7 +12,7 @@ const env = await initializeTestEnvironment({ projectId: 'demo-finance', firesto
 const as = (email, more = {}) => env.authenticatedContext(email, { email, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...more }).firestore();
 const one = as('one@example.com'), two = as('two@example.com'), other = as('other@example.com'), guest = env.unauthenticatedContext().firestore();
 const row = { day: '2030-01-01', month: '2030-01', who: 'a', text: 'x', amount: 5, cat: 'c', from: 'y' };
-const spots = ['finance/home', 'finance/home/rows/r', 'finance/home/cats/c', 'finance/home/choices/r'];
+const spots = ['finance/home', 'finance/home/months/2030-01', 'finance/home/cats/c', 'finance/home/choices/r'];
 const all = (db, kind) => getDocs(collection(db, `finance/home/${kind}`));
 let n = 0;
 const yes = async (p) => { await assertSucceeds(p); n++; }, no = async (p) => { await assertFails(p); n++; };
@@ -23,13 +23,17 @@ await env.withSecurityRulesDisabled(async (c) => {
   const db = c.firestore();
   await setDoc(doc(db, 'financeAccess/members'), { emails: ['one@example.com', 'two@example.com'] });
   await setDoc(doc(db, 'finance/home'), { updated: '2030-01-01' });
-  await setDoc(doc(db, 'finance/home/rows/r'), row);
+  await setDoc(doc(db, 'finance/home/months/2030-01'), { rows: [row] });
 });
 for (const db of [one, two]) {
   for (const s of spots) await yes(getDoc(doc(db, s)));
-  for (const k of ['rows', 'cats', 'choices']) await yes(all(db, k));
-  await yes(setDoc(doc(db, 'finance/home'), { updated: '2030-01-02' }, { merge: true }));
-  await yes(setDoc(doc(db, 'finance/home/rows/r2'), row));
+  for (const k of ['months', 'cats', 'choices']) await yes(all(db, k));
+  await yes(setDoc(doc(db, 'finance/home'), { policies: [{ id: 'p' }] }, { merge: true }));
+  await no(setDoc(doc(db, 'finance/home'), { updated: '2030-01-02' }, { merge: true }));
+  await no(setDoc(doc(db, 'finance/home'), { policies: 'x' }, { merge: true }));
+  await no(setDoc(doc(db, 'finance/home/months/2030-01'), { rows: [] }));
+  await no(setDoc(doc(db, 'finance/home/months/2030-02'), { rows: [row] }));
+  await no(getDoc(doc(db, 'finance/home/rows/r')));
   await yes(setDoc(doc(db, 'finance/home/cats/c'), { name: 'n', kind: 'fun', order: 1 }));
   await yes(setDoc(doc(db, 'finance/home/choices/r'), { cat: 'c', note: 'n' }));
 }
@@ -39,14 +43,12 @@ for (const db of [one, family]) { await yes(setDoc(doc(db, 'items/x'), { a: 1 })
 const outsiders = [guest, other, family, as('one@example.com', { email_verified: false }), as('one@example.com', { firebase: { sign_in_provider: 'password' } })];
 for (const db of outsiders) {
   for (const s of spots) { await no(getDoc(doc(db, s))); await no(setDoc(doc(db, s), {})); await no(deleteDoc(doc(db, s))); }
-  for (const k of ['rows', 'cats', 'choices']) await no(all(db, k));
+  for (const k of ['months', 'cats', 'choices']) await no(all(db, k));
 }
 // nobody reads or changes the list from a page, and nobody deletes
 for (const db of [one, family, other, guest]) { await no(getDoc(doc(db, 'financeAccess/members'))); await no(setDoc(doc(db, 'financeAccess/members'), { emails: ['other@example.com'] })); }
 for (const s of spots) await no(deleteDoc(doc(one, s)));
 // odd records
-await no(setDoc(doc(one, 'finance/home/rows/r'), { ...row, amount: '5' }));
-await no(setDoc(doc(one, 'finance/home/rows/r'), { ...row, extra: 1 }));
 await no(setDoc(doc(one, 'finance/home/cats/c'), { name: 'n', kind: 'other' }));
 await no(setDoc(doc(one, 'finance/home/choices/r'), { cat: 3 }));
 await no(getDoc(doc(one, 'finance/other')));
