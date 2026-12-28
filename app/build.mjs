@@ -73,7 +73,7 @@ for (const p of pages) {
 
 // 4. the list
 const list = {};
-for (const f of await files()) if (!['sw.js', 'version.json'].includes(f) && !f.endsWith('google-config.json')) list[f] = hash(await readFile(path.join(DIST, f)));
+for (const f of await files()) if (!['sw.js', 'version.json', 'home/jobs.js'].includes(f) && !f.endsWith('google-config.json')) list[f] = hash(await readFile(path.join(DIST, f)));
 const stamp = JSON.parse(await readFile(path.join(DIST, 'version.json'), 'utf8')).build;
 const sw = (await readFile(path.join(HERE, 'sw.js'), 'utf8')).replace('__BUILD__', () => `${stamp} ${hash(JSON.stringify(list), 6)}`).replace('__FILES__', () => JSON.stringify(list));
 await put('sw.js', sw);

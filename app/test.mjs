@@ -39,9 +39,10 @@ const list = JSON.parse(/const FILES = (\{.*?\});/s.exec(await swNow())[1]), nam
 const sha = (b) => createHash('sha256').update(Buffer.from(b)).digest('hex').slice(0, 16);
 
 // ---- what has to be in the app
-for (const f of ['index.html', 'home/index.html', 'heart/index.html', 'dashboards/index.html', 'dashboards/shared/offline-copy.js', 'app/app.js', 'manifest.webmanifest', 'app/icons/rosie-192.png']) ok(list[f], `${f} is kept on the phone`);
-const onDisk = (await readdir(DIST, { recursive: true })).filter((f) => !['sw.js', 'version.json'].includes(f) && !f.endsWith('google-config.json'));
+for (const f of ['index.html', 'home/index.html', 'heart/index.html', 'dashboards/index.html', 'dashboards/trip/index.html', 'dashboards/shared/offline-copy.js', 'app/app.js', 'manifest.webmanifest', 'app/icons/rosie-192.png']) ok(list[f], `${f} is kept on the phone`);
+const onDisk = (await readdir(DIST, { recursive: true })).filter((f) => !['sw.js', 'version.json', 'home/jobs.js'].includes(f) && !f.endsWith('google-config.json'));
 for (const f of onDisk) if ((await stat(path.join(DIST, f))).isFile()) ok(list[f.split(path.sep).join('/')], `${f} is kept on the phone`);
+ok(!list['home/jobs.js'], 'the jobs page is not kept on every phone');
 const man = JSON.parse(await readFile(path.join(DIST, 'manifest.webmanifest'), 'utf8'));
 for (const i of [...man.icons, ...man.shortcuts.flatMap((s) => s.icons)]) { const b = await readFile(path.join(DIST, i.src)); ok(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` === i.sizes, `${i.src} has the size it says`); }
 for (const f of names.filter((n) => n.endsWith('.html'))) {
@@ -59,7 +60,7 @@ await w.run('install'); await w.run('activate');
 const first = asked.length; ok(first === names.length, 'the first visit fetches every file once');
 up = false; w = await worker(await swNow());
 for (const f of names) { const r = await w.get(f); ok(r !== 'network' && sha(await r.arrayBuffer()) === list[f], `${f} opens offline`); }
-for (const [p, f] of [['', 'index.html'], ['?kids=1', 'index.html'], ['home/', 'home/index.html'], ['home/?behind', 'home/index.html'], ['heart/', 'heart/index.html'], ['heart/?send', 'heart/index.html'], ['dashboards/', 'dashboards/index.html']]) ok(sha(await (await w.get(p, { mode: 'navigate' })).arrayBuffer()) === list[f], `/${p} opens offline`);
+for (const [p, f] of [['', 'index.html'], ['?kids=1', 'index.html'], ['home/', 'home/index.html'], ['home/?behind', 'home/index.html'], ['heart/', 'heart/index.html'], ['heart/?send', 'heart/index.html'], ['dashboards/', 'dashboards/index.html'], ['dashboards/trip/', 'dashboards/trip/index.html']]) ok(sha(await (await w.get(p, { mode: 'navigate' })).arrayBuffer()) === list[f], `/${p} opens offline`);
 const slash = await w.get('home?x=1', { mode: 'navigate' }).catch((e) => e); ok(slash instanceof Error || slash.status === 302, '/home goes to /home/');
 for (const p of ['__/auth/handler', 'version.json', 'dashboards/shared/google-config.json', 'https://firestore.googleapis.com/x', 'nothing.html']) ok((await w.get(p)) === 'network', `${p} is left alone`);
 const sound = names.find((n) => n.endsWith('.mp3'));

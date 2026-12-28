@@ -131,6 +131,8 @@ let gone=null,D=[],me=null,unsub=null,err="",tagF="";
 const TODO="To-dos",LISTS=["Shopping",TODO,"Home","Errands & planning"];
 const T=t=>D.filter(x=>x.type===t&&x.id!==gone);
 const who=()=>(me?.displayName||me?.email||"").split(" ")[0];
+// Ben-only pages: the tabs and the data behind them are his alone. The rules are the real gate; this only decides what to draw.
+const BEN=["ben.baichmankass@gmail.com","bentzbk@gmail.com"],benMe=()=>!!me&&BEN.includes(me.email);
 // The names on the lists: whoever is signed in, and whoever else has added something.
 const people=()=>[...new Set([who(),...D.flatMap(x=>["list","pkg","idea","plan"].includes(x.type)?[x.who,x.for]:[]),heart.to].filter(n=>n&&n!=="Both"&&!/ and /.test(n)))];
 // A to-do with someone's name on it is on that person's first page only. The ones without a name are for both.
@@ -273,7 +275,7 @@ const billRow=b=>`<div class="row bill ${b.done?"done":""}"><input type=checkbox
 function billCard(){const B=bills().filter(b=>!b.done&&b.due&&b.due<=billCut());return B.length?`<section class="card wide"><h2>🧾 Bills to pay <a class="n more" href="#bills">All bills</a></h2>${B.slice(0,4).map(billRow).join("")}</section>`:""}
 const todoAdd=()=>`<form class=add onsubmit="event.preventDefault();H.todo()"><input type=text id=in-todo placeholder="Add a to-do" aria-label="Add a to-do" dir=auto><select id=for-todo aria-label="Who is it for">${[...people(),"Both"].map(n=>`<option value="${esc(n)}">${n===who()?"For me":n==="Both"?"For both":`For ${esc(n)}`}</option>`).join("")}</select><button>Add</button></form>`;
 const none=t=>`<span class=mu>${t}</span>`,few=(l,f=x=>x.text)=>l.slice(0,3).map(x=>`<span class=one dir=auto>${esc(f(x))}</span>`).join("");
-const APPS=[["lists/Shopping","Shopping","🛒","#2a5a8a"],["todos","To-dos","✅","#2f6a4a"],["calendar","Calendar","📅","#8a3550"],["packages","Packages","📦","#7a4e28"],["ideas","Ideas","💡","#6a5a1c"],["plans","Plans","🗺️","#1a6a70"],["bills","Bills","🧾","#4a4a8a"],["../dashboards/finance/","Finance","💰","#2f6a4a"],["../dashboards/","Dashboards","📊","#3a5a8a"],["../#/settings","Settings","⚙️","#44425e"]];
+const APPS=[["lists/Shopping","Shopping","🛒","#2a5a8a"],["todos","To-dos","✅","#2f6a4a"],["calendar","Calendar","📅","#8a3550"],["packages","Packages","📦","#7a4e28"],["ideas","Ideas","💡","#6a5a1c"],["plans","Plans","🗺️","#1a6a70"],["bills","Bills","🧾","#4a4a8a"],["jobs","Jobs","💼","#2a4a6a"],["../dashboards/finance/","Finance","💰","#2f6a4a"],["../dashboards/","Dashboards","📊","#3a5a8a"],["../#/settings","Settings","⚙️","#44425e"]];
 // Lights, the vacuum and whatever else is in the house. A phone at home is the link and says what there is (server/README.md, "Lights and vacuum").
 // Nothing of this shows until it has, and a new device shows by itself. The list is kept on this device, but how things are is always asked again.
 let house=(()=>{try{return JSON.parse(keep.get("gh-house"))}catch{}})()||{devices:[]},houseAt=0,houseNow=false,houseSay="",want={};
@@ -303,7 +305,7 @@ const V={
  ${houseCard()}${billCard()}${heartCard()}
  <a class=card href="#trips"><h2>🧳 Trips</h2>${tripLine()}</a>
  ${pk.length?`<a class="card wide" href="#packages"><h2>📦 On the way <span class=n>${pk.length}</span></h2>${few(pk)}</a>`:""}${alertCard()}</div>
- <nav class=apps aria-label="More on the phone">${[...house.devices.length?[["devices","At home","🛋️","#7a5a1c"]]:[],...APPS].map(([id,n,i,c])=>`<a href="${id.startsWith("..")?id:"#"+id}"><i style="background:${c}" aria-hidden=true>${i}</i>${n}${id==="lists/Shopping"&&shop.length?` (${shop.length})`:""}</a>`).join("")}</nav>`},
+ <nav class=apps aria-label="More on the phone">${[...house.devices.length?[["devices","At home","🛋️","#7a5a1c"]]:[],...APPS.filter(a=>a[0]!=="jobs"||benMe())].map(([id,n,i,c])=>`<a href="${id.startsWith("..")?id:"#"+id}"><i style="background:${c}" aria-hidden=true>${i}</i>${n}${id==="lists/Shopping"&&shop.length?` (${shop.length})`:""}</a>`).join("")}</nav>`},
 todos:()=>{const all=T("list").filter(chore),part=(h,l)=>`<h3>${esc(h)}</h3>${l.map(x=>rowChk(x,{give:1})).join("")||none("Nothing here")}`;
  return `<div class=card>${part("Yours",all.filter(forMe))}${part("For both of you",all.filter(forBoth))}${people().filter(n=>n!==who()).map(n=>part(`${n}'s`,all.filter(x=>x.for===n))).join("")}${waiting(T("list").filter(task))}${todoAdd()}</div>`},
 lists:n=>{const A=T("list");
@@ -324,7 +326,7 @@ bills:()=>{const B=bills(),cut=billCut(),part=(h,l,c="")=>l.length?`<h3 class="$
  <form class=card onsubmit="event.preventDefault();H.bill()"><h2>New bill</h2><div class=add><input type=text id=b-n placeholder="Bill" aria-label="Bill" dir=auto><input type=text inputmode=decimal id=b-a placeholder="Amount" aria-label="Amount"><select id=b-c aria-label="Currency">${Object.keys(COINS).map(c=>`<option value=${c}>${COINS[c]}</option>`).join("")}</select><input type=date id=b-d aria-label="Due"><input type=text inputmode=url id=b-u placeholder="Link to pay it" aria-label="Link to pay it"><button>Add</button></div><small>You both see the bills. Leave out account and contract numbers.</small></form>`},
 calendar:()=>`<div class=card>${events().map(e=>`<div class=row><b>${esc(day(e.date))}${e.time?`<br><small>${esc(e.time)}</small>`:""}</b><span class=t dir=auto>${txt(e.text)}</span>${e.who&&e.who!=="Both"?`<span class=pill>${esc(e.who)}</span>`:""}${editBtn(e)}${bin(e)}</div>`).join("")||none("Nothing coming up")}
  <div class=add><input type=text id=e-n placeholder="Event"><input type=date id=e-d aria-label="Day"><input type=time id=e-t aria-label="Time"><select id=e-w aria-label="Who"><option>Both</option><option>Ben</option><option>Shay</option></select><button onclick="H.ev()">Add</button></div><small>Only events added here show up. Neither full calendar is shown.</small></div>`,
-trips:(...r)=>tripPage(...r),devices:(...r)=>housePage(...r)};
+trips:(...r)=>tripPage(...r),devices:(...r)=>housePage(...r),jobs:()=>jobsPage()};
 // A trip is one entry in the lists (type "trip"), kept as private and as offline as the rest. README.md, "A trip in the app", has its shape.
 const trips=()=>T("trip").flatMap(x=>{try{return [{...x,...JSON.parse(x.data),places:JSON.parse(x.places||"[]")}]}catch{return []}}).sort((a,b)=>a.from.localeCompare(b.from));
 const span=(a,b)=>a===b?day(a):`${day(a)} to ${day(b)}`,away=d=>Math.round((new Date(d)-new Date(today()))/864e5);
@@ -380,6 +382,9 @@ const kinds=(t,s)=>[...new Set(t.places.filter(p=>p[0]===s.id).map(p=>p[1]))];
 const map=(q,s)=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${q}, ${s}`)}`;
 const stopRow=(t,s)=>`<a class="row it" href="${at("trips",t.id,s.id)}"><i aria-hidden=true>${esc(s.icon)}</i><span class=t dir=auto>${esc(s.name)}<br><small>${esc(span(s.from,s.to))}${s.who?` · ${esc(s.who)}`:""}</small></span><span class=mu aria-hidden=true>›</span></a>`;
 const planCards=()=>T("plan").map(x=>`<a class=card href="${at("plans",x.id)}"><h2 dir=auto>${esc(x.text)}</h2><span class=mu>${esc(x.when||"")}</span></a>`).join("");
+// Jobs is Ben's own: the page comes from ./jobs.js, which is loaded only for him and is never kept offline.
+let jobsStop=null;
+const jobsPage=()=>{queueMicrotask(async()=>{const slot=document.getElementById("jobs-slot");if(!slot)return;try{if(jobsStop){jobsStop();jobsStop=null}const m=await import("./jobs.js");jobsStop=m.mount(slot,{db,me,F:{collection,onSnapshot,query}})||null}catch(e){slot.innerHTML=`<div class=card><p class=mu>${navigator.onLine?"Nothing here.":"Jobs needs a connection."}</p></div>`}});return `<div id=jobs-slot><div class=card><p class=mu>Opening your jobs…</p></div></div>`};
 const tripPage=(id,sid,kind)=>{const all=trips(),t=all.find(x=>x.id===id),s=t?.stops.find(x=>x.id===sid);
  if(s&&kind)return `<div class=card>${t.places.filter(p=>p[0]===sid&&p[1]===kind).map(([,,n,where,hours,note])=>`<div class="row it"><span class=t dir=auto><b>${esc(n)}</b>${[hours,note].filter(Boolean).map(x=>`<br><small>${txt(x)}</small>`).join("")}</span><a class=pill href="${esc(map(n+(where?", "+where:""),s.city||s.name))}" target=_blank rel=noopener aria-label="Map: ${esc(n)}">Map</a></div>`).join("")||none("Nothing here")}</div>`;
  if(s){const notes=T("idea").filter(i=>i.plan===`${id}/${sid}`);
@@ -387,12 +392,12 @@ const tripPage=(id,sid,kind)=>{const all=trips(),t=all.find(x=>x.id===id),s=t?.s
  if(t&&sid==="days")return `<div class=cards>${t.stops.map(s=>`<h2 class="wide part">${esc(s.icon)} ${esc(s.name)}</h2>${s.days.map(x=>dayCard(x)).join("")}`).join("")}</div>`;
  return `<div class=cards>${all.map(t=>`<section class="card wide trip"><h2 dir=auto>${esc(t.text)} <span class=n>${esc(when(t))}</span></h2><span class=mu>${esc(span(t.from,t.to))}</span><div>${t.stops.map(s=>stopRow(t,s)).join("")}</div><a class=g href="${at("trips",t.id,"days")}">The whole trip, day by day</a></section>${t.stops.filter(s=>s.main).map(s=>`<a class="card wide main" href="${at("trips",t.id,s.id)}"><b aria-hidden=true>${esc(s.icon)}</b><h2>${esc(s.name)}</h2><span class=mu>${esc(span(s.from,s.to))}</span>${s.line?`<span class=mu dir=auto>${esc(s.line)}</span>`:""}</a>`).join("")}${points("⚠️ Still to settle",t.stops.flatMap(s=>(s.open||[]).map(o=>`${s.name}: ${o}`)))}${points("🧳 Weather and packing",t.pack)}`).join("")}${planCards()||(all.length?"":none("No trips yet"))}</div>`};
 const tripName=(id,sid)=>{const t=trips().find(x=>x.id===id);return sid==="days"?"Day by day":t?.stops.find(s=>s.id===sid)?.name||NAMES.trips};
-const NAMES={todos:"To-dos",lists:"Lists",packages:"Packages",ideas:"Ideas",plans:"Plans",bills:"Bills",calendar:"Calendar",trips:"Trips",devices:"At home"};
+const NAMES={todos:"To-dos",lists:"Lists",packages:"Packages",ideas:"Ideas",plans:"Plans",bills:"Bills",calendar:"Calendar",trips:"Trips",jobs:"Jobs",devices:"At home"};
 const hello=()=>{const h=new Date().getHours();return `${h<5?"Good night":h<12?"Good morning":h<18?"Good afternoon":"Good evening"}, ${esc(who())}`};
 // Half-typed words survive the lists changing underneath, but not a change of page.
 function draw(moved){if(!me||GH?.behind||$("#si")&&err)return;const kept={};if(!moved)document.querySelectorAll('main input[id]:not([type=file]),main select[id],main textarea[id]').forEach(e=>kept[e.id]=e.value);const af=moved?"":document.activeElement?.id;draw2();for(const k in kept){const e=document.getElementById(k);if(e&&kept[k])e.value=kept[k]}if(af)document.getElementById(af)?.focus()}
 addEventListener("online",()=>weather());document.addEventListener("visibilitychange",()=>{if(!document.hidden)wake()});
 let woke=0;function wake(){if(!me||GH?.behind)return;if(!spot()[0])draw();if(keep.get("gh-where")==="me"&&Date.now()-woke>18e5){woke=Date.now();locate()}weather();lookHouse()}
-function draw2(){let [p,...r]=spot();if(!V[p])p="";const name=p==="plans"&&r[0]?T("plan").find(x=>x.id===r[0])?.text:p==="lists"&&r[0]?r[0]:p==="trips"&&r[1]?r[2]||tripName(...r):NAMES[p];
+function draw2(){let [p,...r]=spot();if(!V[p]||(p==="jobs"&&!benMe()))p="";if(p!=="jobs"&&jobsStop){jobsStop();jobsStop=null}const name=p==="plans"&&r[0]?T("plan").find(x=>x.id===r[0])?.text:p==="lists"&&r[0]?r[0]:p==="trips"&&r[1]?r[2]||tripName(...r):NAMES[p];
  app.innerHTML=`<header>${p?`<button class=back aria-label="Back" onclick="H.up()"><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="m15 5-7 7 7 7"/></svg></button><h1 dir=auto>${esc(name)}</h1>`:`<h1>${hello()}</h1>`}<small id=fresh>${esc(fresh())}</small></header><main>${!live&&unsent?`<p class=mu>Your changes are on this device and will be sent when you're back online.</p>`:""}${err?`<p class=err>${esc(err)}</p>`:""}${V[p](...r)}</main>`}
 </script></body></html>
