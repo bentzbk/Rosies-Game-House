@@ -24,8 +24,10 @@ export function mount(el,{db,F}){
     const rows=s.docs.map(d=>({id:d.id,...d.data()}));
     rows.sort((a,b)=>ORDER.indexOf(a.status)-ORDER.indexOf(b.status)||String(b.updated||"").localeCompare(String(a.updated||"")));
     const open=rows.filter(r=>r.status!=="closed").length;
-    const line=rows.length?`${rows.length} ${rows.length===1?"application":"applications"}${open!==rows.length?`, ${open} still open`:""}`:"Nothing here yet.";
-    el.innerHTML=`<div class=cards><div class="card wide"><h2>Applications</h2><p class=mu>${esc(line)}</p>${rows.map(row).join("")}</div></div>`;
+    // A row is an application only once it has an applied date, so the count never claims more than was really sent.
+    const sent=rows.filter(r=>r.applied).length;
+    const line=rows.length?`${rows.length} ${rows.length===1?"tracked role":"tracked roles"}${open!==rows.length?`, ${open} not closed`:""}${sent?` · ${sent} ${sent===1?"application":"applications"} sent`:""}`:"Nothing here yet.";
+    el.innerHTML=`<div class=cards><div class="card wide"><h2>Roles</h2><p class=mu>${esc(line)}</p>${rows.map(row).join("")}</div></div>`;
   },e=>{
     el.innerHTML=e.code==="permission-denied"?'<div class=card><p class=mu>Nothing here.</p></div>':'<div class=card><p class=err>Jobs could not be opened right now.</p></div>';
   });
