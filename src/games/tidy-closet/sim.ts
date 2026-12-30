@@ -60,7 +60,7 @@ export function levelDef(i: number): LevelDef {
     dropEvery: Math.max(4, 6 - Math.floor(k / 3)),
    
     clump: 0.2,
-    name: t(`Closet chaos #${k + 1}`, `בלגן בארון מספר ${k + 1}`),
+    name: t(`Closet chaos #${k + 1}`, `בלגן מספר ${k + 1} בארון`),
   };
 }
 

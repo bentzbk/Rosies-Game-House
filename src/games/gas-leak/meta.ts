@@ -6,6 +6,6 @@ export const meta: GameMeta = {
   title: t('Gas Leak', 'דליפת גז'),
   room: 'living-room',
   spot: 'living-windows',
-  blurb: t('Aim the fans and blow the gas out before it reaches Bentzi.', 'כוונו את המאווררים והעיפו את הגז החוצה לפני שהוא מגיע לבנצי.'),
+  blurb: t('Aim the fans and blow the gas out before it reaches Bentzi.', 'מכוונים את המאווררים ומעיפים את הגז החוצה לפני שהוא מגיע לבנצי.'),
   status: 'ready',
 };

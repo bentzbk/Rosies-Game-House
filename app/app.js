@@ -21,6 +21,7 @@
   // Guests come for the games. The phone and the dashboards hold nothing for them (the lists have locks of their own), so their way leads to the house.
   // `lang` is there once the server has said who this is since owners became equal, so nobody is sent away because of an old note on the device.
   { const p = player(); if (/^(home|dashboards)\//.test(here) && p && 'lang' in p && !p.owner && mem.get('gh-home') !== 'in') { location.replace(root.href); return; } }
+  if (/^dashboards\/(index\.html)?$/.test(here) && !player() && mem.get('gh-home') !== 'in') { location.replace(root.href); return; }
   // Ben and Shay's installed app has shortcuts to the lists; everybody else's has only the house.
   if (mem.get('gh-home') === 'in') { const m = document.querySelector('link[rel=manifest]'); if (m) m.href = new URL('manifest-home.webmanifest', root).href; }
 
@@ -311,7 +312,7 @@
 
   /** "Dec 26, 20:41", or how fresh it is when that is easier. */
   function ago(ms) {
-    if (!ms) return t('never', 'אף פעם');
+    if (!ms) return t('never', 'עוד לא');
     const m = Math.round((Date.now() - ms) / 60_000);
     if (m < 1) return t('just now', 'ממש עכשיו');
     if (m < 60) return t(`${m} min ago`, m === 1 ? 'לפני דקה' : `לפני ${m} דקות`);

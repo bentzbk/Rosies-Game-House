@@ -12,7 +12,7 @@ const OnlineSlugs = lazy(() => import('./OnlineSlugs'));
 
 const go = (hash: string) => { window.location.hash = hash; };
 const toGames = () => go('#/online');
-const pace = (i: Invite) => (i.live ? (i.minutes ? t(`You'd play live, with ${i.minutes} minutes each.`, `משחק חי, ${i.minutes} דקות לכל צד.`) : t("You'd play live.", 'משחק חי.')) : t("You'd play a turn at a time.", 'משחקים תור בכל פעם.'));
+const pace = (i: Invite) => (i.live ? (i.minutes ? t(`You'd play live, with ${i.minutes} minutes each.`, `משחק חי, ${i.minutes} דקות לכל שחקן.`) : t("You'd play live.", 'משחק חי.')) : t("You'd play a turn at a time.", 'משחק בתורות.'));
 
 /** #/t/<id>: one link for a whole game. New people see an invite; its two players see the game. Whoever isn't let in yet meets the front door first (Gate.tsx). */
 export default function TablePage({ id }: { id: string }) {
@@ -43,7 +43,7 @@ export default function TablePage({ id }: { id: string }) {
     <Page title={title} onBack={() => go('#/')}>
       <Panel>
         <p className="text-[21px] leading-tight"><b>{inv.from}</b>{t(` invites you to play ${game}.`, `: הזמנה למשחק ${game}.`)}</p>
-        <p>{pace(inv)}{inv.live && (inv.fromHere ? t(` ${inv.from} is in the game, waiting for you.`, ` ${inv.from} כבר במשחק.`) : t(` You can go in now, even if ${inv.from} isn't there yet.`, ' אפשר להיכנס כבר עכשיו ולחכות בפנים.'))}</p>
+        <p>{pace(inv)}{inv.live && (inv.fromHere ? t(` ${inv.from} is in the game, waiting for you.`, ` ${inv.from} כבר במשחק ומחכה לך.`) : t(` You can go in now, even if ${inv.from} isn't there yet.`, ' אפשר להיכנס כבר עכשיו ולחכות בפנים.'))}</p>
         <Oops>{err}</Oops>
         {me?.standing === 'ok' && <Btn main disabled={busy} onClick={() => void accept()}>{busy ? t('One moment…', 'רק רגע…') : t(`Play as ${me.name}`, `לשחק בשם ${me.name}`)}</Btn>}
       </Panel>

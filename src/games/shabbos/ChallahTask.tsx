@@ -144,7 +144,7 @@ export function ChallahTask({ braid, onChange, showHint }: { braid: BraidState; 
       const left = r.state.target - r.state.crosses.length;
       setMsg(left === 0
         ? tr('Beautiful braid!', 'איזו צמה יפה!')
-        : tr(`Nice! ${left} more cross${left === 1 ? '' : 'es'}.`, `יופי! עוד ${left === 1 ? 'קליעה אחת' : left === 2 ? 'שתי קליעות' : `${left} קליעות`}.`));
+        : tr(`Nice! ${left} more cross${left === 1 ? '' : 'es'}.`, `יופי! עוד ${left === 1 ? 'שזירה אחת' : left === 2 ? 'שתי שזירות' : `${left} שזירות`}.`));
       if (left === 0) sfx.done();
       onChange(r.state);
     } else {

@@ -17,12 +17,12 @@ const ends = (r: Result, seat: SeatNo, name: string) => {
   const them = iso(name), winsHe = `הניצחון הולך ${toHe(name)}.`;
   const won = r.winner === seat;
   switch (r.how) {
-    case 'checkmate': return won ? tr('Checkmate. You win!', 'מט! ניצחתם!') : tr(`Checkmate. ${them} wins.`, `מט. ${winsHe}`);
-    case 'resigned': return won ? tr(`${them} resigned. You win!`, `כניעה של ${them}. ניצחתם!`) : tr(`You resigned. ${them} wins.`, `נכנעתם. ${winsHe}`);
-    case 'time': return won ? tr(`${them} ran out of time. You win!`, `נגמר הזמן של ${them}. ניצחתם!`) : tr(`You ran out of time. ${them} wins.`, `נגמר לכם הזמן. ${winsHe}`);
+    case 'checkmate': return won ? tr('Checkmate. You win!', 'מט! ניצחת!') : tr(`Checkmate. ${them} wins.`, `מט. ${winsHe}`);
+    case 'resigned': return won ? tr(`${them} resigned. You win!`, `כניעה של ${them}. ניצחת!`) : tr(`You resigned. ${them} wins.`, `נכנעת. ${winsHe}`);
+    case 'time': return won ? tr(`${them} ran out of time. You win!`, `נגמר הזמן של ${them}. ניצחת!`) : tr(`You ran out of time. ${them} wins.`, `נגמר לך הזמן. ${winsHe}`);
     case 'stalemate': return tr('Stalemate. A draw.', 'פט. תיקו.');
     case 'agreed': return tr('You agreed on a draw.', 'הסכמתם על תיקו.');
-    default: return r.winner === -1 ? tr('A draw.', 'תיקו.') : won ? tr('You win!', 'ניצחתם!') : tr(`${them} wins.`, winsHe);
+    default: return r.winner === -1 ? tr('A draw.', 'תיקו.') : won ? tr('You win!', 'ניצחת!') : tr(`${them} wins.`, winsHe);
   }
 };
 const mmss = (ms: number) => { const s = Math.max(0, ms) / 1000; return s < 20 ? s.toFixed(1) : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
@@ -46,14 +46,14 @@ export default function OnlineChess({ h, onExit }: { h: TableHandle; onExit: () 
   useEffect(() => { if (!ticking) return; const x = window.setInterval(() => tick((n) => n + 1), 200); return () => window.clearInterval(x); }, [ticking]);
   const left = (s: SeatNo) => t.clock!.left[s] - (ticking && t.toMove === s && !shown ? performance.now() - h.at : 0);
 
-  useEffect(() => { const old = document.title; if (mine) document.title = `${tr('Your move', 'התור שלכם')} · ${old}`; return () => { document.title = old; }; }, [mine]);
+  useEffect(() => { const old = document.title; if (mine) document.title = `${tr('Your move', 'התור שלך')} · ${old}`; return () => { document.title = old; }; }, [mine]);
   // straight on to the rematch for whoever is still looking at the finished board when it's their own tap
   const [asked, setAsked] = useState(false);
   useEffect(() => { if (asked && t.rematch) window.location.hash = `#/t/${t.rematch}`; }, [asked, t.rematch]);
 
   const move = (m: Move) => { setAhead({ n: t.turn, pos: apply(c.pos, m), m }); h.send({ t: 'move', n: t.turn, from: m.from, to: m.to, ...(m.promo ? { promo: m.promo } : {}) }); };
   const waiting = tr(`Waiting for ${iso(them)}`, `מחכים ${toHe(them)}`);
-  const banner = over ? ends(t.result!, seat, them) : !on ? '' : shown ? waiting : mine ? (inCheck(c.pos) ? tr('Your move. You are in check.', 'התור שלכם. שח!') : tr('Your move', 'התור שלכם')) : waiting;
+  const banner = over ? ends(t.result!, seat, them) : !on ? '' : shown ? waiting : mine ? (inCheck(c.pos) ? tr('Your move. You are in check.', 'התור שלך. שח!') : tr('Your move', 'התור שלך')) : waiting;
   const nudge = `https://wa.me/?text=${encodeURIComponent(`${t.live ? tr("I'm in our chess game. Come and play", 'כבר נכנסתי למשחק השחמט שלנו, מחכה לך') : tr('Your move in our chess game', 'תורך במשחק השחמט שלנו')}: ${linkTo(`#/t/${t.id}`)}`)}`;
   const rematch = () => { if (t.rematch) window.location.hash = `#/t/${t.rematch}`; else { setAsked(true); h.send({ t: 'rematch' }); } };
 
@@ -68,7 +68,7 @@ export default function OnlineChess({ h, onExit }: { h: TableHandle; onExit: () 
     </div>
   );
   return (
-    <Shell title={t.live ? tr('Live chess', 'שחמט בזמן אמת') : tr('Chess by turns', 'שחמט לפי תורות')} left={<ExitButton onExit={onExit} label={tr('GAMES', 'משחקים')} />} right={<button className="cx-btn" style={{ padding: '4px 12px' }} onClick={() => setFlip(!flip)}>{tr('Flip', 'לסובב')}</button>}>
+    <Shell title={t.live ? tr('Live chess', 'שחמט חי') : tr('Chess by turns', 'שחמט בתורות')} left={<ExitButton onExit={onExit} label={tr('GAMES', 'משחקים')} />} right={<button className="cx-btn" style={{ padding: '4px 12px' }} onClick={() => setFlip(!flip)}>{tr('Flip', 'לסובב')}</button>}>
       <div className="w-full max-w-[480px] mx-auto px-2 pb-6">
         {h.link !== 'on' && <p role="status" className="text-center text-sm py-1 rounded bg-[#5a3c22]">{tr('Reconnecting… Nothing is lost.', 'מתחברים מחדש… שום דבר לא הלך לאיבוד.')}</p>}
         {(t.phase === 'open' || t.phase === 'wait') && <div className="my-2"><Waiting t={t} seat={seat} onExit={onExit} /></div>}
@@ -85,7 +85,7 @@ export default function OnlineChess({ h, onExit }: { h: TableHandle; onExit: () 
         <div className="flex justify-center gap-2 mt-3 flex-wrap">
           {on && (t.live ? !t.here[other(seat)] : !mine) && <a className="cx-btn" href={nudge} target="_blank" rel="noopener noreferrer">{tr('Nudge on WhatsApp', 'תזכורת בוואטסאפ')}</a>}
           {on && !sure && t.draw === null && <button className="cx-btn" onClick={() => h.send({ t: 'draw', yes: true })}>{tr('Offer a draw', 'להציע תיקו')}</button>}
-          {on && !sure && t.draw === seat && <span className="self-center text-sm opacity-80">{tr('Draw offered', 'הצעתם תיקו')}</span>}
+          {on && !sure && t.draw === seat && <span className="self-center text-sm opacity-80">{tr('Draw offered', 'הצעת תיקו')}</span>}
           {on && !sure && <button className="cx-btn" onClick={() => setSure(true)}>{tr('Resign', 'להיכנע')}</button>}
           {on && sure && <><button className="cx-btn cx-main" onClick={() => h.send({ t: 'resign' })}>{tr('Yes, resign', 'כן, נכנעים')}</button><button className="cx-btn" onClick={() => setSure(false)}>{tr('Play on', 'ממשיכים לשחק')}</button></>}
         </div>

@@ -3,7 +3,7 @@ import { rosieSprite } from '../map/art';
 import { householdPass } from '../shared/household';
 import { chooseLang, lang, t } from '../shared/kidsMode';
 import { usesHomeLists } from '../shared/testCopy';
-import { appScript, mine, nowAccepting, session, signedElsewhere, useMe } from './api';
+import { appScript, mine, nowAccepting, session, signedElsewhere, stayedOut, useMe } from './api';
 import { Pending, SignIn } from './SignIn';
 import { Btn, Page, Panel } from './ui';
 
@@ -30,7 +30,7 @@ function Rosie() {
 export function Gate({ children }: { children: React.ReactNode }) {
   const me = useMe(), ok = me?.standing === 'ok';
   // Signed in to the home lists on this phone already: the same Google account opens the house
-  const [joining, setJoining] = useState(() => !session() && usesHomeLists() && !!appScript());
+  const [joining, setJoining] = useState(() => !session() && !stayedOut() && usesHomeLists() && !!appScript());
   useEffect(() => {
     if (!joining) return;
     let dead = false;
@@ -43,8 +43,9 @@ export function Gate({ children }: { children: React.ReactNode }) {
     if (!ok) return;
     const look = () => { if (!document.hidden && navigator.onLine) mine().catch(() => {}); };
     look();
-    document.addEventListener('visibilitychange', look);
-    return () => document.removeEventListener('visibilitychange', look);
+    const x = window.setInterval(look, 60_000);
+    window.addEventListener('online', look); document.addEventListener('visibilitychange', look);
+    return () => { window.clearInterval(x); window.removeEventListener('online', look); document.removeEventListener('visibilitychange', look); };
   }, [ok, me?.id]);
   const invited = /^#\/t\/([a-z0-9]{12})$/.exec(window.location.hash)?.[1];
   // whoever came for a friend's game goes straight into it after the yes

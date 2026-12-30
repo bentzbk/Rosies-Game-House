@@ -29,7 +29,7 @@ interface Walker { x: number; y: number; dir: Dir; from: Pt | null; steps: numbe
 interface Dialog { spot: SpotId; games: GameMeta[]; sel: number }
 
 /** The phone on the living room's side table. It is picked up like a game is played, and opens the home dashboard (home/2-index.html). */
-const PHONE: GameMeta = { id: 'phone', title: t('The phone', 'הטלפון'), room: 'living-room', spot: 'living-phone', status: 'ready', blurb: t('Lists, to-dos, trips and hearts for Ben and Shay.', 'רשימות, מטלות, טיולים ולבבות לבן ולשי.') };
+const PHONE: GameMeta = { id: 'phone', title: t('The phone', 'הטלפון'), room: 'living-room', spot: 'living-phone', status: 'ready', blurb: t('Lists, to-dos, trips and hearts for Ben and Shay.', 'הרשימות, המשימות, הטיולים והלבבות של בן ושי.') };
 const roomName = (id: RoomId | null) => ROOMS.find((r) => r.id === id)?.name ?? '';
 
 function loadStart(): { x: number; y: number; dir: Dir } {
@@ -416,7 +416,7 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
               onPointerDown={onMapTap}
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
               style={{ width: view.w * SCALE, height: view.h * SCALE, imageRendering: 'pixelated', touchAction: 'none' }}
-              aria-label={t('House map. Walk Bentzi to a glowing arrow to play a game.', 'מפת הבית. הולכים עם בנצי לחץ הזוהר כדי לשחק.')}
+              aria-label={t('House map. Walk Bentzi to a glowing arrow to play a game.', 'מפת הבית. הולכים עם בנצי אל חץ זוהר כדי לשחק.')}
             />
             {banner && !dialog && (
               <div className={`absolute start-2 top-2 gb-dialog px-2 py-1 font-arcade ${t('text-[8px]', 'text-[12px]')} pointer-events-none`}>{banner}</div>
@@ -451,7 +451,7 @@ function PlayerChip() {
   const { me, games, asks } = useGames();
   const turns = games?.filter((g) => g.phase === 'play' && g.myTurn).length ?? 0;
   return (
-    <a href={asks ? '#/players' : '#/online'} aria-label={asks ? t(`${asks} waiting for a yes`, `${asks} מחכים לאישור`) : t(`Online games, signed in as ${me?.name}${turns ? `, ${turns} waiting for you` : ''}`, `משחקים ברשת, השם שלך: ${me?.name}${turns ? `, ${turns} מחכים לתור שלך` : ''}`)}
+    <a href={asks ? '#/players' : '#/online'} aria-label={asks ? t(`${asks} waiting for a yes`, `מחכים לאישור: ${asks}`) : t(`Online games, signed in as ${me?.name}${turns ? `, ${turns} waiting for you` : ''}`, `משחקים ברשת, השם שלך: ${me?.name}${turns ? `, משחקים שמחכים לך: ${turns}` : ''}`)}
       className={`gb-dialog shrink-0 px-3 py-2 font-arcade ${t('text-[9px]', 'text-[13px]')} max-w-[130px] truncate focus-visible:outline focus-visible:outline-2 focus-visible:outline-white`}
       style={turns || asks ? { background: '#f0c040' } : undefined}>
       {asks ? t(`${asks} to allow`, `${asks} לאישור`) : turns ? `${t('Your turn', 'התור שלך')}${turns > 1 ? ` ×${turns}` : ''}` : me?.name}

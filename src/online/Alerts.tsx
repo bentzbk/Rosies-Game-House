@@ -37,7 +37,7 @@ export function AlertOffer() {
   const can = how === 'off' || how === 'on';
   return (
     <Panel>
-      <Head>{t('TURN ALERTS', 'התראות על תורות')}</Head>
+      <Head>{t('TURN ALERTS', 'התראות על התור שלך')}</Head>
       <p>{can ? t("Want an alert on this phone when it's your turn?", 'לקבל התראה בטלפון הזה כשמגיע התור שלך?') : how === 'install' ? t("To get an alert when it's your turn, add the app first: tap Share, then Add to Home Screen.", 'כדי לקבל התראה כשמגיע התור שלך, קודם מוסיפים את האפליקציה: לוחצים על שיתוף, ואז על הוספה למסך הבית.') : t('Alerts are blocked. Allow notifications for this app in your phone settings.', 'ההתראות חסומות. אפשר לאשר התראות לאפליקציה הזאת בהגדרות הטלפון.')}</p>
       <Oops>{err}</Oops>
       <div className="flex gap-2">

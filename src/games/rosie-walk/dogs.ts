@@ -26,7 +26,7 @@ export const DOGS: DogDef[] = [
     look: L({ coat: '#6b4128', head: '#5d3722', size: 1.08, collar: '#e8b23a' }) },
   { name: t('Zaatar', 'זעתר'), line: t('Yaps. Run when the red circle shows!', 'נבחן קטן. כשמופיע עיגול אדום, בורחים!'), fast: 1, loud: 1.9,
     look: L({ coat: '#b9ab8c', head: '#8b8064', size: 0.88, ear: 'point', tail: 'stub', bandana: '#4d8a4a' }) },
-  { name: t('Limon', 'לימון'), line: t('Gets the zoomies and cannot stop.', 'מקבל שיגעון ריצה ולא מצליח לעצור.'), fast: 1.12, loud: 0,
+  { name: t('Limon', 'לימון'), line: t('Gets the zoomies and cannot stop.', 'חוטף התקף ריצות ולא מצליח לעצור.'), fast: 1.12, loud: 0,
     look: L({ coat: '#edbf5d', head: '#edbf5d', blaze: '#fff6e0', patch: '#fff6e0', leg: 0.55, body: 1.25, ear: 'point', tail: 'stub', collar: '#2f8f86' }) },
   { name: t('Baron', 'ברון'), line: t('A gentleman the size of a sofa, with a bark to match.', 'ג׳נטלמן בגודל של ספה, והנביחה בהתאם.'), fast: 1.14, loud: 2.6,
     look: L({ coat: '#6c7480', head: '#5c6470', size: 1.35, leg: 1.2, ear: 'point', collar: '#e9e2cf' }) },

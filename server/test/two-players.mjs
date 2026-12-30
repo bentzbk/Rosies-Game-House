@@ -145,7 +145,7 @@ ok((await call('tables', { body: { kind: 'chess', live: false } })).status === 4
 // ---- chess, one turn at a time
 let id = (await call('tables', { token: ann.token, body: { kind: 'chess', live: false, seat: 0 } })).id;
 let inv = await call('tables/' + id);
-ok(!JSON.stringify(inv).includes('@'), 'an invite carries no email'); ok(inv.from === ann.name && inv.phase === 'open' && inv.mySeat === null, 'someone new sees who invited them before signing in');
+ok(!JSON.stringify(inv).includes('@'), 'an invite carries no email'); ok(inv.from === 'A friend' && !inv.fromHere && inv.phase === 'open' && inv.mySeat === null, 'before the yes an invite names nobody');
 ok((await call(`tables/${id}/join`, { method: 'POST' })).status === 401, 'taking an invite needs sign-in');
 ok((await call(`tables/${id}/join`, { method: 'POST', token: bob.token })).ok, 'Bob takes the invite');
 ok((await call(`tables/${id}/join`, { method: 'POST', token: eve.token })).status === 409, 'the invite works once');
@@ -176,8 +176,8 @@ await a.until((s) => s.table.result?.how === 'agreed', 'the agreed draw'); a.bye
 // ---- chess, live
 id = (await call('tables', { token: ann.token, body: { kind: 'chess', live: true, minutes: 5, seat: 1 } })).id;
 a = new Seat(ann, id); await a.ready; await a.until((s) => s.table?.phase === 'open', 'Ann in the game before anyone took the invite'); ok(!a.table.clock.running && a.table.seats[0] === null && a.table.here[1], 'she waits inside it');
-ok((await call('tables/' + id)).fromHere === true, 'the invite says she is there');
-a.say({ t: 'away' }); await sleep(100); ok((await call('tables/' + id)).fromHere === false, 'and when her screen goes off');
+ok((await call('tables/' + id, { token: eve.token })).fromHere === true, 'the invite says she is there');
+a.say({ t: 'away' }); await sleep(100); ok((await call('tables/' + id, { token: eve.token })).fromHere === false, 'and when her screen goes off');
 await call(`tables/${id}/join`, { method: 'POST', token: bob.token }); await a.until((s) => s.table.phase === 'play', 'the start, though her screen is off');
 b = new Seat(bob, id); await b.ready; await b.until((s) => s.table?.phase === 'play', 'the start for Bob'); ok(!b.table.clock.running && b.table.met === false && !b.table.here[1], 'no clock runs while she is away');
 await sleep(600); b.say({ t: 'move', n: 0, from: sq('g1'), to: sq('f3') }); await b.until((s) => s.table.turn === 1, 'his first move without her'); ok(b.table.clock.left[0] === 300_000 && !b.table.clock.running, 'which costs him no time');
@@ -236,6 +236,13 @@ await a.until((s) => s.table.phase === 'over' && s.table.result.winner === 0 && 
 ok((await call('tables/' + openId)).status === 404, "Eve's open invite is gone"); ok((await call(`tables/${id}/join`, { method: 'POST', token: eve.token })).status === 403, 'Eve cannot come back');
 const late = new Seat(eve, id); await late.ready; await late.until((s) => s.log.some((m) => m.t === 'gone'), 'Eve to stay out'); ok(!late.table, 'and sees no board');
 a.say({ t: 'rematch' }); await a.until((s) => s.log.some((m) => m.t === 'no'), 'no rematch with someone who is gone'); a.bye();
+// ---- and someone whose game was over, but still open on their screen
+{
+  const fay = await player('Fay'), g = (await call('tables', { token: ann.token, body: { kind: 'chess', live: false, seat: 0 } })).id; await call(`tables/${g}/join`, { method: 'POST', token: fay.token });
+  const f = new Seat(fay, g), n = new Seat(ann, g); await f.ready; await n.ready; await f.until((s) => s.table, 'the board'); await n.until((s) => s.table, 'the board'); f.say({ t: 'resign' }); await n.until((s) => s.table.phase === 'over', 'the end');
+  await decide(fay.id, 'no'); await f.until((s) => s.ws.readyState > 1, 'Fay to be shown out of the finished game too');
+  ok(!(await call('me', { token: ann.token })).games.some((x) => x.phase !== 'over' && x.opponent === fay.name), 'and starts no new one'); n.bye();
+}
 google.close();
 console.log(`Two players, two connections: ${passed} checks passed against ${BASE}`);
 process.exit(0);

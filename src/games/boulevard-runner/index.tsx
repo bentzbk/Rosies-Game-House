@@ -30,7 +30,7 @@ const REVIEW = (() => {
 })();
 
 const POWER_LABEL: Record<string, string> = {
-  board: t('🛹 Skateboard', '🛹 סקייטבורד'), magnet: t('🧲 Treat magnet', '🧲 מגנט חטיפים'), mult: t('⭐ x2 score', '⭐ ניקוד x2'), balloon: t('🎈 Balloon', '🎈 בלון'), spring: t('👟 Spring booties', '👟 נעליים קופצות'),
+  board: t('🛹 Skateboard', '🛹 סקייטבורד'), magnet: t('🧲 Treat magnet', '🧲 מגנט חטיפים'), mult: t('⭐ x2 score', '⭐ ניקוד x2'), balloon: t('🎈 Balloon', '🎈 בלון'), spring: t('👟 Spring booties', '👟 נעלי קפיץ'),
 };
 
 const CSS = `
@@ -60,7 +60,7 @@ function hitLine(o: Obstacle | null): string {
     case 'bike': return t('Bonk! A bike rider on the promenade.', 'בום! מישהו רוכב כאן על אופניים.');
     case 'walker': return t('Bumped into a pedestrian! Swipe up to jump over people, or change lanes.', 'נתקלנו בעוברי אורח! מחליקים למעלה כדי לקפוץ מעליהם, או מחליפים נתיב.');
     case 'bar': return t('Bonk! Swipe down to duck under low branches and barriers.', 'בום! מחליקים למטה כדי להתכופף מתחת לענפים נמוכים ומחסומים.');
-    case 'branch': return t('A branch at roof height! Swipe down to duck while riding a tram.', 'ענף בגובה הגג! מחליקים למטה כדי להתכופף בזמן רכיבה על רכבת.');
+    case 'branch': return t('A branch at roof height! Swipe down to duck while riding a tram.', 'ענף בגובה הגג! גם על גג הרכבת מחליקים למטה כדי להתכופף.');
     default: return t('Tripped! Swipe up to jump the low stuff.', 'אופס, מעדנו! מחליקים למעלה כדי לקפוץ מעל דברים נמוכים.');
   }
 }
@@ -249,7 +249,7 @@ export default function Game({ onExit }: GameProps) {
           else if (e === 'powerEnd') sfx.current.pop();
           else if (e === 'shield') { sfx.current.shield(); a.shake = 0.6; }
           else if (e === 'park') { sfx.current.fanfare(); showBanner(t('Charles Clore Park!', 'פארק צ׳ארלס קלור!'), t('The sea! +500', 'הים! \u200e+500')); }
-          else if (e === 'lap') { sfx.current.power(); showBanner(t('Back to HaBesht', 'חזרה לבעש״ט'), t(`Lap ${run.lap + 1} · faster!`, `סיבוב ${run.lap + 1} · יותר מהר!`)); }
+          else if (e === 'lap') { sfx.current.power(); showBanner(t('Back to HaBesht', 'חזרה לרחוב הבעש״ט'), t(`Lap ${run.lap + 1} · faster!`, `סיבוב ${run.lap + 1} · יותר מהר!`)); }
         }
         if (run.crashed) {
           a.crashT += dt;

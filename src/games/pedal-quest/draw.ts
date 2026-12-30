@@ -382,7 +382,7 @@ export function drawWorld(g: CanvasRenderingContext2D, W: number, H: number, lv:
     g.beginPath(); g.roundRect(x - w / 2, y - sc * 0.6, w, sc * 1.1, sc * 0.5); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#333'; g.stroke();
     g.fillStyle = '#222'; g.fillText(text, x, y + sc * 0.15); g.restore();
   };
-  if (eggs.ben) bubble(bx, say('Go Shay! Bring coffee!', 'יאללה שי! תביא קפה!'), 3.9);
+  if (eggs.ben) bubble(bx, say('Go Shay! Bring coffee!', 'יאללה שי! לא לשכוח קפה!'), 3.9);
   if (eggs.rosie) bubble(rx, say('Woof!', 'הב הב!'), 2.6);
   // stars
   lv.stars.forEach((s, i) => {

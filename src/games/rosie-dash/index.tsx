@@ -137,8 +137,8 @@ export default function Game({ onExit }: GameProps) {
         for (let i = 0; i < n; i++) r.step(dt / n, inp);
         for (const e of r.events.splice(0)) {
           if (e === 'loop') say(t('LOOP!', 'לולאה!'));
-          else if (e === 'spring') say(t('SPRING!', 'בוינג!'));
-          else if (e === 'cat') say(t('Cat bonked!', 'בונק! חתול!'));
+          else if (e === 'spring') say(t('SPRING!', 'בוינננג!'));
+          else if (e === 'cat') say(t('Cat bonked!', 'ביי ביי, חתול!'));
           else if (e === 'hurt') say(t('Bones everywhere!', 'עצמות עפות לכל עבר!'));
           else if (e === 'win') {
             const old = load<Record<string, Best>>(meta.id, 'bests', {}), b = old[lv.id];
@@ -214,8 +214,8 @@ export default function Game({ onExit }: GameProps) {
               <div className="text-[14px] mt-2 leading-snug">
                 {isHebrew() ? (
                   <>
-                    דוהרים עם רוזי בחמש שכונות ביפו. אוספים עצמות 🦴, קופצים על חתולים 🐈 ומגיעים לסוף. צוברים מהירות בירידות ונכנסים מהר ללולאות. הקפיצים מעיפים קדימה ולמעלה. נתקעתם בחתול? העצמות מתפזרות, אז אוספים אותן בחזרה. בלי עצמות, חתול אחד מסיים את הריצה.
-                    <b> {ARROWS}</b> לרוץ, <b>קפיצה</b> (גם מסלקת חתולים), <b>גלגול</b> להתגלגל. במקלדת: חצים או WASD, רווח, Shift, ו־R כדי להתחיל מחדש.
+                    דוהרים עם רוזי בחמש שכונות ביפו. אוספים עצמות 🦴, קופצים על חתולים 🐈 ומגיעים לסוף. צוברים מהירות בירידות ונכנסים מהר ללולאות. הקפיצים מעיפים קדימה ולמעלה. נתקלתם בחתול? העצמות מתפזרות, אז אוספים אותן בחזרה. בלי עצמות, חתול אחד מסיים את הריצה.
+                    <b> {ARROWS}</b> כדי לרוץ, <b>קפיצה</b> כדי לקפוץ (וגם לסלק חתולים), <b>גלגול</b> כדי להתגלגל. במקלדת: חצים או WASD, רווח, Shift, ו־R כדי להתחיל מחדש.
                   </>
                 ) : (
                   <>

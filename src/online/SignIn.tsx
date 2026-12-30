@@ -26,7 +26,7 @@ export function SignIn({ why }: { why: string }) {
         <G />{busy ? t('Opening Google…', 'פותחים את Google…') : t('Sign in with Google', 'כניסה עם Google')}
       </button>
       <Oops>{err}</Oops>
-      <p className="text-[15px] opacity-80">{t("Ben, Shay and the admins they choose see your Google name and email. Other players only see the name you play under.", 'בן, שי והמנהלים שהם בוחרים רואים את השם והמייל שלך ב־Google. שאר השחקנים רואים רק את השם שלך במשחק.')} <a className="underline" href="privacy.html">{t('What we keep', 'מה אנחנו שומרים')}</a></p>
+      <p className="text-[15px] opacity-80">{t("Ben, Shay and the admins they choose see your Google name and email. Other players only see the name you play under.", 'בן, שי והמנהלים שהם בוחרים רואים את השם והמייל שלך ב־Google. שאר השחקנים רואים רק את השם שלך במשחק.')} <a className="underline" href="privacy.html">{t('What we keep', 'איזה מידע נשמר')}</a></p>
     </Panel>
   );
 }
@@ -64,7 +64,7 @@ export function Pending() {
           <p>{t('You can close this page and open the same link later. You only need the yes once.', 'אפשר לסגור את הדף ולפתוח את אותו קישור אחר כך. צריך אישור רק פעם אחת.')}</p>
           <WhatsApp text={t(`I'd like to play in Rosie's Game House. I signed in as ${me.name}. You can say yes here:`, `אני רוצה לשחק בבית המשחקים של רוזי. נכנסתי בשם ${me.name}. אפשר לאשר כאן:`)} link={linkTo('#/players')} label={t('Remind them on WhatsApp', 'תזכורת בוואטסאפ')} />
         </>
-      ) : <><h2 className="text-[21px] leading-tight">{t("This account can't come in.", 'החשבון הזה לא יכול להיכנס.')}</h2><p>{t(`You're signed in as ${me.name}. If that's a mistake, ask Ben or Shay.`, `נכנסת בשם ${me.name}. אם זו טעות, אפשר לפנות לבן או לשי.`)}</p></>}
+      ) : <><h2 className="text-[21px] leading-tight">{t("This account can't come in.", 'אי אפשר להיכנס עם החשבון הזה.')}</h2><p>{t(`You're signed in as ${me.name}. If that's a mistake, ask Ben or Shay.`, `נכנסת בשם ${me.name}. אם זו טעות, אפשר לפנות אל בן או שי.`)}</p></>}
       <Btn onClick={() => void signOut()}>{isNew ? t('Use another account', 'כניסה עם חשבון אחר') : t('Sign out', 'יציאה מהחשבון')}</Btn>
     </Panel>
   );

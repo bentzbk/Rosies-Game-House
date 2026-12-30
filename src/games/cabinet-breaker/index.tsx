@@ -268,7 +268,7 @@ export default function Game({ onExit }: GameProps) {
               <p className="text-[16px] mt-3 leading-snug">
                 {t(
                   'Drag the bamboo board along the counter, bounce the lemon and smash everything off the shelves: the pink French press, the clay pot, the air fryer… Catch falling lemons (a spare one at four refills a lost lemon), tahini, coffee and Tabasco for surprises, plus the milk carton for a 30-second egg-catching fridge raid, and squish slugs and cockroaches for a bonus!',
-                  'גוררים את קרש הבמבוק לאורך השיש, מקפיצים את הלימון ומנפצים כל מה שעל המדפים: קנקן הקפה הוורוד, סיר החרס, האייר פרייר… תופסים לימונים נופלים (כשיש כבר ארבעה, עוד אחד מחזיר לימון שאבד). טחינה, קפה וטבסקו עושים הפתעות, קרטון חלב פותח 30 שניות של תפיסת ביצים במקרר, ועל מעיכת חשופיות וג׳וקים יש בונוס!',
+                  'גוררים את קרש הבמבוק לאורך השיש, מקפיצים את הלימון ומנפצים כל מה שעל המדפים: קנקן הקפה הוורוד, סיר החרס, האייר פרייר… תופסים לימונים נופלים (כשיש כבר ארבעה, לימון נוסף מחזיר אחד שאבד). טחינה, קפה וטבסקו עושים הפתעות, קרטון חלב פותח 30 שניות של תפיסת ביצים במקרר, ועל מעיכת חשופיות וג׳וקים יש בונוס!',
                 )}
               </p>
               <div className="text-[15px] mt-3">
@@ -287,7 +287,7 @@ export default function Game({ onExit }: GameProps) {
             <Overlay>
               <div className="text-[13px] font-semibold tracking-wide text-[#9a7432]">{t(`LEVEL ${hud.level + 1} CLEARED`, `שלב ${hud.level + 1} הושלם!`)}</div>
               <h2 className="text-[30px] font-bold leading-none mt-1">{t('Shelves empty!', 'המדפים ריקים!')}</h2>
-              <div className="text-[15px] mt-2 opacity-80">{t(`“${level.name}” is in pieces.`, `״${level.name}״: הכול התנפץ לחתיכות.`)}</div>
+              <div className="text-[15px] mt-2 opacity-80">{t(`“${level.name}” is in pieces.`, `״${level.name}״: הכול התנפץ לרסיסים.`)}</div>
               <Stats score={hud.score} best={best} newBest={newBest} extra={t(`Clear bonus +${bonus}`, `בונוס סיום \u200e+${bonus}`)} />
               <button className="cb-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={next}>
                 {t('NEXT LEVEL', 'לשלב הבא')}

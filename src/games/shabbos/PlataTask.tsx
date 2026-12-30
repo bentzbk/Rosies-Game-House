@@ -89,7 +89,7 @@ export function PlataTask({ plata, plateW, margin, onChange, showHint, onTopple 
           return { id, x: p.x, y: p.y, dir: p.x >= 0 ? 1 : -1, key: ++fallKey.current };
         }),
       );
-      setMsg(r.reason === 'dome' ? tr('Nothing stays on a round top!', 'על משהו עגול שום דבר לא עומד!') : r.reason === 'off-plate' ? tr('That hangs off the plata!', 'זה כבר מחוץ לפלטה!') : tr('Too wobbly, it toppled!', 'התנדנד, התנדנד ונפל!'));
+      setMsg(r.reason === 'dome' ? tr('Nothing stays on a round top!', 'על משהו עגול שום דבר לא מחזיק!') : r.reason === 'off-plate' ? tr('That hangs off the plata!', 'זה כבר מחוץ לפלטה!') : tr('Too wobbly, it toppled!', 'התנדנד, התנדנד ונפל!'));
     } else {
       sfx.thud();
       const left = ITEMS.length - r.placed.length;

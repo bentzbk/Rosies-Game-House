@@ -206,7 +206,7 @@ function TidyCloset({ onExit }: GameProps) {
               <button
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={toggleMute}
-                aria-label={muted ? t('Sound on', 'הפעלת צליל') : t('Mute', 'השתקת הצליל')}
+                aria-label={muted ? t('Sound on', 'להפעיל צליל') : t('Mute', 'להשתיק')}
                 className="w-8 h-8 rounded-lg bg-[#fff9ef] text-[#2b2140] border-2 border-[#2b2140] flex items-center justify-center text-[15px] shadow-[0_3px_0_#2b2140]"
               >
                 {muted ? '🔇' : '🔊'}
@@ -230,7 +230,7 @@ function TidyCloset({ onExit }: GameProps) {
               <p className="text-[16px] mt-3 leading-snug">
                 {extra('bonus-help', t(
                   'Point where you want to throw and let go. Three or more of the same thing touching fold away, and anything left hanging from nothing falls to Rosie. Tap the basket to swap. Clear 6 in one throw to earn a golden bone for Rosie!',
-                  'מכוונים לאן רוצים לזרוק ומשחררים. שלושה או יותר מאותו סוג שנוגעים זה בזה מתקפלים ונעלמים, ומה שנשאר תלוי באוויר נופל לרוזי. לוחצים על הסל כדי להחליף. מי שמפנה 6 בזריקה אחת מקבל עצם זהב לרוזי!',
+                  'מכוונים לאן רוצים לזרוק ומשחררים. שלושה או יותר מאותו סוג שנוגעים זה בזה מתקפלים ונעלמים, ומה שנשאר תלוי באוויר נופל לרוזי. לוחצים על הסל כדי להחליף. מעיפים 6 בזריקה אחת? רוזי מקבלת עצם זהב!',
                 ))}
               </p>
               <p className="text-[14px] mt-2 opacity-80">{t("The rod drops every few throws. Don't let the pile pass the red line.", 'המוט יורד כל כמה זריקות. לא נותנים לערימה לעבור את הקו האדום.')}</p>
@@ -271,7 +271,7 @@ function TidyCloset({ onExit }: GameProps) {
               </div>
               <Stats score={hud.score} best={best} newBest={newBest} extra={t(`Tidy bonus +${result.bonus}`, `בונוס סדר \u200e+${result.bonus}`)} />
               <button className="tc-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={() => begin(lv + 1, hud.score)}>
-                {t('NEXT LEVEL', 'השלב הבא')}
+                {t('NEXT LEVEL', 'לשלב הבא')}
               </button>
               <SocialPostButton className="tc-btn mt-2 w-full py-2 text-[15px] bg-[#fff9ef]" />
               <button className="tc-btn mt-3 w-full py-2 text-[16px] bg-[#fff9ef]" onClick={onExit}>
@@ -283,7 +283,7 @@ function TidyCloset({ onExit }: GameProps) {
           {screen === 'over' && (
             <Overlay>
               <div className="text-[13px] font-semibold tracking-wide text-[#c0392b]">{t("THE DOOR WON'T CLOSE", 'הדלת לא נסגרת')}</div>
-              <h2 className="text-[30px] font-bold leading-none mt-1">{t('Closet overflow!', 'הארון מלא מדי!')}</h2>
+              <h2 className="text-[30px] font-bold leading-none mt-1">{t('Closet overflow!', 'הארון מתפוצץ!')}</h2>
               <div className="text-[15px] mt-2 opacity-80">{t(`Level ${lv + 1}: ${def.name}`, `שלב ${lv + 1}: ${def.name}`)}</div>
               <Stats score={hud.score} best={best} newBest={newBest} />
               <button className="tc-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={() => begin(lv, engineRef.current?.st.startScore ?? 0)}>

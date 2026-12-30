@@ -64,7 +64,7 @@ function Account({ home, onHome }: { home: string | null | undefined; onHome: (e
   const run = async (f: () => Promise<unknown>) => { setBusy(true); setErr(''); try { await f(); } catch (e) { setErr(/popup-closed|cancelled/.test(String((e as { code?: string }).code)) ? t('You closed Google before it was done.', 'החלון של Google נסגר לפני הסוף.') : (e as Error).message); } setBusy(false); };
   // Ben and Shay's lists keep a sign-in of their own
   const lists = () => run(async () => { await householdSignIn(); onHome(await household()); window.location.href = 'home/'; });
-  const out = () => run(async () => { await signOut(); if (home) window.location.href = 'home/#signout'; else window.location.hash = '#/'; });
+  const out = () => run(async () => { await signOut(); if (home || usesHomeLists()) window.location.href = 'home/#signout'; else window.location.hash = '#/'; });
   if (!me) return null;
   return (
     <Panel>
@@ -82,11 +82,11 @@ function Account({ home, onHome }: { home: string | null | undefined; onHome: (e
       {me.owner && home === null && app && !app.test && <Btn main disabled={busy} onClick={() => void lists()}>{busy ? t('One moment…', 'רק רגע…') : t('Sign in to your lists', 'כניסה לרשימות שלכם')}</Btn>}
       <Oops>{err}</Oops>
       <div className="flex gap-2">
-        <Btn className="flex-1" onClick={() => { setDraft(draft === null ? me.name : null); setErr(''); }}>{draft === null ? t('Change name', 'לשנות שם') : t('Never mind', 'לא משנה')}</Btn>
-        <Btn className="flex-1" disabled={busy} onClick={() => void out()}>{t('Sign out', 'יציאה')}</Btn>
+        <Btn className="flex-1" onClick={() => { setDraft(draft === null ? me.name : null); setErr(''); }}>{draft === null ? t('Change name', 'לשנות שם') : t('Never mind', 'ביטול')}</Btn>
+        <Btn className="flex-1" disabled={busy} onClick={() => void out()}>{t('Sign out', 'יציאה מהחשבון')}</Btn>
       </div>
       {me.admin && <Btn onClick={() => { window.location.hash = '#/players'; }}>{t('Users', 'משתמשים')}</Btn>}
-      <a className="underline text-[15px]" href="privacy.html">{t('What we keep about players', 'מה אנחנו שומרים על שחקנים')}</a>
+      <a className="underline text-[15px]" href="privacy.html">{t('What we keep about players', 'איזה מידע נשמר על שחקנים')}</a>
     </Panel>
   );
 }
@@ -164,7 +164,7 @@ function Sound() {
   return (
     <Panel>
       <Head>{t('SOUND', 'צלילים')}</Head>
-      <Switch label={t('Sound in the games', 'צלילים במשחקים')} note={mixed ? t('Off in some games. Each game has its own button too.', 'כבוי בחלק מהמשחקים. יש גם כפתור בכל משחק.') : t('Each game has its own button too.', 'יש גם כפתור בכל משחק.')} on={on} onFlip={(yes) => { for (const id of ids.current) save(id, 'muted', !yes); setOn(yes); setMixed(false); }} />
+      <Switch label={t('Sound in the games', 'צלילים במשחקים')} note={mixed ? t('Off in some games. Each game has its own button too.', 'כבויים בחלק מהמשחקים. יש גם כפתור בכל משחק.') : t('Each game has its own button too.', 'יש גם כפתור בכל משחק.')} on={on} onFlip={(yes) => { for (const id of ids.current) save(id, 'muted', !yes); setOn(yes); setMixed(false); }} />
       {mixed && <Btn onClick={() => { for (const id of ids.current) save(id, 'muted', false); setOn(true); setMixed(false); }}>{t('Turn it on in all of them', 'להפעיל בכולם')}</Btn>}
     </Panel>
   );

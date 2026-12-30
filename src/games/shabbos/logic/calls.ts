@@ -54,7 +54,7 @@ export const LINES: Line[] = [
     replies: [
       { text: t('She is perfect. Sends kisses. Bye Mom!', 'היא מושלמת. שולחת נשיקות. ביי אמא!'), wrap: true },
       { text: t('She ate a whole kugel last week, let me tell you...', 'בשבוע שעבר היא אכלה קוגל שלם, תשמעי סיפור...'), wrap: false },
-      { text: t('Want me to put her on the phone?', 'להביא אותה לטלפון?'), wrap: false },
+      { text: t('Want me to put her on the phone?', 'רוצה לדבר איתה?'), wrap: false },
     ],
   },
   {

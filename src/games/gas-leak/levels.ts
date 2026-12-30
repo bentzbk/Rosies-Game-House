@@ -82,7 +82,7 @@ export const LEVELS: Level[] = [
   level({
     id: 1,
     name: t('First Whiff', 'ריח ראשון'),
-    tip: t('Gas keeps going straight. Blow it up, then left out of the window.', 'הגז ממשיך ישר. נושפים אותו למעלה, ואז שמאלה והחוצה מהחלון.'),
+    tip: t('Gas keeps going straight. Blow it up, then left out of the window.', 'הגז ממשיך ישר. מעיפים אותו למעלה, ואז שמאלה והחוצה מהחלון.'),
     open: ALL,
     fans: 2,
     pace: { startMs: 2000, minMs: 800 },
@@ -104,7 +104,7 @@ export const LEVELS: Level[] = [
   level({
     id: 2,
     name: t('Down Low', 'הכי למטה'),
-    tip: t('Any open window or door will do.', 'כל חלון או דלת פתוחים מתאימים.'),
+    tip: t('Any open window or door will do.', 'כל חלון פתוח או דלת פתוחה יספיקו.'),
     open: ALL,
     fans: 2,
     ac: null,
@@ -125,7 +125,7 @@ export const LEVELS: Level[] = [
   level({
     id: 3,
     name: t('Window Stuck', 'חלון תקוע'),
-    tip: t('The top window is jammed. Weave the gas through the room.', 'החלון העליון נתקע. מפתלים את הגז דרך החדר.'),
+    tip: t('The top window is jammed. Weave the gas through the room.', 'החלון העליון נתקע. מעבירים את הגז בזיגזג דרך החדר.'),
     open: { window: false, door: true, acWindow: true },
     fans: 3,
     ac: null,
@@ -167,7 +167,7 @@ export const LEVELS: Level[] = [
   level({
     id: 5,
     name: t('Namaste', 'נמסטה'),
-    tip: t("Shai's doing yoga... with a candle! Bentzi's out, so keep the gas off that flame. The AC blows out of its window.", 'שי עושה יוגה... עם נר! בנצי לא בבית, אז רק שומרים שהגז לא יגיע ללהבה. המזגן נושף החוצה מהחלון שלו.'),
+    tip: t("Shai's doing yoga... with a candle! Bentzi's out, so keep the gas off that flame. The AC blows out of its window.", 'שי עושה יוגה... עם נר! בנצי לא בבית, אז העיקר שהגז לא יגיע ללהבה. המזגן נושף החוצה מהחלון שלו.'),
     open: ACW,
     fans: 3,
     ac: { dir: W, s: 3 },
@@ -314,7 +314,7 @@ export const LEVELS: Level[] = [
   level({
     id: 12,
     name: t('Last Candle', 'הנר האחרון'),
-    tip: t("Everyone's home and everything's on. Every fan counts.", 'כולם בבית והכול דולק. כל מאוורר חשוב.'),
+    tip: t("Everyone's home and everything's on. Every fan counts.", 'כולם בבית והכול דולק. כל מאוורר קובע.'),
     open: ACW,
     fans: 5,
     ac: { dir: E, s: 1 },

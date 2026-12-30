@@ -19,7 +19,7 @@ export function HeartButton() {
     if (!here.current) return;
     setGoing(false);
     if (r.sent) setSent((n) => n + 1);
-    const came = r.waiting && r.last ? t(` ${r.waiting === 1 ? 'A heart' : `${r.waiting} hearts`} from ${r.last.first} ${r.waiting === 1 ? 'was' : 'were'} waiting for you.`, r.waiting === 1 ? ` וגם לב אחד מ־${r.last.first} חיכה לך כאן.` : ` וגם ${r.waiting} לבבות מ־${r.last.first} חיכו לך כאן.`) : '';
+    const came = r.waiting && r.last ? t(` ${r.waiting === 1 ? 'A heart' : `${r.waiting} hearts`} from ${r.last.first} ${r.waiting === 1 ? 'was' : 'were'} waiting for you.`, r.waiting === 1 ? ` וגם לב אחד מאת ${r.last.first} חיכה לך כאן.` : ` וגם ${r.waiting} לבבות מאת ${r.last.first} חיכו לך כאן.`) : '';
     if (r.text) app!.say(r.text + came, { ms: 6000 });
   };
   useEffect(() => {

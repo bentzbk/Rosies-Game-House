@@ -56,8 +56,8 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   if (!post && a === 'me' && !id) { const me = await signed(); return json({ me, games: me.standing === 'ok' ? await all.games(me.id) : [], asks: me.admin ? await all.asks() : 0 }); }
   if (a === 'alerts' && !id) {
     if (!post) return json({ key: await all.alertKey() });
-    const { admin } = await signed(), me = await need(), b = await body();
-    open(await all.alertMe(me.id, readSubscription(env, b.sub), b.off !== true, readKinds(b.kinds, ['turns', 'live', 'shopping', 'hearts', ...(admin ? ['asks' as const] : [])])));
+    const b = await body(), me = b.off === true ? await signed() : await need(); // whoever may no longer play can still turn them off
+    open(await all.alertMe(me.id, readSubscription(env, b.sub), b.off !== true, readKinds(b.kinds, ['turns', 'live', 'shopping', 'hearts', 'asks'])));
     if (b.off !== true) open(await all.heartsForPlayer(me.id));
     return json({ ok: true });
   }
@@ -96,11 +96,15 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
     if (!id || !/^[a-z0-9]{12}$/.test(id)) throw new Refuse(404, "This game isn't here any more.");
     if (act === 'ws') return req.headers.get('Upgrade') === 'websocket' ? (table(env, id) as unknown as { fetch(r: Request): Promise<Response> }).fetch(req) : json({ error: 'Not a page.' }, 426);
     if (!post && !act) {
-      const inv = await table(env, id).invite((await all.who(token))?.id ?? null);
+      const who = await all.who(token), inv = await table(env, id).invite(who?.id ?? null);
       if (!inv) throw new Refuse(404, "This invite isn't open any more. Ask for a new one.");
-      return json(inv);
+      // names are for people who were let in
+      return json(who ? inv : { ...inv, from: say('A friend', askedIn(req)), fromHere: false });
     }
-    if (post && act === 'join') { const me = await need(); if (!(await table(env, id).invite(null))) throw new Refuse(404, "This invite isn't open any more. Ask for a new one."); open(await table(env, id).join(me)); return json({ ok: true }); }
+    if (post && act === 'join') { const me = await need(); if (!(await table(env, id).invite(null))) throw new Refuse(404, "This invite isn't open any more. Ask for a new one."); open(await table(env, id).join(me));
+      // blocked in the same moment
+      if (!(await all.who(token))) { await table(env, id).evict(me.id); throw new Refuse(403, "This account can't play here."); }
+      return json({ ok: true }); }
     if (post && act === 'cancel') { const me = await need(); open(await table(env, id).cancel(me.id)); return json({ ok: true }); }
   }
   throw new Refuse(404, 'Nothing here.');

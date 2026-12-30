@@ -487,7 +487,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
           else if (e.phase === 'count') status = t('Get ready to tap fast!', 'מתכוננים ללחוץ מהר!');
           else if (rc.v < 4) status = t('Tap to walk!', 'לוחצים כדי ללכת!');
           else if (pace < 0.72) {
-            status = t('Faster! Tap tap tap!', 'יותר מהר! טפ טפ טפ!');
+            status = t('Faster! Tap tap tap!', 'מהר יותר! עוד ועוד!');
             tone = 'warn';
           } else if (pace < 0.88) {
             status = t('Good pace, keep it up', 'קצב מעולה, ממשיכים ככה');
@@ -521,7 +521,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
           } else if (rc.energy < 0.25) {
             status = t('Hungry! Stop on food', 'רעב! עוצרים על אוכל');
             tone = 'warn';
-          } else status = t('Zoom!', 'זום!');
+          } else status = t('Zoom!', 'טס כמו רוח!');
         }
         const st = U.status[i];
         if (st && st.textContent !== status) {
@@ -803,7 +803,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
             aria-label={turtle ? t('Turtle: tap to step', 'צב: לוחצים כדי לצעוד') : t('Bunny: hold to run', 'ארנב: מחזיקים כדי לרוץ')}
           >
             <span className="yr-big-label">{turtle ? t('TAP', 'לוחצים') : t('HOLD', 'מחזיקים')}</span>
-            <span className="yr-big-sub">{turtle ? t('tap fast & keep going', 'מהר, ובלי להפסיק') : t('let go on food to eat', 'משחררים על אוכל כדי לאכול')}</span>
+            <span className="yr-big-sub">{turtle ? t('tap fast & keep going', 'מהר, ובלי להפסיק') : t('let go on food to eat', 'מגיעים לאוכל? משחררים')}</span>
           </button>
         ) : (
           <div className="flex-1 flex items-center justify-center text-[13px] font-bold opacity-60 px-2 text-center">{t('Computer', 'מחשב')}</div>
@@ -849,7 +849,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
             <button
               className="w-9 h-9 rounded-full border-[3px] flex items-center justify-center text-[15px] bg-[#fbf3e2]"
               style={{ borderColor: ink, boxShadow: `0 3px 0 ${ink}` }}
-              aria-label={muted ? t('Unmute', 'הפעלת צליל') : t('Mute', 'השתקת הצליל')}
+              aria-label={muted ? t('Unmute', 'להפעיל צליל') : t('Mute', 'להשתיק')}
               onClick={() => {
                 sfx.current.unlock();
                 setMuted((m) => !m);
@@ -879,10 +879,10 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
               <h1 className="text-[30px] font-bold leading-none">{t('Turtle vs Bunny', 'צב נגד ארנב')}</h1>
               <div className="text-[13px] font-semibold tracking-[0.25em] opacity-60 mt-1">{t('ONE LAP OF THE YARD', 'סיבוב אחד בחצר')}</div>
               <p className="text-[14px] leading-snug mt-3 text-start">
-                <b>{t('Turtle:', 'צב:')}</b> {t('tap tap tap! The faster you keep tapping, the faster it walks, and it never runs out of energy.', 'טפ טפ טפ! ככל שלוחצים מהר יותר הוא הולך מהר יותר, והכוח שלו לא נגמר אף פעם.')}
+                <b>{t('Turtle:', 'צב:')}</b> {t('tap tap tap! The faster you keep tapping, the faster it walks, and it never runs out of energy.', 'לוחצים בלי הפסקה! ככל שלוחצים מהר יותר הוא הולך מהר יותר, והכוח שלו לא נגמר אף פעם.')}
               </p>
               <p className="text-[14px] leading-snug mt-1.5 text-start">
-                <b>{t('Bunny:', 'ארנב:')}</b> {t('hold to zoom. Let go on a food patch to stop and eat. Run dry and you flop!', 'מחזיקים כדי לזנק. משחררים ליד אוכל כדי לעצור ולאכול. נגמר הכוח? נופלים!')}
+                <b>{t('Bunny:', 'ארנב:')}</b> {t('hold to zoom. Let go on a food patch to stop and eat. Run dry and you flop!', 'מחזיקים כדי לטוס קדימה. כשמגיעים לאוכל, משחררים כדי לעצור ולאכול. נגמר הכוח? נופלים!')}
               </p>
               <div className="flex flex-col gap-2 mt-4">
                 <button className="yr-btn gold text-[18px]" onClick={() => startRace('2p')}>

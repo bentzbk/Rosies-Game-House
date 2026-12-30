@@ -729,7 +729,7 @@ function hittable(e: Ent): boolean {
 const SOAK_AT: Record<Kind, number> = { cat: 3, chicken: 3, bunny: 3, turtle: 3 };
 
 const CAT_SHOUTS = [t('MRRAW!', 'מררראו!'), t('HISSS!', 'חחחסס!'), t('PFFT!', 'פפפט!'), t('MEOW!', 'מיאו!'), t('YOWL!', 'מיאאאו!')];
-const BUNNY_SHOUTS = [t('EEP!', 'איייפ!'), t('HEY!', 'היי!'), t('OI!', 'אוי!')];
+const BUNNY_SHOUTS = [t('EEP!', 'אייק!'), t('HEY!', 'היי!'), t('OI!', 'אוי!')];
 
 function landDrop(g: GameState, d: Drop) {
   const { L } = g;

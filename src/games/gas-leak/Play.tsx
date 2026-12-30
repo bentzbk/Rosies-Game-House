@@ -561,7 +561,7 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
               ? t('Get ready! Fans can go down already.', 'להתכונן! כבר אפשר להניח מאווררים.')
               : phase === 'flowing'
                 ? pressure > 0
-                  ? `${t('Gas is building up! Redirect it!', 'הגז מצטבר! מהר, לכוון אותו אחרת!')} ${'●'.repeat(pressure)}${'○'.repeat(PRESSURE_LIMIT - pressure)}`
+                  ? `${t('Gas is building up! Redirect it!', 'הגז מצטבר! מהר, לשנות לו כיוון!')} ${'●'.repeat(pressure)}${'○'.repeat(PRESSURE_LIMIT - pressure)}`
                   : fansLeft > 0
                     ? t('Tap the floor to place a fan. Tap a fan to aim it.', 'נוגעים ברצפה כדי להניח מאוורר, ובמאוורר כדי לכוון אותו.')
                     : t('No fans left. Tap a fan to re-aim it.', 'נגמרו המאווררים. נוגעים במאוורר כדי לכוון אותו מחדש.')

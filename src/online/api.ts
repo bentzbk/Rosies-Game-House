@@ -32,6 +32,8 @@ function setSession(s: Session | null) {
   try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else { localStorage.removeItem(KEY); localStorage.removeItem('rg-games'); } } catch { /* kept in memory */ }
   window.dispatchEvent(new Event(CHANGED));
 }
+// Another window of the app signed out, changed the account or asked for the clean version.
+if (typeof window !== 'undefined') window.addEventListener('storage', () => { if (!isClean() && (!session()?.me.owner || cleanHere())) { setExtras(null, false); if (calm()) window.location.reload(); } });
 /** Someone else's script signed this device in (app/app.js, for the home lists). */
 export const signedElsewhere = () => window.dispatchEvent(new Event(CHANGED));
 /** No game would be lost by loading the page again, and no sign-in: its code works once. */
@@ -90,7 +92,7 @@ async function call<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: unkn
     r = await fetch(`${SERVER}/api/${path}`, {
       method, headers: { 'Accept-Language': lang(), ...(s ? { Authorization: `Bearer ${s.token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
     });
-  } catch { throw new ApiError(0, t("Can't reach the game server. Check your connection and try again.", 'אין קשר לשרת המשחקים. כדאי לבדוק את החיבור ולנסות שוב.')); }
+  } catch { throw new ApiError(0, t("Can't reach the game server. Check your connection and try again.", 'אין חיבור לשרת המשחקים. כדאי לבדוק את החיבור ולנסות שוב.')); }
   const out = await r.json().catch(() => ({}));
   if (!r.ok) {
     if (r.status === 401 && s) setSession(null); // signed out, or the account is gone
@@ -132,7 +134,7 @@ async function trade(code: string): Promise<string> {
   if (!/^[0-9a-f]{64}$/.test(code) || !g) throw new Error(WHY[code] ?? t("That sign-in didn't go through. Try again.", 'הכניסה לא הצליחה. אפשר לנסות שוב.'));
   const s = await call<Session>('signin', 'POST', { code, proof: g.proof });
   setSession(s);
-  try { localStorage.removeItem(GOING); } catch { /* no matter */ }
+  try { localStorage.removeItem(GOING); localStorage.removeItem(STAY_OUT); } catch { /* no matter */ }
   accepting = /^#\/t\/([a-z0-9]{12})$/.exec(g.hash)?.[1] ?? null;
   heard(s.me);
   return /^#\/(?!signed)./.test(g.hash) ? g.hash : '#/';
@@ -157,7 +159,12 @@ export interface GameHouse {
 }
 export const appScript = () => (window as unknown as { GameHouse?: GameHouse }).GameHouse;
 
-export const signOut = async () => { const s = session(), a = appScript()?.alerts; if (s) await a?.forget('player', s.token).catch(() => {}); await call('signout', 'POST').catch(() => {}); setSession(null); };
+/** Signed out on purpose here: the home lists' sign-in doesn't bring the player back by itself (Gate.tsx). */
+const STAY_OUT = 'gh-stay-out';
+export const stayedOut = () => { try { return localStorage.getItem(STAY_OUT) === '1'; } catch { return false; } };
+export const signOut = async () => {
+  try { localStorage.setItem(STAY_OUT, '1'); } catch { /* no storage, nothing to bring back */ }
+  const s = session(), a = appScript()?.alerts; if (s) await a?.forget('player', s.token).catch(() => {}); await call('signout', 'POST').catch(() => {}); setSession(null); };
 export const rename = async (name: string) => heard((await call<{ me: Mine }>('name', 'POST', { name })).me);
 export interface Standings { me: Mine; games: GameRow[]; asks: number }
 // The last list of games stays on the device, so it can still be read without a connection.

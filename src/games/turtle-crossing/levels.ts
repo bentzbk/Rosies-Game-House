@@ -18,7 +18,7 @@ export const LEVELS: Level[] = [
   {
     cast: cast({ rosie: 1, rabbit: 1 }), seats: 1, stone: 0, best: 3,
     name: () => t('Dog and bunny', 'כלבה וארנב'),
-    tip: () => t('Everyone wants to be on the other side of the turtle pool. Bentzi paddles, and only one friend fits on the float with him.', 'כולם רוצים לעבור לצד השני של בריכת הצבים. בנצי חותר, ורק חבר אחד נכנס איתו על המצוף.'),
+    tip: () => t('Everyone wants to be on the other side of the turtle pool. Bentzi paddles, and only one friend fits on the float with him.', 'כולם רוצים לעבור לצד השני של בריכת הצבים. בנצי חותר, ויש לידו מקום רק לחבר אחד על המצוף.'),
   },
   {
     cast: cast({ rosie: 1, rabbit: 1, plant: 1 }), seats: 1, stone: 0, best: 7,
@@ -72,7 +72,7 @@ export const LEVELS: Level[] = [
   },
   {
     cast: cast({ rosie: 1, rabbit: 2, plant: 2, pot: 2 }), seats: 2, stone: 1, best: 15,
-    name: () => t('Moving day', 'יום המעבר'),
+    name: () => t('Moving day', 'עוברים דירה'),
     tip: () => t('The whole yard is moving. Take your time, this one is hard!', 'כל החצר עוברת צד. לא למהר, השלב הזה קשה!'),
   },
 ];

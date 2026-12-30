@@ -18,7 +18,7 @@ export default function Online({ kind }: { kind: Kind | null }) {
   return (
     <Page title={t('PLAY ONLINE', 'משחק ברשת')} onBack={() => go('#/')}>
       <Oops>{error && <span className="text-[#ffb3c1]">{error}</span>}</Oops>
-      {asks > 0 && <Panel><p>{asks === 1 ? t('Someone is waiting for a yes.', 'יש בקשת כניסה אחת.') : t(`${asks} people are waiting for a yes.`, `יש ${asks} בקשות כניסה.`)}</p><Btn main onClick={() => go('#/players')}>{t('See who', 'לראות מי')}</Btn></Panel>}
+      {asks > 0 && <Panel><p>{asks === 1 ? t('Someone is waiting for a yes.', 'יש בקשת כניסה אחת.') : t(`${asks} people are waiting for a yes.`, `יש ${asks} בקשות כניסה.`)}</p><Btn main onClick={() => go('#/players')}>{t('See who', 'מי מחכה?')}</Btn></Panel>}
       <AlertOffer />
       {now.length > 0 && <Panel><Head>{t('YOUR GAMES', 'המשחקים שלך')}</Head><List games={now} /></Panel>}
       <NewGame first={kind} />
@@ -35,9 +35,9 @@ export default function Online({ kind }: { kind: Kind | null }) {
 }
 
 const line = (g: GameRow) =>
-  g.phase === 'open' ? (g.live ? t('Go in and wait for your friend', 'אפשר להיכנס ולחכות לצד השני') : t('Waiting for someone to take your invite', 'מחכים שמישהו ייענה להזמנה'))
-    : g.phase === 'wait' ? t('Go in. It starts when you have both come', 'אפשר להיכנס. מתחילים כששני הצדדים הגיעו')
-      : g.phase === 'over' ? (g.won === null ? t('Draw', 'תיקו') : g.won ? t('You won', 'ניצחת') : t('They won', 'הצד השני ניצח'))
+  g.phase === 'open' ? (g.live ? t('Go in and wait for your friend', 'אפשר להיכנס ולחכות בפנים') : t('Waiting for someone to take your invite', 'ההזמנה עוד מחכה לתשובה'))
+    : g.phase === 'wait' ? t('Go in. It starts when you have both come', 'אפשר להיכנס. מתחילים כששניכם בפנים')
+      : g.phase === 'over' ? (g.won === null ? t('Draw', 'תיקו') : g.won ? t('You won', 'ניצחת') : t('They won', 'הפסדת'))
         : g.myTurn ? t('Your turn', 'התור שלך') : t('Their turn', 'התור של הצד השני');
 function List({ games }: { games: GameRow[] }) {
   return (
@@ -46,7 +46,7 @@ function List({ games }: { games: GameRow[] }) {
         <li key={g.id}>
           <button onClick={() => go(`#/t/${g.id}`)} className="gb-btn w-full min-h-11 px-3 py-2 text-start flex items-center justify-between gap-3" style={g.phase === 'play' && g.myTurn ? { background: '#f0c040' } : undefined}>
             <span className="min-w-0"><b className="block truncate">{KIND[g.kind]}{g.opponent ? t(` with ${g.opponent}`, ` עם ${g.opponent}`) : ''}</b><span className="text-[15px]">{line(g)}</span></span>
-            <span className="text-[14px] opacity-75 shrink-0">{g.live ? t('Live', 'חי') : t('By turns', 'לפי תורות')}</span>
+            <span className="text-[14px] opacity-75 shrink-0">{g.live ? t('Live', 'משחק חי') : t('By turns', 'בתורות')}</span>
           </button>
         </li>
       ))}
@@ -71,9 +71,9 @@ function NewGame({ first }: { first: Kind | null }) {
     <Panel>
       <Head>{t('INVITE A FRIEND', 'להזמין למשחק')}</Head>
       {ONLINE_KINDS.length > 1 && <Pick label={t('Game', 'משחק')} value={kind} options={ONLINE_KINDS.map((k) => [k, KIND[k]])} onPick={setKind} />}
-      <Pick label={t('How', 'איך')} value={pace} options={[['turns', t('A turn at a time', 'תור בכל פעם')], ['live', t('Live', 'משחק חי')]]} onPick={setPace} />
-      <p className="text-[15px] -mt-1">{live ? t('You play it through together. Go in and wait: it starts by itself when your friend comes.', 'משחקים יחד מההתחלה עד הסוף. נכנסים ומחכים, והמשחק מתחיל מעצמו כשהצד השני מגיע.') : t('Each of you plays when you have a minute, over hours or days.', 'כל צד משחק כשיש לו רגע פנוי, לאורך שעות או ימים.')}</p>
-      {kind === 'chess' && live && <Pick label={t('Time for each player', 'זמן לכל צד')} value={minutes} options={MINUTES.map((m) => [m, t(`${m} min`, `${m} דק׳`)])} onPick={setMinutes} />}
+      <Pick label={t('How', 'איך משחקים')} value={pace} options={[['turns', t('A turn at a time', 'בתורות')], ['live', t('Live', 'משחק חי')]]} onPick={setPace} />
+      <p className="text-[15px] -mt-1">{live ? t('You play it through together. Go in and wait: it starts by itself when your friend comes.', 'משחקים יחד ברצף, עד הסוף. נכנסים ומחכים, והמשחק מתחיל מעצמו כששניכם בפנים.') : t('Each of you plays when you have a minute, over hours or days.', 'משחקים כשיש רגע פנוי, לאורך שעות או ימים.')}</p>
+      {kind === 'chess' && live && <Pick label={t('Time for each player', 'זמן לכל שחקן')} value={minutes} options={MINUTES.map((m) => [m, t(`${m} min`, `${m} דק׳`)])} onPick={setMinutes} />}
       {kind === 'chess' && <Pick label={t('You play', 'הצבע שלך')} value={side} options={[['any', t('Either', 'לא משנה')], ['w', t('White', 'לבן')], ['b', t('Black', 'שחור')]]} onPick={setSide} />}
       {kind === 'slugs' && <Pick label={t('Where', 'איפה')} value={map} options={MAPS} onPick={setMap} />}
       <Oops>{err}</Oops>

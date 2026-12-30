@@ -73,7 +73,7 @@ export function SocialPostReveal() {
       <div className="rosies-social-card" style={CARD} data-testid="social-post-card">
         <img src={extraImage('bonus') ?? ''} alt="" style={{ width: '100%', maxWidth: size, aspectRatio: '1 / 1', display: 'block', margin: '0 auto', transform: 'rotate(-6deg)' }} />
         <p style={CAPTION}>{extra('social-line', '')}</p>
-        <div style={NOTE}>{t('Nothing was posted. Tap anywhere to go back.', 'שום דבר לא פורסם. נגיעה בכל מקום סוגרת.')}</div>
+        <div style={NOTE}>{t('Nothing was posted. Tap anywhere to go back.', 'שום דבר לא פורסם. לוחצים בכל מקום כדי לחזור.')}</div>
       </div>
     </div>,
     document.body,

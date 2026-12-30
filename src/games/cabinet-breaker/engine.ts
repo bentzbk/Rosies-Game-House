@@ -507,7 +507,7 @@ export class Engine {
           this.sfx.gameOver();
           this.pushHud();
           this.cb.onOver();
-        } else this.showBanner(t('Oops! Butterfingers', 'אוי! הלימון נפל'), e.livesLeft === 1 ? t('Last lemon!', 'לימון אחרון!') : t(`${e.livesLeft} lemons left`, `נשארו ${e.livesLeft} לימונים`), 1.6);
+        } else this.showBanner(t('Oops! Butterfingers', 'אופס! ידיים שמאליות'), e.livesLeft === 1 ? t('Last lemon!', 'לימון אחרון!') : t(`${e.livesLeft} lemons left`, `נשארו ${e.livesLeft} לימונים`), 1.6);
         break;
       case 'clear':
         this.sfx.clear();

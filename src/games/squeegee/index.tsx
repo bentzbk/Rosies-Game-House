@@ -228,7 +228,7 @@ export default function Game({ onExit }: GameProps) {
             <span className="text-[18px] tabular-nums">{fmt(best)}</span>
           </div>
           <button
-            aria-label={muted ? t('Unmute', 'הפעלת צליל') : t('Mute', 'השתקת הצליל')}
+            aria-label={muted ? t('Unmute', 'להפעיל צליל') : t('Mute', 'להשתיק')}
             onClick={() => setMuted((m) => !m)}
             className="ink-btn w-9 h-9 flex items-center justify-center text-[18px]"
           >
@@ -255,7 +255,7 @@ export default function Game({ onExit }: GameProps) {
                 {t('The shower is on and the floor slopes the wrong way! Hold ', 'המקלחת פתוחה והרצפה משופעת בדיוק לצד הלא נכון! מחזיקים ')}<b>▲ / ▼</b>{t(' to move Bentzi, tap ', ' כדי להזיז את בנצי, לוחצים על ')}<b>{t('SWING', 'ספונג׳ה')}</b>{t(' to fling the water back up into the drain.', ' כדי לדחוף את המים בחזרה למעלה, אל הניקוז.')}
               </p>
               <p className="text-[15px] italic leading-snug mb-4 opacity-80">
-                {t('Keep the shelves under the sink dry. If the water reaches the toothbrush and trimmer… zap!', 'שומרים על המדפים שמתחת לכיור יבשים. אם המים יגיעו למברשת השיניים ולמכונת התספורת… זץ!')}
+                {t('Keep the shelves under the sink dry. If the water reaches the toothbrush and trimmer… zap!', 'לא נותנים למדפים שמתחת לכיור להירטב. אם המים יגיעו למברשת השיניים ולמכונת התספורת… זץ!')}
               </p>
               <button onClick={start} className="ink-btn sc text-[26px] px-8 py-2">{t('Play', 'לשחק')}</button>
               <div className="mt-3 text-[15px]">{t(`Best: ${fmt(best)} s`, `שיא: ${fmt(best)} שניות`)}</div>
@@ -314,7 +314,7 @@ export default function Game({ onExit }: GameProps) {
           onContextMenu={(e) => e.preventDefault()}
         >
           {t('swing!', 'ספונג׳ה!')}
-          <span className="text-[14px] italic normal-case mt-1 opacity-75">{t('tap, tap, tap', 'טפ, טפ, טפ')}</span>
+          <span className="text-[14px] italic normal-case mt-1 opacity-75">{t('tap, tap, tap', 'שוב ושוב ושוב')}</span>
         </button>
       </div>
     </div>

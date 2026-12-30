@@ -7,7 +7,7 @@ const HE=document.documentElement.lang==="he",DIR=HE?"rtl":"ltr",tr=(en,he)=>HE?
 const LABEL={ready:tr("Not applied","עוד לא הוגש"),applied:tr("Applied","הוגש"),replied:tr("Replied","ענו"),interview:tr("Interview","ראיון"),offer:tr("Offer","הצעה"),closed:tr("Closed","נסגר"),hold:tr("On hold","בהמתנה")};
 // A row that is not applied yet says where it stands, so "Ready" never stands in for "needs review" or "near miss".
 // These are the row's own values, so they are compared as they are and only labelled when drawn.
-const QUAL={"Needs review":"מחכה לבדיקה","Near miss":"כמעט מתאים","Reached out":"נשלחה פנייה","Found, not reviewed":"נמצא, עוד לא נבדק","Shortlisted":"ברשימה הקצרה","Ready to apply":"מוכן להגשה"};
+const QUAL={"Needs review":"מחכה לבדיקה","Near miss":"כמעט מתאים","Reached out":"נשלחה פנייה","Found, not reviewed":"נמצא, עוד לא נבדק","Shortlisted":"ברשימה המצומצמת","Ready to apply":"מוכן להגשה"};
 const ORDER=["interview","offer","replied","applied","ready","hold","closed"];
 const CSS=`#jobs-slot .row{display:block;padding:10px 0}#jobs-slot .row .jhead{display:flex;align-items:baseline;gap:10px;justify-content:space-between}#jobs-slot .row .jhead b{font-size:17px;min-width:0}#jobs-slot .row .t{display:block;padding:2px 0 6px}#jobs-slot .row .b{align-self:flex-start}`;
 const link=u=>/^https:\/\/[^\s]+$/.test(String(u||""))?u:"";

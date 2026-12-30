@@ -46,7 +46,7 @@ export const LEVELS: LevelDef[] = [
     sky: ['#f2b6c6', '#ffe9d6'], landmarks: [['arches', 0.2], ['suzanne', 0.6], ['palms', 0.9]], ben: 0.4, rosie: 0.75, starCount: 10 },
   { id: 'beach', theme: 'beach', title: t('The beach', 'לים!'), dest: t('Charles Clore beach', 'חוף צ׳רלס קלור'), route: t('The old port, then the promenade', 'הנמל הישן, ואז הטיילת'), realM: 2800, roughness: 0.6, seed: 67, par: 30,
     sky: ['#ffb98c', '#ffe6b8'], landmarks: [['clocktower', 0.1], ['oldjaffa', 0.35], ['park', 0.7], ['palms', 0.9]], ben: 0.62, rosie: 0.4, starCount: 10 },
-  { id: 'college', theme: 'work', title: t('Holon Institute of Technology', 'המכון הטכנולוגי חולון'), dest: t('Holon Institute of Technology', 'המכון הטכנולוגי חולון'), route: t('South along the light rail to Holon', 'דרומה לאורך הרכבת הקלה, עד חולון'), realM: 5500, roughness: 0.55, seed: 97, par: 56,
+  { id: 'college', theme: 'work', title: t('Holon Institute of Technology', 'מכון טכנולוגי חולון'), dest: t('Holon Institute of Technology', 'מכון טכנולוגי חולון'), route: t('South along the light rail to Holon', 'דרומה לאורך הרכבת הקלה, עד חולון'), realM: 5500, roughness: 0.55, seed: 97, par: 56,
     sky: ['#9fd3f0', '#fbeed2'], landmarks: [['lightrail', 0.2], ['ribbons', 0.7], ['towers', 0.95]], ben: 0.5, rosie: 0.25, starCount: 14 },
   { id: 'citypark', theme: 'work', title: t('Sarona Park', 'פארק שרונה'), dest: t('Sarona Park', 'פארק שרונה'), route: t('North through the city, the Kirya towers ahead', 'צפונה דרך העיר, עם מגדלי הקריה באופק'), realM: 5600, roughness: 0.65, seed: 71, par: 58,
     sky: ['#9bb7f0', '#f6e3f2'], landmarks: [['palms', 0.15], ['templer', 0.55], ['towers', 0.9]], ben: 0.4, rosie: 0.7, starCount: 14 },

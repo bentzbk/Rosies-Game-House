@@ -6,19 +6,19 @@ import { INK, rr, type Ctx } from './scenery';
 
 export interface Look { body: string; dark: string; belly: string; name: string }
 export const TEAMS: Look[] = [
-  { body: '#f2b632', dark: '#c98712', belly: '#fbe3a0', name: t('The Drips', 'הטיפטופים') },
-  { body: '#e8739a', dark: '#b8436e', belly: '#fbd0de', name: t('The Suds', 'הקצפים') },
+  { body: '#f2b632', dark: '#c98712', belly: '#fbe3a0', name: t('The Drips', 'הטפטופים') },
+  { body: '#e8739a', dark: '#b8436e', belly: '#fbd0de', name: t('The Suds', 'הבועות') },
   { body: '#4fb6b0', dark: '#24807c', belly: '#c4efe8', name: t('The Molds', 'העובשים') },
   { body: '#9a7ad6', dark: '#6a4aa8', belly: '#e2d6f8', name: t('The Clogs', 'הפקקים') },
 ];
 export const NAMES: string[] = [
   t('Schmutz', 'שמוץ'), t('Shvitz', 'שוויץ'), t('Kvetch', 'קוועץ׳'), t('Nudnik', 'נודניק'), t('Shmendrik', 'שמנדריק'), t('Klutz', 'קלוץ'),
-  t('Plotz', 'פלוץ'), t('Shlump', 'שלומפר'), t('Nosh', 'נשנוש'), t('Bubbe', 'באבע'), t('Shlep', 'שלעפר'), t('Shmaltz', 'שמאלץ'),
+  t('Plotz', 'שלומיאל'), t('Shlump', 'שלומפר'), t('Nosh', 'נשנוש'), t('Bubbe', 'באבע'), t('Shlep', 'שלעפר'), t('Shmaltz', 'שמאלץ'),
 ];
 export const WEAPON_NAME: Record<WeaponId, string> = {
   lemon: t('Lemon', 'לימון'), soap: t('Wet soap', 'סבון רטוב'), salt: t('Salt', 'מלח'), dryer: t('Hair dryer', 'פן'),
   tabasco: t('Hot sauce', 'רוטב חריף'), roomba: t('Robo-vac', 'שואב רובוטי'), drain: t('Down the drain', 'דרך הניקוז'), paw: t("Rosie's paw", 'הכפה של רוזי'),
-  rocket: t('Hairspray rocket', 'טיל ספריי'), melon: t('Watermelon', 'אבטיח'), socks: t('Dirty socks', 'גרביים מלוכלכים'), turtle: t('Turtle mine', 'צב מוקש'),
+  rocket: t('Hairspray rocket', 'טיל ספריי'), melon: t('Watermelon', 'אבטיח'), socks: t('Dirty socks', 'גרביים מלוכלכים'), turtle: t('Turtle mine', 'מוקש צב'),
 };
 export const WEAPON_TIP: Record<WeaponId, string> = {
   lemon: t('Goes off where it lands. The breeze pushes it.', 'מתפוצץ איפה שהוא נוחת. הרוח דוחפת אותו.'),
@@ -28,9 +28,9 @@ export const WEAPON_TIP: Record<WeaponId, string> = {
   tabasco: t('Splits into seven burning drops.', 'מתפצל לשבע טיפות בוערות.'),
   roomba: t('Drives off the way you face. Tap to set it off.', 'נוסע לכיוון שהחשופית פונה אליו. נוגעים כדי לפוצץ.'),
   drain: t('Pop up anywhere there is room.', 'נכנסים לניקוז ויוצאים בכל מקום פנוי.'),
-  paw: t('Choose a spot. Rosie does the rest.', 'בוחרים מקום, ורוזי עושה את השאר.'),
+  paw: t('Choose a spot. Rosie does the rest.', 'בוחרים מקום. את השאר רוזי עושה.'),
   rocket: t('Aim, let go, then hold the screen where it should fly.', 'מכוונים, משחררים, ואז מחזיקים אצבע על המסך בכיוון הטיסה.'),
-  melon: t('One enormous splat. Only from parcels.', 'ספלאט אחד ענקי. רק מחבילות.'),
+  melon: t('One enormous splat. Only from parcels.', 'שפריץ אחד ענקי. רק מחבילות.'),
   turtle: t('Toss it and crawl away. It hides until a slug comes near.', 'זורקים אותו וזוחלים משם. הוא מתחבא עד שחשופית מתקרבת.'),
   socks: t('Five of them, from above. Only from parcels.', 'חמישה גרביים, מלמעלה. רק מחבילות.'),
 };

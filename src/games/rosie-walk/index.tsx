@@ -371,7 +371,7 @@ export default function Game({ onExit }: GameProps) {
               {coach === 'trash' ? <>{t('A marker slides along the bar. Press ', 'סמן זז על הפס. לוחצים ')}<b>A</b>{t(' when it is on the ', ' כשהוא על ה')}<b className="text-[#2f8a4c]">{t('green', 'ירוק')}</b>{t(' to pull her back.', ' כדי למשוך אותה בחזרה.')}</>
                 : <><b>{t('Hold A', 'מחזיקים A')}</b>{t(' to calm her. ', ' כדי להרגיע אותה. ')}<b>{t('Let go', 'משחררים')}</b>{t(' when the bar reaches the ', ' כשהפס מגיע ל')}<b className="text-[#2f8a4c]">{t('green', 'ירוק')}</b>.</>}
             </p>
-            <p className="mt-2 text-[15px] opacity-80">{coach === 'trash' ? t('If she gets there first she eats it, and you lose a paw.', 'אם היא מגיעה לזבל לפני זה, היא אוכלת אותו ומאבדים כפה.') : t('If she gets too excited she barks, and you lose a paw.', 'אם היא מתרגשת יותר מדי היא נובחת, ומאבדים כפה.')}</p>
+            <p className="mt-2 text-[15px] opacity-80">{coach === 'trash' ? t('If she gets there first she eats it, and you lose a paw.', 'אם היא מספיקה להגיע לזבל, היא אוכלת אותו ומאבדים כפה.') : t('If she gets too excited she barks, and you lose a paw.', 'אם היא מתרגשת יותר מדי היא נובחת, ומאבדים כפה.')}</p>
             <Big onClick={() => { engRef.current!.thaw(); go('play'); }}>{t('GOT IT', 'הבנתי')}</Big>
           </Overlay>
         )}
@@ -382,7 +382,7 @@ export default function Game({ onExit }: GameProps) {
             <h2 className="rw-h text-[29px] leading-none">{t(`${DOGS[dog].name} wants to play!`, `${DOGS[dog].name} רוצה לשחק!`)}</h2>
             <p className="mt-2 text-[16px]">{DOGS[dog].line}</p>
             <ul className="mt-3 space-y-2 text-start text-[16px] leading-snug">
-              <Rule icon={<BonePic />}>{t('Grab bones. ', 'אוספים עצמות. ')}<b>{t(`First to ${newPlay(dog, 1).need} wins.`, `מי שמגיע ראשון ל-${newPlay(dog, 1).need} מנצח.`)}</b>{t(' Gold counts as 2.', ' עצם זהב שווה 2.')}</Rule>
+              <Rule icon={<BonePic />}>{t('Grab bones. ', 'אוספים עצמות. ')}<b>{t(`First to ${newPlay(dog, 1).need} wins.`, `מנצחים כשמגיעים ראשונים ל־${newPlay(dog, 1).need}.`)}</b>{t(' Gold counts as 2.', ' עצם זהב שווה 2.')}</Rule>
               <Rule icon={<b className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#c0386a] text-[#faf6e6]">A</b>}><b>{t('Bark', 'נובחים')}</b>{t(' when they are in your circle: they drop a bone.', ' כשהכלב השני בתוך העיגול שלכם, והוא מפיל עצם.')}</Rule>
               {GARDENS[dog].join("").includes("o") && <Rule icon={<span className="block h-[20px] w-[30px] rounded-[50%] border-[4px] border-[#8f6238] bg-[#2a1b12]" />}><b>{t('Burrow:', 'מחילה:')}</b>{t(' jump in, come out the other side.', ' קופצים פנימה ויוצאים מהצד השני.')}</Rule>}
               {GARDENS[dog].join("").includes("~") && <Rule icon={<span className="block h-[20px] w-[30px] rounded-[50%] bg-[#8a6238]" />}><b>{t('Mud', 'בוץ')}</b>{t(' slows you down.', ' מאט אתכם.')}</Rule>}
@@ -422,7 +422,7 @@ export default function Game({ onExit }: GameProps) {
               <Stat label={t('Score', 'ניקוד')} n={hud.score} />
               <Stat label={newBest ? t('New best!', 'שיא חדש!') : t('Best', 'שיא')} n={best} />
             </div>
-            {screen === 'clear' ? <Big onClick={() => brief(lv + 1)}>{t('NEXT WALK', 'הטיול הבא')}</Big> : <Big onClick={() => begin(lv)}>{t('RETRY', 'שוב')}</Big>}
+            {screen === 'clear' ? <Big onClick={() => brief(lv + 1)}>{t('NEXT WALK', 'לטיול הבא')}</Big> : <Big onClick={() => begin(lv)}>{t('RETRY', 'שוב')}</Big>}
             {screen === 'clear' && <SocialPostButton className="rw-btn mt-2 w-full bg-[#fbf3df] py-2 text-[15px]" />}
             <div className="mt-2.5 grid grid-cols-2 gap-2">
               <Small onClick={home}>{t('MENU', 'תפריט')}</Small>
@@ -435,7 +435,7 @@ export default function Game({ onExit }: GameProps) {
   );
 }
 
-const stopName = (k: StopKind, dog: number) => (k === 'treasure' ? t('Dig up a treasure', 'חופרים אוצר') : k === 'friend' ? t('Say hi to a friend', 'אומרים שלום לחבר') : k === 'dog' ? t(`Play with ${DOGS[dog].name}`, `משחקים עם ${DOGS[dog].name}`) : previousWalk ? t('Back home', 'חוזרים הביתה') : t('Back to start', 'חוזרים להתחלה'));
+const stopName = (k: StopKind, dog: number) => (k === 'treasure' ? t('Dig up a treasure', 'חופרים ומוצאים אוצר') : k === 'friend' ? t('Say hi to a friend', 'אומרים שלום לחבר') : k === 'dog' ? t(`Play with ${DOGS[dog].name}`, `משחקים עם ${DOGS[dog].name}`) : previousWalk ? t('Back home', 'חוזרים הביתה') : t('Back to start', 'חוזרים להתחלה'));
 /** Two rows of bones filling up: whoever fills theirs first wins. */
 function BoneHud({ h, name }: { h: Hud; name: string }) {
   const row = (n: string, k: number, col: string) => (

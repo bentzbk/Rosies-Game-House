@@ -8,7 +8,7 @@ export const meta: GameMeta = {
   spot: 'fps-wall',
   blurb: t(
     'Showdown in the yard: hose the outlaw cats, bounty on the hen. Spare the bunnies and turtles!',
-    'מערב פרוע בחצר: משפריצים על החתולים הפורעים ועל התרנגולת הנמלטת, ושומרים שהארנבונים והצבים יישארו יבשים!',
+    'מערב פרוע בחצר: משפריצים על החתולים פורעי החוק ועל התרנגולת הנמלטת, ושומרים שהארנבונים והצבים יישארו יבשים!',
   ),
   status: 'ready',
 };

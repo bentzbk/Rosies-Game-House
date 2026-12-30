@@ -77,7 +77,7 @@ export class Table extends DurableObject<Env> {
         ...(live ? { came: (host === 0 ? [true, false] : [false, true]) as [boolean, boolean], met: false } : {}),
       };
       await this.keep();
-      if (friend) { if (call) this.nudge(other(host), both(`${me.name} wants a rematch`, `${me.name}: עוד סיבוב?`), live ? both(`They're in the new ${this.gameName().en} game, waiting for you.`, `המשחק החדש ב${this.gameName().he} פתוח ומחכים לך שם.`) : this.first(other(host))); this.g.called = host === 0 ? [0, now] : [now, 0]; }
+      if (friend) { if (call) this.nudge(other(host), both(`${me.name} wants a rematch`, `${me.name}: עוד סיבוב?`), live ? both(`They're in the new ${this.gameName().en} game, waiting for you.`, `המשחק החדש ב${this.gameName().he} כבר נפתח, ומחכים לך שם.`) : this.first(other(host))); this.g.called = host === 0 ? [0, now] : [now, 0]; }
       return id;
     });
   }
@@ -116,9 +116,9 @@ export class Table extends DurableObject<Env> {
   /** An admin has taken this player out: their open invite goes, and a game under way goes to the other side. */
   async evict(uid: string) {
     const seat = this.g ? this.seatOf(uid) : null;
-    if (!this.g || seat === null || this.g.phase === 'over') return;
+    if (!this.g || seat === null) return;
     if (this.g.phase === 'open') { await this.wipe(); return; }
-    await this.finish(other(seat), 'left');
+    if (this.g.phase !== 'over') await this.finish(other(seat), 'left');
     this.send(seat, { t: 'gone' });
     for (const p of this.pins()) if (p.pin?.seat === seat) p.ws.close(1000, 'gone');
   }
@@ -168,7 +168,7 @@ export class Table extends DurableObject<Env> {
     const g = this.g!, to = other(from), now = Date.now();
     if (!g.live || (g.phase !== 'wait' && g.phase !== 'play') || this.here(to) || now - (g.called?.[to] ?? 0) < CALL_AGAIN) return;
     g.called = g.called ?? [0, 0]; g.called[to] = now;
-    this.nudge(to, both(`${this.name(from)} is waiting for you`, `מחכים לך במשחק: ${this.name(from)}`), both(`Open your live ${this.gameName().en} game to play.`, `פותחים את המשחק החי ב${this.gameName().he} ומשחקים.`));
+    this.nudge(to, both(`${this.name(from)} is waiting for you`, `${this.name(from)} מחכה לך במשחק`), both(`Open your live ${this.gameName().en} game to play.`, `פותחים את המשחק החי ב${this.gameName().he} ומשחקים.`));
   }
   private async flagged() {
     const g = this.g!, at = this.flagAt();

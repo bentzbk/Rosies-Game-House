@@ -447,7 +447,7 @@ export default function Game({ onExit }: GameProps) {
               <p className="hs-type text-[14px] leading-snug mt-2">
                 {t(
                   'Drag to aim, hold to spray. Soak the outlaw cats and the hen that peeks over the wall. Leave the bunnies and turtles dry!',
-                  'גוררים כדי לכוון, מחזיקים כדי להשפריץ. הרטיבו את החתולים הפורעים ואת התרנגולת שמציצה מעל החומה. את הארנבונים והצבים משאירים יבשים!',
+                  'גוררים כדי לכוון, מחזיקים כדי להשפריץ. מרטיבים את החתולים פורעי החוק ואת התרנגולת שמציצה מעל החומה. את הארנבונים והצבים משאירים יבשים!',
                 )}
               </p>
               <div className="hs-type text-[13px] mt-2 leading-snug">
@@ -456,7 +456,7 @@ export default function Game({ onExit }: GameProps) {
                 </div>
                 <div>{t('FINE:', 'קנס:')} <span dir="ltr">$150</span> {t('per wet bunny or turtle', 'על כל ארנבון או צב שנרטב')}</div>
               </div>
-              <div className="text-[14px] mt-2">{t('BEST BOUNTY:', 'השלל הכי גדול:')} <span dir="ltr">${best}</span></div>
+              <div className="text-[14px] mt-2">{t('BEST BOUNTY:', 'שיא השלל:')} <span dir="ltr">${best}</span></div>
               <button onClick={start} className="hs-wood hs-btn mt-3">
                 {t('PLAY', 'לשחק')}
               </button>
@@ -493,7 +493,7 @@ export default function Game({ onExit }: GameProps) {
           <button onClick={resume} className="absolute inset-0 flex items-center justify-center bg-[rgba(46,24,8,0.5)]">
             <div className="hs-wood px-6 py-4 text-center">
               <div className="text-[28px]">{t('PAUSED', 'הפסקה')}</div>
-              <div className="hs-type text-[15px] mt-1">{t('tap to get back in the saddle', 'נגיעה מחזירה אתכם לאוכף')}</div>
+              <div className="hs-type text-[15px] mt-1">{t('tap to get back in the saddle', 'נוגעים וחוזרים לאוכף')}</div>
             </div>
           </button>
         )}

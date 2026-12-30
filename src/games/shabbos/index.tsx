@@ -274,7 +274,7 @@ export default function Game({ onExit }: GameProps) {
     if (done[id]) return tr('Done!', 'סיימנו!');
     switch (id) {
       case 'challah':
-        return tr(`${lv.braid.crosses.length}/${lv.braid.target} crosses`, `${lv.braid.crosses.length}/${lv.braid.target} קליעות`);
+        return tr(`${lv.braid.crosses.length}/${lv.braid.target} crosses`, `${lv.braid.crosses.length}/${lv.braid.target} שזירות`);
       case 'urn':
         return urnStatus(lv.urn, t);
       case 'plata':
@@ -395,7 +395,7 @@ export default function Game({ onExit }: GameProps) {
               <Phone x={0} y={0} ringing={lv.calls.ringing || !!lv.calls.active} />
             </svg>
             <div className="flex-1 leading-tight">
-              <div className="sh-title text-[17px]">{lv.calls.ringing ? tr('Mom is calling!', 'אמא מתקשרת!') : done.mom ? tr('Mom: all caught up ✓', 'אמא: התעדכנו בהכול ✓') : lv.calls.active ? tr('On the phone with Mom', 'בטלפון עם אמא') : tr('Phone', 'טלפון')}</div>
+              <div className="sh-title text-[17px]">{lv.calls.ringing ? tr('Mom is calling!', 'אמא מתקשרת!') : done.mom ? tr('Mom: all caught up ✓', 'אמא: כבר דיברנו ✓') : lv.calls.active ? tr('On the phone with Mom', 'בטלפון עם אמא') : tr('Phone', 'טלפון')}</div>
               <div className="sh-tiny opacity-90">
                 {lv.calls.ringing
                   ? tr('Tap to answer. She will NOT stop ringing.', 'לוחצים כדי לענות. היא לא תוותר!')
@@ -465,7 +465,7 @@ export default function Game({ onExit }: GameProps) {
             <div className="text-[15px] font-semibold leading-snug">
               {tr(
                 'Braid the challah, boil the urn, load the plata and get Mom off the phone before candle lighting!',
-                'קולעים חלה, מרתיחים את המיחם, מעמיסים את הפלטה ומסיימים את השיחה עם אמא, הכול לפני הדלקת הנרות!',
+                'קולעים חלה, מרתיחים את המיחם, ממלאים את הפלטה ומסיימים את השיחה עם אמא, הכול לפני הדלקת הנרות!',
               )}
             </div>
             <div className="w-full rounded-2xl bg-[#231c2b] px-3 py-2.5">

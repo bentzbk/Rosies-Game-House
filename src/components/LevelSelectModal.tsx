@@ -71,7 +71,7 @@ export function LevelSelectModal({
         <p className="mt-4 font-pixel text-[11px] leading-snug text-[#8f86d6] text-center">
           {t(
             'Sounds from SoundBible.com by Mike Koenig, John Stracke, Popup Pixels, Sound Explorer and Daniel Simon (CC BY 3.0), Lisa Redfern (public domain), and dog growls by congusbongus on OpenGameArt.org (CC BY 3.0).',
-            'הצלילים מהאתר SoundBible.com, מאת Mike Koenig, John Stracke, Popup Pixels, Sound Explorer ו־Daniel Simon (רישיון CC BY 3.0) ו־Lisa Redfern (נחלת הכלל). הנהמות של הכלבה מאת congusbongus מהאתר OpenGameArt.org (רישיון CC BY 3.0).'
+            'הצלילים מהאתר SoundBible.com, מאת Mike Koenig, John Stracke, Popup Pixels, Sound Explorer ו־Daniel Simon (רישיון CC BY 3.0), וגם Lisa Redfern (נחלת הכלל). הנהמות של הכלבה מאת congusbongus מהאתר OpenGameArt.org (רישיון CC BY 3.0).'
           )}
         </p>
       </div>

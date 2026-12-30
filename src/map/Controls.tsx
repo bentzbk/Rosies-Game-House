@@ -57,7 +57,7 @@ export function ABButton({ label, onPress, className = '' }: { label: string; on
     <div className={`flex flex-col items-center gap-1 ${className}`}>
       <button
         onPointerDown={(e) => { e.preventDefault(); onPress(); }}
-        aria-label={label === 'A' ? t('A: talk / play', 'א: לדבר / לשחק') : t('B: back', 'ב: חזרה')}
+        aria-label={label === 'A' ? t('A: talk / play', 'A: לדבר / לשחק') : t('B: back', 'B: חזרה')}
         className="w-[52px] h-[52px] rounded-full bg-[#c0386a] border-[3px] border-[#1c1a30] shadow-[0_4px_0_#2e2462] active:translate-y-[3px] active:shadow-none font-arcade text-[12px] text-[#faf6e6]"
       >
         {label}

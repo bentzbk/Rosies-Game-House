@@ -35,12 +35,12 @@ export default function Players() {
   const B = ({ a, what, ask, main, children }: { a: Account; what: Decision; ask?: boolean; main?: boolean; children: React.ReactNode }) => <Btn className="flex-1 whitespace-nowrap" main={main} disabled={busy === a.id} onClick={() => (ask ? setSure({ id: a.id, what }) : void act(a, what))}>{children}</Btn>;
   const row = (a: Account, buttons: React.ReactNode) => {
     const facts = [
-      a.owner ? t('Owner', 'בעלי הבית') : a.admin ? t('Admin', 'ניהול') : '',
+      a.owner ? t('Owner', 'מבעלי הבית') : a.admin ? t('Admin', 'ניהול') : '',
       a.id === me!.id ? t("That's you", 'החשבון שלך') : '',
       a.name !== a.google ? t(`Plays as ${a.name}`, `השם במשחק: ${a.name}`) : '',
       t(`Signed up ${day(a.asked)}`, `הרשמה: ${day(a.asked)}`),
       a.standing !== 'new' && a.seen - a.asked > 86_400_000 ? t(`Last here ${day(a.seen)}`, `ביקור אחרון: ${day(a.seen)}`) : '',
-      a.decider && a.decided && !a.owner ? (a.standing === 'no' ? t(`Blocked by ${a.decider} ${day(a.decided)}`, `חסימה: ${a.decider}, ${day(a.decided)}`) : t(`Allowed by ${a.decider} ${day(a.decided)}`, `אישור: ${a.decider}, ${day(a.decided)}`)) : '',
+      a.decider && a.decided && !a.owner ? (a.standing === 'no' ? t(`Blocked by ${a.decider} ${day(a.decided)}`, `נחסם על ידי ${a.decider}, ${day(a.decided)}`) : t(`Allowed by ${a.decider} ${day(a.decided)}`, `אושר על ידי ${a.decider}, ${day(a.decided)}`)) : '',
     ].filter(Boolean);
     return (
       <li key={a.id} className="flex flex-col gap-2 border-t-2 border-[#1c1a30]/20 pt-3 first:border-0 first:pt-0" aria-busy={busy === a.id}>
@@ -76,8 +76,8 @@ export default function Players() {
       {yes.length > 0 && (
         <Panel><Head>{t('ALLOWED', 'מאושרים')} ({yes.length})</Head>
           <ul className="flex flex-col gap-3">{yes.map((a) => row(a, a.owner || (a.admin && !owner) ? null
-            : <>{owner && <B a={a} what={a.admin ? 'player' : 'admin'}>{a.admin ? t('Stop being admin', 'להסיר מהניהול') : t('Make admin', 'להפוך למנהל')}</B>}<B a={a} what="no" ask>{t('Block', 'לחסום')}</B>{owner && <B a={a} what="forget" ask>{t('Remove', 'להסיר')}</B>}</>))}</ul>
-          <p className="text-[15px]">{owner ? t('Everyone here sees the games only, in the clean version. An admin can also open this page and allow or block people. Owners are the two of you, and nobody can change that.', 'כל מי שמופיע כאן רואה רק את המשחקים, בגרסה הנקייה. מנהלים יכולים גם לפתוח את הדף הזה, לאשר ולחסום. בעלי הבית הם שניכם, ואף אחד לא יכול לשנות את זה.')
+            : <>{owner && <B a={a} what={a.admin ? 'player' : 'admin'}>{a.admin ? t('Stop being admin', 'להסיר מהניהול') : t('Make admin', 'להוסיף לניהול')}</B>}<B a={a} what="no" ask>{t('Block', 'לחסום')}</B>{owner && <B a={a} what="forget" ask>{t('Remove', 'להסיר')}</B>}</>))}</ul>
+          <p className="text-[15px]">{owner ? t('Everyone here sees the games only, in the clean version. An admin can also open this page and allow or block people. Owners are the two of you, and nobody can change that.', 'כל מי שמופיע כאן רואה רק את המשחקים, בגרסה הנקייה. מנהלים יכולים גם לפתוח את הדף הזה, לאשר ולחסום. שניכם בעלי הבית, ואת זה אף אחד לא יכול לשנות.')
             : t('You can allow and block people. Ben and Shay choose the admins.', 'אפשר לאשר ולחסום. את המנהלים בוחרים בן ושי.')}</p>
         </Panel>
       )}

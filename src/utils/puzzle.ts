@@ -101,12 +101,12 @@ const BASE_POSES: { id: string; name: string; cells: Raw }[] = [
   },
   {
     id: 'curled',
-    name: t('Curled Up', 'מכורבל'),
+    name: t('Curled Up', 'כמו כדור'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 2, 0, 1], ['leg', 2, 1, 2], ['leg', 1, 1, 3]],
   },
   {
     id: 'runner',
-    name: t('Dream Runner', 'רץ בחלום'),
+    name: t('Dream Runner', 'ריצה בחלום'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 2, 0, 1], ['leg', 3, 0, 2], ['leg', 2, 1, 2]],
   },
   {
@@ -139,7 +139,7 @@ const BASE_POSES: { id: string; name: string; cells: Raw }[] = [
   },
   {
     id: 'twisty',
-    name: t('Twisty Sleeper', 'בייגלה מסובב'),
+    name: t('Twisty Sleeper', 'כמו בייגלה'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 1, 1, 1], ['leg', 2, 1, 2], ['leg', 3, 1, 3]],
   },
   {
@@ -286,7 +286,7 @@ const TITLES: [string, string, string][] = [
     t('Only one pair of poses fills this bed. Look at where the toys are before you pick.', 'רק זוג תנוחות אחד ממלא את המיטה הזאת. כדאי לבדוק איפה הצעצועים לפני שבוחרים.')],
   [t('Pose Party', 'מסיבת תנוחות'), t('Seven poses each', 'שבע תנוחות לכל אחד'),
     t('More poses to choose from, and still only one combination that works.', 'יש יותר תנוחות לבחירה, ועדיין כמעט אף צירוף לא עובד.')],
-  [t('Bed Hog', 'כל המיטה שלה'), t('Rosie spreads out', 'רוזי מתפרסת'),
+  [t('Bed Hog', 'כל המיטה שלה'), t('Rosie spreads out', 'רוזי משתרעת'),
     t('Rosie is sprawled across half the bed. Squeeze in around her.', 'רוזי שרועה על חצי מיטה. נדחסים מסביבה.')],
   [t('Queen of the Bed', 'מלכת המיטה'), t('Big dog, big bed', 'כלבה גדולה, מיטה גדולה'),
     t('Rosie and her toys took over. Find the one fit that gets you both under the covers.', 'רוזי והצעצועים שלה השתלטו על המיטה. מחפשים את הסידור היחיד שמכניס את שניכם מתחת לשמיכה.')],

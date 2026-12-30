@@ -34,7 +34,7 @@ import { SocialPostButton } from '../../shared/socialPost';
 
 const ID = meta.id;
 const HINT = t('Tap & hold a hedge to water it', 'נוגעים בשיח ומחזיקים כדי להשקות');
-const HUNGRIER = [t('The bunnies are getting hungrier…', 'הארנבים נעשים רעבים יותר…'), t('The bunnies are hopping faster!', 'הארנבים מקפצים מהר יותר!'), t('Greedier and greedier!', 'איזה ארנבים גרגרנים!'), t('The bunnies are ravenous!', 'הארנבים מתים מרעב!')];
+const HUNGRIER = [t('The bunnies are getting hungrier…', 'הארנבים נעשים רעבים יותר…'), t('The bunnies are hopping faster!', 'הארנבים מקפצים מהר יותר!'), t('Greedier and greedier!', 'איזה ארנבים גרגרנים!'), t('The bunnies are ravenous!', 'לארנבים אין שובע!')];
 const STEP = 1 / 60;
 const MINCHO = '"Shippori Mincho B1", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif';
 // Mincho has no Hebrew letters. Rubik goes first there, so that digits and punctuation match the words.
@@ -234,7 +234,7 @@ export default function Game({ onExit }: GameProps) {
           say(t('Bunnies in love! Spray them before the heart fills!', 'ארנבים מאוהבים! משפריצים עליהם מים לפני שהלב מתמלא!'));
         } else if (ev.type === 'splash') {
           sfx.current.splash();
-          say(t('Splash! Romance cancelled.', 'שפריץ! הרומנטיקה בוטלה.'));
+          say(t('Splash! Romance cancelled.', 'שפריץ! הדייט בוטל.'));
           for (const b of g.bunnies.filter((q) => q.wetAt === g.t))
             for (let i = 0; i < 14; i++) {
               const ang = Math.random() * Math.PI * 2;

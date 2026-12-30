@@ -199,7 +199,7 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
             <path d="M8 22 Q12 20 16 22 T24 22 T30 22" stroke="#FFFFFF" strokeWidth="1.4" fill="none" opacity="0.8" />
             <path d="M8 26 Q12 24 16 26 T24 26 T30 26" stroke="#FFFFFF" strokeWidth="1.4" fill="none" opacity="0.6" />
           </svg>
-          <span className={`absolute -top-1 -right-1 ${tag9} bg-teal-100 text-teal-800 rounded-full px-1 font-bold shadow-xs`}>{t('crinkle', 'קריש')}</span>
+          <span className={`absolute -top-1 -right-1 ${tag9} bg-teal-100 text-teal-800 rounded-full px-1 font-bold shadow-xs`}>{t('crinkle', 'רשרוש')}</span>
         </div>
       );
 

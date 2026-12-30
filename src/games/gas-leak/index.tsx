@@ -92,7 +92,7 @@ export default function Game({ onExit }: GameProps) {
         <div className="gl-screen">
           <TopBar onExit={onExit} muted={muted} toggleMute={toggleMute} title="" />
           <div className="gl-center">
-            <h1 className="gl-title">{t('ALL AIRED OUT!', 'הבית מאוורר!')}</h1>
+            <h1 className="gl-title">{t('ALL AIRED OUT!', 'הבית נקי מגז!')}</h1>
             <p className="gl-text">{t(`You beat all ${LEVELS.length} levels.`, `עברתם את כל ${LEVELS.length} השלבים.`)} {extra('gas-done', t('Bentzi can finally make a wish.', 'בנצי יכול סוף סוף להביע משאלה.'))}</p>
             <MiniScene mood="relieved" />
             <p className="gl-text">

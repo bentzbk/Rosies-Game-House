@@ -51,7 +51,7 @@ export const FRIENDS = [
   { name: t('Dina', 'דינה'), says: t('No rush. I saved you a minute.', 'לאט לאט. שמרתי לכם דקה.') },
   { name: t('Moshe', 'משה'), says: t('Rosie! Come, smell my fishing hat.', 'רוזי! בואי להריח את כובע הדייגים שלי.') },
   { name: t('Layla', 'ליילה'), says: t("Who's a good girl?", 'מי כלבה טובה?') },
-  { name: t('Avi', 'אבי'), says: t('Bentzi, you owe me a coffee.', 'בנצי, אתה חייב לי קפה.') },
+  { name: t('Avi', 'אבי'), says: t('Bentzi, you owe me a coffee.', 'בנצי, הבטחת לי קפה!') },
   { name: t('Noor', 'נור'), says: t('A biscuit, fresh from the oven.', 'ביסקוויט טרי מהתנור.') },
 ] as const;
 export const TREASURES = [t('an old coin', 'מטבע ישן'), t('a lost earring', 'עגיל אבוד'), t('a tennis ball', 'כדור טניס'), t('a door key', 'מפתח של דלת'), t('a brass button', 'כפתור נחושת'), t('a tiny boat', 'סירה קטנה'), t('a love letter', 'מכתב אהבה'), t('half a sandal', 'חצי סנדל'), t('a blue marble', 'גולה כחולה'), t('a silver spoon', 'כפית כסף')];

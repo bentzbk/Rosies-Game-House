@@ -210,5 +210,12 @@ await signIn(lateOne); await po.quiet('signing in again is no new question');
 await call('players/' + late.me.id, { token: boss2.token, body: { what: 'ok' } });
 const heb = await call('tables', { token: boss2.token, body: { kind: 'chess', live: false, seat: 0 } }); await call('alerts', { token: boss2.token, body: { sub: ps.sub, kinds: ['turns', 'asks'] } });
 await call(`tables/${heb.id}/join`, { token: late.token, method: 'POST' }); ok(/[א-ת]/.test((await ps.next('a guest took the invite')).title), 'game alerts come in the language of whoever gets them');
+// a new admin hears of the next one without touching a switch; someone blocked hears nothing, and can still turn alerts off
+await call('players/' + b.me.id, { token: boss.token, body: { what: 'admin' } });
+const odd = await signIn(person('Odd', { full: 'Odd\n\u202Ename' })), n6 = await pb.next('the new admin hears it'); ok(n6.page === '#/players' && n6.title === 'Odd name wants to come in' && n6.body.includes('@example.com'), 'the new admin hears of the next one, on one plain line'); await po.next('so does the owner'); await ps.next('and the other owner');
+const gone = await player('Gone'), pn = await phone('gone-phone'); await po.next('that one asks too'); await pb.next('that one asks too'); await ps.next('that one asks too'); await call('alerts', { token: gone.token, body: { sub: pn.sub } });
+const last = await call('tables', { token: gone.token, body: { kind: 'chess', live: false, seat: 0 } }); await call(`tables/${last.id}/join`, { token: a.token, method: 'POST' }); await pn.next('the invite was taken');
+await call('players/' + gone.me.id, { token: boss.token, body: { what: 'no' } }); await pn.quiet('a blocked player gets no more alerts');
+ok((await call('alerts', { token: gone.token, body: { sub: pn.sub, off: true } })).status === 200 && (await call('alerts', { token: gone.token, body: { sub: pn.sub } })).status === 403, 'they can turn them off, not on');
 console.log(`${passed} alert checks passed`);
 process.exit(0);

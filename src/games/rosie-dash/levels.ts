@@ -86,7 +86,7 @@ export const LEVELS: LevelDef[] = [
         ['gap', 4], ['flat', 6], ['gap', 4.5], ['flat', 16]);
     }) },
   { id: 'boulevard', title: t('Jerusalem Boulevard', 'שדרות ירושלים'), theme: 'boulevard', seed: 5, par: 50,
-    blurb: t('Palms, benches and the red light rail. The long final run, all of it fast.', 'דקלים, ספסלים והרכבת הקלה האדומה. הריצה האחרונה: ארוכה, וכולה מהירה.'),
+    blurb: t('Palms, benches and the red light rail. The long final run, all of it fast.', 'דקלים, ספסלים והרכבת הקלה האדומה. ריצת הסיום: ארוכה, ומהירה כל הדרך.'),
     ops: mk((o) => {
       o.push(['flat', 16], ['spring', 'right'], ['flat', 12], ['loop', 5], ['flat', 8], ['bones', 8], ['cat'], ['flat', 8], ['rise', 14, 3.5], ['fall', 14, 3.5], ['flat', 8], ['check'],
         ['gap', 4], ['flat', 12], ['cat'], ['flat', 6], ['cat'], ['flat', 8], ['loop', 4.5], ['flat', 10], ['spring', 'up'], ['arc', 8, 10], ['flat', 22], ['gap', 4.5], ['flat', 12], ['fall', 18, 4], ['flat', 10],

@@ -84,7 +84,7 @@ export function DogWarningModal({ isOpen, type, profiles, onClose, onApologize }
           </>
         ) : (
           <button onClick={onClose} className={`arcade-btn ${type === 'growl' ? 'btn-pink' : 'btn-cyan'} w-full py-3 font-arcade ${he ? 'text-[14px]' : 'text-[10px]'}`}>
-            {t("I'LL BE GENTLE", 'בעדינות, הבנו')}
+            {t("I'LL BE GENTLE", 'נזוז בעדינות')}
           </button>
         )}
       </motion.div>

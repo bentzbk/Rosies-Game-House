@@ -27,7 +27,7 @@ export default function Chess({ onExit }: GameProps) {
         <div className="text-6xl" aria-hidden="true">♞</div>
         {isTestCopy() ? <p className="text-sm opacity-80">{t("Playing a friend online isn't in the test app.", 'אי אפשר לשחק אונליין באפליקציית הניסיון.')}</p> : <>
           <button className="cx-btn cx-main" onClick={() => { window.location.hash = '#/online/chess'; }}>{t('Play a friend online', 'משחקים אונליין עם חברים')}</button>
-          <p className="text-sm opacity-80 -mt-1">{t('Live, or a move whenever each of you has a minute. You send them a link.', 'בזמן אמת, או מהלך בכל פעם שיש דקה פנויה. שולחים קישור ומתחילים.')}</p>
+          <p className="text-sm opacity-80 -mt-1">{t('Live, or a move whenever each of you has a minute. You send them a link.', 'משחק חי, או מהלך בכל פעם שיש דקה פנויה. שולחים קישור ומתחילים.')}</p>
         </>}
         <button className="cx-btn" onClick={() => setLocal(true)}>{saved?.moves.length ? t('Go on with the game on this device', 'ממשיכים את המשחק במכשיר הזה') : t('Two players on this device', 'שני שחקנים במכשיר הזה')}</button>
         <p className="text-sm opacity-80 -mt-1">{t('No sign-in needed.', 'לא צריך להתחבר.')}</p>

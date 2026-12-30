@@ -34,7 +34,7 @@ interface Hit { id: string; x: number; y: number; w: number; h: number }
 interface Ghost { x: number; y: number; team: number; life: number }
 
 const LINES = {
-  hurt: [t('Oy!', 'אוי!'), t('My good slime!', 'הריר הטוב שלי!'), t('Rude.', 'איזו חוצפה.'), t('I felt that.', 'את זה הרגשתי.'), t('Not the face!', 'רק לא בפנים!')],
+  hurt: [t('Oy!', 'אוי!'), t('My good slime!', 'הריר הטוב שלי!'), t('Rude.', 'איזו חוצפה.'), t('I felt that.', 'את זה הרגשתי.'), t('Not the face!', 'רק לא בפרצוף!')],
   salt: [t('SALT! SALT!', 'מלח! מלח!'), t('It burns!', 'זה שורף!'), t('Who brought salt?!', 'מי הביא מלח?!')],
   miss: [t('I meant to do that.', 'זה היה בכוונה.'), t('Warning shot.', 'יריית אזהרה.'), t('The breeze did it.', 'הרוח אשמה.'), t('Nobody saw that.', 'אף אחד לא ראה את זה.')],
   self: [t('That was mine.', 'אופס, זה היה שלי.'), t('Bad plan.', 'תוכנית לא משהו.')],
@@ -42,7 +42,7 @@ const LINES = {
   paw: [t('Good girl?', 'ילדה טובה?'), t('WHO LET THE DOG IN', 'מי הכניס לפה את הכלבה')],
   turtle: [t('That was a TURTLE?', 'רגע, זה היה צב?'), t('It looked so sweet.', 'הוא נראה כל כך חמוד.'), t('Who leaves a turtle there?', 'מי משאיר פה צב?')],
   parcel: [t('Mine!', 'שלי!'), t('Ooh, a parcel!', 'יש, חבילה!'), t('I ordered this.', 'אני הזמנתי את זה.')],
-  up: [t('My turn.', 'התור שלי.'), t('Let me at them.', 'תנו לי לטפל בזה.'), t('Slowly, slowly.', 'לאט לאט.'), t('Watch this.', 'עכשיו תראו.')],
+  up: [t('My turn.', 'התור שלי.'), t('Let me at them.', 'תחזיקו אותי!'), t('Slowly, slowly.', 'לאט לאט.'), t('Watch this.', 'תראו ותלמדו.')],
 };
 const LIQ: Record<Liquid, { top: string; deep: string; foam: string; rise: string }> = {
   suds: { top: 'rgba(150,212,226,0.86)', deep: 'rgba(70,146,178,0.95)', foam: '#ffffff', rise: t('The shower is still running! Water going up.', 'המקלחת עוד פתוחה! המים עולים.') },
@@ -749,8 +749,8 @@ export class Game {
     const cw = Math.min(w - 20, 690 * u), ch = h - 54 * u, x = (w - cw) / 2, y = 46 * u;
     this.card(x, y, cw, ch - 8);
     const rows: [string, string][] = [
-      [t('Crawl', 'זוחלים'), t('Hold the arrows. Slugs stick to walls and ceilings until the slime runs out.', 'מחזיקים את החיצים. חשופיות נדבקות לקירות ולתקרות עד שנגמר הריר.')],
-      [t('Hop', 'קופצים'), t('Lets go of the wall. Handy for getting down.', 'עוזבים את הקיר. עוזר לרדת.')],
+      [t('Crawl', 'זוחלים'), t('Hold the arrows. Slugs stick to walls and ceilings until the slime runs out.', 'מחזיקים אצבע על החיצים. חשופיות נדבקות לקירות ולתקרות עד שנגמר הריר.')],
+      [t('Hop', 'קופצים'), t('Lets go of the wall. Handy for getting down.', 'עוזבים את הקיר. ככה נוח לרדת.')],
       [t('Throw', 'זורקים'), t('Pull back from your slug and let go, like a catapult. Watch the breeze arrow.', 'מושכים אחורה מהחשופית ומשחררים, כמו רוגטקה. שימו לב לחץ הרוח.')],
       [t('Look around', 'מסתכלים'), t('Drag anywhere else to look, pinch to zoom.', 'גוררים בכל מקום אחר כדי להסתכל, וצובטים כדי להתקרב.')],
       [t('Win', 'מנצחים'), t('Be the last team left. Water, lava and turtles all count.', 'הקבוצה האחרונה שנשארת מנצחת. גם מים, לבה וצבים עוזרים.')],
@@ -804,7 +804,7 @@ export class Game {
       ? [[t('Sleepy', 'ישנוני'), 'skill-0', this.skill === 0], [t('Sly', 'ערמומי'), 'skill-1', this.skill === 1], [t('Nasty', 'מרושע'), 'skill-2', this.skill === 2]]
       : [2, 3, 4].map((n) => [t(`${n} teams`, `${n} קבוצות`), `teams-${n}`, this.nTeams === n] as [string, string, boolean]);
     const ow = (pw - 28 * u - 16 * u) / 3;
-    this.text(this.mode === 'solo' ? t('The computer is feeling', 'המחשב היום') : t('How many are playing?', 'כמה משחקים?'), px + pw / 2, yy + 80 * u, 13.5 * u, INK, 'center', 600);
+    this.text(this.mode === 'solo' ? t('The computer is feeling', 'המחשב היום') : t('How many are playing?', 'כמה אתם?'), px + pw / 2, yy + 80 * u, 13.5 * u, INK, 'center', 600);
     opts.forEach(([a, id, on], i) => { const bx = px + 14 * u + (RTL ? 2 - i : i) * (ow + 8 * u), by = this.button(id, bx, yy + 94 * u, ow, 42 * u, on ? '#8fcc58' : '#eee4c8'); this.text(a, bx + ow / 2, by + 21 * u, 15 * u, INK, 'center', on ? 700 : 500); });
     const by = this.button('start', px + 14 * u, yy + 152 * u, pw - 28 * u, 48 * u, this.mode === 'solo' ? '#f2b632' : '#e8739a');
     this.text(t('Fight!', 'קרב!'), px + pw / 2, by + 24 * u, 22 * u);

@@ -392,7 +392,7 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
     if (hit) {
       // Each item makes its own noise when someone lies on it.
       setPenalty((p) => p + 25);
-      pop(minus(25, hit.type === 'phone' ? t('BZZT', 'בזזז') : hit.type === 'tissues' ? t('CRINKLE', 'קריש קריש') : hit.type.startsWith('treat') ? t('CRUNCH', 'קראנץ׳') : t('SQUEAK', 'ציוץ')), 'neon-yellow');
+      pop(minus(25, hit.type === 'phone' ? t('BZZT', 'בזזז') : hit.type === 'tissues' ? t('CRINKLE', 'רשרוש') : hit.type.startsWith('treat') ? t('CRUNCH', 'קראנץ׳') : t('SQUEAK', 'ציוץ')), 'neon-yellow');
       const who = names[id];
       if (hit.type === 'phone') {
         sound.playPhoneBuzz();
@@ -412,7 +412,7 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
         showToast(extra('toy-lie', t('SQUEAK! {who} lay on the rubber carrot. Try somewhere else.', 'ציוווץ! יש גזר גומי מתחת ל{who}. מנסים מקום אחר.')).replace(/(ל?)\{who\}/, (_, to: string) => (to ? glue(to, who) : who)), 'warn');
       } else if (hit.type === 'tissues') {
         sound.playCrinkle();
-        showToast(t(`Crinkle crinkle. ${who} squashed the tissue box.`, `קריש קריש. קופסת הטישו נמעכה מתחת ${glue('ל', who)}.`), 'warn');
+        showToast(t(`Crinkle crinkle. ${who} squashed the tissue box.`, `רשרוש, רשרוש. קופסת הטישו נמעכה מתחת ${glue('ל', who)}.`), 'warn');
       } else if (hit.type === 'treat_bone' || hit.type === 'treat_bacon') {
         sound.playCrunch();
         showToast(t(`Crunch! ${who} lay on one of ${profiles.dogName}’s treats.`, `קראנץ׳! יש חטיף של ${profiles.dogName} מתחת ${glue('ל', who)}.`), 'warn');

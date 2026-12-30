@@ -412,7 +412,7 @@ export class Engine {
     this.cb.onHud({
       mode: a ? 'play' : 'walk', score: w.score, clock: w.clock, paws: w.paws, leg: w.leg, stops: w.def.stops, task: taskText(w), moment: w.moment ? w.moment.kind : '',
       me: a?.p.bones ?? 0, them: a?.o.bones ?? 0, need: a?.need ?? 1,
-      a: a ? t('BARK', 'נביחה') : w.moment && !w.moment.done ? (w.moment.kind === 'trash' ? t('PRESS', 'לחצו') : t('HOLD', 'החזיקו')) : '', charge: a ? 1 - a.p.wait / BARK_WAIT : 1,
+      a: a ? t('BARK', 'נביחה') : w.moment && !w.moment.done ? (w.moment.kind === 'trash' ? t('PRESS', 'לוחצים') : t('HOLD', 'מחזיקים')) : '', charge: a ? 1 - a.p.wait / BARK_WAIT : 1,
     });
   }
 
@@ -626,7 +626,7 @@ export class Engine {
       rr(c, bx, by, Math.max(0, bw * m.needle), bh, 10); c.fill();
     }
     const on = m.needle >= m.a && m.needle <= m.b;
-    text(c, trash ? t('Press A on the green', 'לחצו A כשזה בירוק') : m.holding ? (on ? t('LET GO!', 'שחררו!') : t('keep holding...', 'עוד קצת...')) : t('Hold A, let go on green', 'החזיקו A, שחררו בירוק'), W / 2, py + 150, 25, m.t < BEAT ? '#8a8f98' : on ? '#2f8a4c' : C.ink);
+    text(c, trash ? t('Press A on the green', 'לוחצים על A כשזה בירוק') : m.holding ? (on ? t('LET GO!', 'משחררים!') : t('keep holding...', 'עוד קצת...')) : t('Hold A, let go on green', 'מחזיקים A, משחררים בירוק'), W / 2, py + 150, 25, m.t < BEAT ? '#8a8f98' : on ? '#2f8a4c' : C.ink);
     if (this.flash) {
       c.fillStyle = this.flash.good ? `rgba(79,174,106,${this.flash.t * 0.5})` : `rgba(210,74,50,${this.flash.t * 0.6})`;
       c.fillRect(0, 0, W, H);
