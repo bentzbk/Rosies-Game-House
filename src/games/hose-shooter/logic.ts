@@ -1,13 +1,15 @@
 /**
- * Hose Shooter simulation: pure TypeScript, no DOM. The view (draw.ts) reads the state; the
+ * Hose Shooter simulation: pure TypeScript, no DOM. The view (render.ts) reads the state; the
  * check script (scripts/check-hose-shooter.ts) drives it headlessly.
  *
  * World units: the screen is always W = 400 wide and H = 400 * (height / width) tall.
  */
 
+import { t } from '../../shared/kidsMode';
+
 export const W = 400;
 export const ROUND_SECONDS = 60;
-/** READY... STEADY... DRAW! before the clock starts. */
+/** READY... STEADY... SPLASH! before the clock starts. */
 export const COUNTDOWN_SECONDS = 2.4;
 
 export const POINTS = {
@@ -182,7 +184,7 @@ export type GameEvent =
   | { type: 'splash'; x: number; y: number }
   | { type: 'chicken-up' }
   | { type: 'tick'; secondsLeft: number }
-  | { type: 'count'; beat: 'ready' | 'steady' | 'draw' }
+  | { type: 'count'; beat: 'ready' | 'steady' | 'go' }
   | { type: 'end' };
 
 /** A tumbleweed rolling across the dirt (scenery only, water passes through). */
@@ -241,7 +243,7 @@ export interface GameState {
   bunnyCycle: number;
   turtleCycle: number;
   lastTick: number;
-  /** Seconds left in the READY/STEADY/DRAW countdown (0 once the round is on). */
+  /** Seconds left in the READY/STEADY/SPLASH countdown (0 once the round is on). */
   countdown: number;
   weeds: Weed[];
   weedTimer: number;
@@ -726,8 +728,8 @@ function hittable(e: Ent): boolean {
 /** Drops needed to soak each kind. */
 const SOAK_AT: Record<Kind, number> = { cat: 3, chicken: 3, bunny: 3, turtle: 3 };
 
-const CAT_SHOUTS = ['MRRAW!', 'HISSS!', 'PFFT!', 'MEOW!', 'YOWL!'];
-const BUNNY_SHOUTS = ['EEP!', 'HEY!', 'OI!'];
+const CAT_SHOUTS = [t('MRRAW!', 'מררראו!'), t('HISSS!', 'חחחסס!'), t('PFFT!', 'פפפט!'), t('MEOW!', 'מיאו!'), t('YOWL!', 'מיאאאו!')];
+const BUNNY_SHOUTS = [t('EEP!', 'איייפ!'), t('HEY!', 'היי!'), t('OI!', 'אוי!')];
 
 function landDrop(g: GameState, d: Drop) {
   const { L } = g;
@@ -781,7 +783,7 @@ function soak(g: GameState, e: Ent) {
   e.lift = e.kind === 'chicken' ? e.lift : 0;
   if (e.kind === 'cat') e.shout = CAT_SHOUTS[Math.floor(g.rng() * CAT_SHOUTS.length)];
   else if (e.kind === 'bunny') e.shout = BUNNY_SHOUTS[Math.floor(g.rng() * BUNNY_SHOUTS.length)];
-  else if (e.kind === 'chicken') e.shout = 'BAWK!';
+  else if (e.kind === 'chicken') e.shout = t('BAWK!', 'פקאאאק!');
   else e.shout = '!';
   const hb = hitBox(e, g.L);
   const fx = hb ? hb.cx : e.x;
@@ -840,7 +842,7 @@ export function step(g: GameState, dt: number, input: Input) {
     const beat = (t: number) => before > t && g.countdown <= t;
     if (before === COUNTDOWN_SECONDS) g.events.push({ type: 'count', beat: 'ready' });
     else if (beat(COUNTDOWN_SECONDS * (2 / 3))) g.events.push({ type: 'count', beat: 'steady' });
-    else if (beat(COUNTDOWN_SECONDS / 3)) g.events.push({ type: 'count', beat: 'draw' });
+    else if (beat(COUNTDOWN_SECONDS / 3)) g.events.push({ type: 'count', beat: 'go' });
     const target = Math.atan2(g.aimX - L.pivotX, L.pivotY - g.aimY);
     g.angle += (target - g.angle) * Math.min(1, dt * 18);
     for (const f of g.fx) f.t += dt;

@@ -9,7 +9,7 @@
  *  - Each tick the gas adds up the wind on its cell plus a little momentum (0.5) in the direction it
  *    is already moving and goes along the strongest axis. With no wind it keeps going straight.
  *  - Out through an open exit on the left wall = WIN. Next to Bentzi = BOOM. Running into a wall,
- *    furniture or going round in circles = the gas pools, fills the room and his joint lights it: BOOM.
+ *    furniture or going round in circles = the gas pools, fills the room and his candle lights it: BOOM.
  */
 
 export const COLS = 7;
@@ -90,7 +90,7 @@ export function solidGrid(level: Level): boolean[][] {
   return g;
 }
 
-/** The flames that set the gas off: Bentzi's joint and Shai's candle. */
+/** The flames that set the gas off: Bentzi's birthday candle and Shai's yoga candle. */
 export type Flame = 'bentzi' | 'shai';
 export function flames(level: Level): { who: Flame; at: Cell }[] {
   const out: { who: Flame; at: Cell }[] = [];
@@ -276,7 +276,7 @@ export function solve(level: Level, maxFans: number, budget = 200000): Fan[] | n
 // Real-time play. The leak starts on its own and the gas head advances one cell per tick while
 // the player keeps editing fans; every tick reads the CURRENT fans. Ticks start slow and speed up.
 // If the gas can't reach new floor (blocked, or circling over its own trail) pressure builds;
-// at PRESSURE_LIMIT the room fills up and the joint lights it ('burst' -> BOOM).
+// at PRESSURE_LIMIT the room fills up and a candle lights it ('burst' -> BOOM).
 // ---------------------------------------------------------------------------------------------
 
 /** Seconds of countdown before the leak starts (fans can already be placed). */
