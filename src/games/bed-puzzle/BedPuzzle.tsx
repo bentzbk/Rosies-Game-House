@@ -406,7 +406,7 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
           } else sound.playDogGrumble();
         }, 650);
         timers.current.push(t);
-      } else if (hit.type === 'squeaky_dildo') {
+      } else if (hit.type === 'squeaky_toy') {
         sound.playSqueak();
         showToast(`SQUEAK! ${who} lay on the... novelty toy. Awkward. Try somewhere else.`, 'warn');
       } else if (hit.type === 'tissues') {

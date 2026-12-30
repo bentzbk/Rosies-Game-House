@@ -1,3 +1,5 @@
+import { extra, extraImage } from '../shared/extras';
+import { t } from '../shared/kidsMode';
 import { ObstacleType } from '../types';
 
 interface ObstacleIconProps {
@@ -161,19 +163,23 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
         </div>
       );
 
-    case 'squeaky_dildo':
+    case 'squeaky_toy':
+      if (extraImage('toy')) return (
+        <div className={`relative flex items-center justify-center ${className}`} title={extra('toy', '')}>
+          <img src={extraImage('toy')!} alt="" className="w-full h-full drop-shadow-sm" style={{ transform: 'rotate(28deg)' }} />
+          <span className="absolute -top-1 -right-1 text-[9px] bg-pink-200 text-pink-800 rounded-full px-1 font-bold shadow-xs">{t('squeak', 'ציוץ')}</span>
+        </div>
+      );
       return (
-        <div className={`relative flex items-center justify-center ${className}`} title="Squeaky novelty toy">
-          <svg viewBox="0 0 36 36" className="w-full h-full drop-shadow-sm" style={{ transform: 'rotate(28deg)' }}>
-            {/* suction-cup base */}
-            <ellipse cx="18" cy="31" rx="9" ry="3.2" fill="#C2185B" />
-            {/* rounded shaft */}
-            <rect x="12.5" y="9" width="11" height="22" rx="5.5" fill="#F06292" />
-            <ellipse cx="18" cy="10" rx="6.5" ry="5.5" fill="#F48FB1" />
-            <path d="M14.5 15 Q18 17 21.5 15" stroke="#EC407A" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-            <rect x="14.5" y="18" width="2.2" height="9" rx="1.1" fill="#FFFFFF" opacity="0.45" />
+        <div className={`relative flex items-center justify-center ${className}`} title={t('Squeaky toy', 'צעצוע מצפצף')}>
+          <svg viewBox="0 0 36 36" className="w-full h-full drop-shadow-sm" style={{ transform: 'rotate(18deg)' }}>
+            {/* a rubber carrot */}
+            <path d="M18 9 Q14 3 9 5 Q12 7 14 11 M18 9 Q18 2 21 1 Q22 5 20 10 M18 9 Q23 4 28 6 Q25 8 22 11" fill="#58A038" stroke="#2F6A2A" strokeWidth="1.2" strokeLinejoin="round" />
+            <path d="M10.5 13 Q18 7.5 25.5 13 Q26 20 18 34 Q10 20 10.5 13 Z" fill="#F28C28" stroke="#C8641A" strokeWidth="1.4" strokeLinejoin="round" />
+            <path d="M12.5 17 H17 M19.5 21 H23.5 M14 25 H17.5" stroke="#C8641A" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M14 13.5 Q16 12 18.5 12" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.6" />
           </svg>
-          <span className="absolute -top-1 -right-1 text-[9px] bg-pink-200 text-pink-800 rounded-full px-1 font-bold shadow-xs">squeak</span>
+          <span className="absolute -top-1 -right-1 text-[9px] bg-orange-200 text-orange-900 rounded-full px-1 font-bold shadow-xs">{t('squeak', 'ציוץ')}</span>
         </div>
       );
 

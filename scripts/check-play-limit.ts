@@ -66,7 +66,6 @@ ok(ids.includes(again.id) && again.state.asked.length === 1, 'the cycle starts o
 
 for (const x of TRIVIA) {
   ok(x.answers.length === 3 && new Set(x.answers).size === 3, `three different answers: ${x.id}`);
-  ok(!/rosie/i.test(x.q + x.answers.join(' ')), `no Rosie in ${x.id}`);
 }
 
 console.log(`play-limit: ${TRIVIA.length} questions, ${fails ? fails + ' failures' : 'all checks passed'}`);

@@ -234,7 +234,7 @@ function mulberry32(seed: number) {
 
 const TOY_TYPES: ObstacleType[] = [
   'toy_duck', 'toy_ball', 'toy_bone', 'treat_bone', 'treat_bacon',
-  'phone', 'squeaky_dildo', 'tissues', 'phone', 'squeaky_dildo', 'tissues',
+  'phone', 'squeaky_toy', 'tissues', 'phone', 'squeaky_toy', 'tissues',
 ];
 
 interface Difficulty {

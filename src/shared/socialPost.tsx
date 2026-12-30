@@ -1,14 +1,12 @@
 /**
- * "Post on social media": the gag button on a victory screen.
+ * "Post on social media": the gag button on a victory screen, for Ben and Shay only (extras.ts). Everyone else gets no button.
  *
- * Tapping it posts nothing. There is no share sheet, no link and no network
- * call: it opens a giant leopard-print thong from Tidy the Closet with the
- * punch line. Kids mode keeps its own screens, so it gets no button at all.
+ * Tapping it posts nothing. There is no share sheet, no link and no network call: it opens a big picture with a punch line.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { isKidsMode } from './kidsMode';
-import { paintThong } from './thongArt';
+import { extra, extraImage, isClean } from './extras';
+import { t } from './kidsMode';
 
 const OPEN_EVENT = 'rosies:social-post';
 
@@ -19,15 +17,15 @@ export function openSocialPost(): void {
 
 /** The button every victory screen carries. */
 export function SocialPostButton({ className, style }: { className?: string; style?: React.CSSProperties }) {
-  if (isKidsMode()) return null;
+  if (isClean()) return null;
   return (
     <button type="button" className={className} style={style} onClick={openSocialPost}>
-      Post on social media
+      {extra('social', '')}
     </button>
   );
 }
 
-/** Mounted once by the app shell: the giant thong and the punch line, over everything. */
+/** Mounted once by the app shell: the big picture and the punch line, over everything. */
 export function SocialPostReveal() {
   const [open, setOpen] = useState(false);
   const [size, setSize] = useState(garmentSize);
@@ -51,12 +49,12 @@ export function SocialPostReveal() {
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [open]);
-  if (!open) return null;
+  if (!open || isClean()) return null;
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Nothing was posted"
+      aria-label={t('Nothing was posted', 'שום דבר לא פורסם')}
       data-testid="social-post-reveal"
       onClick={() => setOpen(false)}
       style={{
@@ -73,9 +71,9 @@ export function SocialPostReveal() {
     >
       <style>{CSS}</style>
       <div className="rosies-social-card" style={CARD} data-testid="social-post-card">
-        <Thong size={size} />
-        <p style={CAPTION}>{"The thong came out of the closet. The post didn't."}</p>
-        <div style={NOTE}>Nothing was posted. Tap anywhere to go back.</div>
+        <img src={extraImage('bonus') ?? ''} alt="" style={{ width: '100%', maxWidth: size, aspectRatio: '1 / 1', display: 'block', margin: '0 auto', transform: 'rotate(-6deg)' }} />
+        <p style={CAPTION}>{extra('social-line', '')}</p>
+        <div style={NOTE}>{t('Nothing was posted. Tap anywhere to go back.', 'שום דבר לא פורסם. נגיעה בכל מקום סוגרת.')}</div>
       </div>
     </div>,
     document.body,
@@ -123,33 +121,3 @@ const NOTE: React.CSSProperties = {
   fontWeight: 600,
   opacity: 0.6,
 };
-
-/** The garment itself, blown up big. */
-function Thong({ size }: { size: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const cv = ref.current;
-    if (!cv) return;
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
-    cv.width = Math.round(size * dpr);
-    cv.height = Math.round(size * dpr);
-    const c = cv.getContext('2d');
-    if (!c) return;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.clearRect(0, 0, size, size);
-    c.save();
-    c.translate(size / 2, size / 2);
-    c.rotate(-0.1);
-    c.scale(size / 46, size / 46);
-    c.translate(-20, -22);
-    paintThong(c, 0.7);
-    c.restore();
-  }, [size]);
-  return (
-    <canvas
-      ref={ref}
-      aria-hidden="true"
-      style={{ width: '100%', maxWidth: size, aspectRatio: '1 / 1', display: 'block', margin: '0 auto' }}
-    />
-  );
-}

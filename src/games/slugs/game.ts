@@ -2,6 +2,7 @@
  * Slugs on screen: menus, camera, touch aiming, the fight and its effects. Everything is drawn on one canvas and
  * always wide: on an upright phone index.tsx turns it a quarter turn. The rules live in sim.ts; this file only shows and steers them.
  */
+import { extra, isClean } from '../../shared/extras';
 import { isKidsMode, t } from '../../shared/kidsMode';
 import { isTestCopy } from '../../shared/testCopy';
 import { load, save } from '../../shared/storage';
@@ -1165,7 +1166,7 @@ export class Game {
     const win = m.winner;
     const solo = this.mode === 'solo';
     /** A human win carries the fake share button; the online table and kids mode do not. */
-    const social = !!this.solo && win >= 0 && !m.teams[win].cpu;
+    const social = !isClean() && !!this.solo && win >= 0 && !m.teams[win].cpu;
     const cw = Math.min(340 * u, w - 30), ch = (social ? 320 : 268) * u, x = (w - cw) / 2, y = Math.max(6, (h - ch) / 2);
     this.card(x, y, cw, ch, win >= 0 ? TEAMS[win].belly : PAPER);
     const head = win < 0 ? t('Nobody left!', 'לא נשאר אף אחד!') : solo ? (m.teams[win].cpu ? t('The computer wins', 'המחשב ניצח') : t('You win!', 'ניצחת!')) : this.net ? (win === this.net.seat ? t('You win!', 'ניצחת!') : t(`${this.teamName(win)} wins`, `${this.teamName(win)} ניצח/ה`)) : t(`${TEAMS[win].name} win!`, `${TEAMS[win].name} ניצחו!`);
@@ -1175,7 +1176,7 @@ export class Game {
     if (win >= 0) for (let i = 0; i < left; i++) this.slugArt(w / 2 + (i - (left - 1) / 2) * 76 * u, y + 130 * u, 1.15 * u, win, 1, 'happy', i * 2);
     if (social) {
       const p = this.button('social', x + 20 * u, y + 158 * u, cw - 40 * u, 42 * u, '#8fcc58');
-      this.fitted(t('Post on social media', 'פרסום ברשתות חברתיות'), w / 2, p + 21 * u, 15 * u, cw - 56 * u);
+      this.fitted(extra('social', ''), w / 2, p + 21 * u, 15 * u, cw - 56 * u);
     }
     let by = this.button('again', x + 20 * u, y + (social ? 208 : 158) * u, cw - 40 * u, 48 * u, '#f2b632'); this.text(this.net ? t('Another round', 'עוד סיבוב') : t('Again!', 'עוד פעם!'), w / 2, by + 24 * u, 21 * u);
     if (this.net) { by = this.button('home', x + 20 * u, y + 216 * u, cw - 40 * u, 38 * u, '#ffffff'); this.text(t('Done', 'סיימנו'), w / 2, by + 19 * u, 14.5 * u); return; }

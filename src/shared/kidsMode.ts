@@ -6,8 +6,7 @@
  * completely unchanged.
  *
  * In kids mode only KIDS_GAME_IDS appear on the house map and can be
- * opened, the home-dashboard link is hidden, and Tidy the Closet's bonus
- * item is a golden bone instead of the thong.
+ * opened, and the home-dashboard link is hidden.
  *
  * Kids mode is in Hebrew: t(en, he) picks the Hebrew string there and the
  * English one everywhere else, so the regular version stays exactly as-is.
