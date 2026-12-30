@@ -68,8 +68,8 @@ export class Scene {
     return best(free.length ? free : of('rabbit'), of('plant', 'pot'));
   }
 
-  /** Where to tap for someone, in world units. */
-  hit(i: number) { const a = this.actors[i].at, k = this.g.lv.cast[i], w = Math.max(50, A.WIDTH[k]), h = Math.max(50, A.HEIGHT[k]); return { x: a.x - w / 2, y: a.y - h + 6, w, h, still: this.actors[i].k >= 1 }; }
+  /** Where to tap for someone, in world units: where they are hopping to, so that nobody in the air is in the way. */
+  hit(i: number) { const a = this.spot(i), k = this.g.lv.cast[i], w = Math.max(50, A.WIDTH[k]), h = Math.max(50, A.HEIGHT[k]); return { x: a.x - w / 2, y: a.y - h + 6, w, h }; }
 
   step(dt: number) {
     const { g } = this;

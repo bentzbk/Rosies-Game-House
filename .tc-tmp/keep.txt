@@ -1,1 +1,1 @@
-^(en-(map|menu|tip-(2|5|8)|level-(1|2|4|8|12)|oops-1|lost-2|hint|mid-12|won-2|won-12|menu-done|paddling-5)|he-(map|menu|tip-(2|12)|level-(2|9)|lost-1|hint|won-4|otherside)|small-(menu|level-(2|12)|tip-12)|tiny-(menu|level-1|tip-1|won-1)|side-(menu|level-(1|12)|tip-12|won-2)|side-he-level-1|desk-(menu|level-1))$
+^(en-(tip-(5|8|11)|level-(1|3|8|9|11|12)|hint|mid-(10|12)|won-(5|12)|menu-done|paddling-(5|8)|resume)|he-(tip-(3|8|12)|level-(1|7|9|12)|lost-(1|2)|hint|won-12|otherside|menu-done)|side-(won-2|level-1))$

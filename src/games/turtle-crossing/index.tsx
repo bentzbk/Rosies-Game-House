@@ -29,6 +29,7 @@ const CSS = `
 .g-turtle-crossing .tc-say.bad { color: #b3261e; }
 .g-turtle-crossing .tc-row { display: flex; gap: 8px; }
 .g-turtle-crossing .tc-btn { flex: 1; font-family: inherit; font-weight: 700; font-size: 18px; line-height: 1.1; color: #3a2618; background: #fffdf6; border: 2.5px solid #3a2618; border-radius: 14px; padding: 9px 8px; box-shadow: 0 3px 0 #3a2618; min-height: 46px; touch-action: manipulation; cursor: pointer; }
+.g-turtle-crossing .tc-panel > .tc-btn { flex: none; }
 .g-turtle-crossing .tc-btn.small { font-size: 14.5px; font-weight: 600; min-height: 38px; padding: 5px 6px; box-shadow: 0 2px 0 #3a2618; }
 .g-turtle-crossing .tc-btn.go { background: #1f9aa6; color: #fff; } .g-turtle-crossing .tc-btn.risky { background: #d8503f; color: #fff; } .g-turtle-crossing .tc-btn.lit { animation: tc-lit 0.8s ease-in-out infinite alternate; }
 .g-turtle-crossing .tc-btn:active, .g-turtle-crossing .tc-round:active { transform: translateY(2px); box-shadow: 0 1px 0 #3a2618; }
@@ -83,11 +84,12 @@ function say(g: Game): { text: string; bad?: boolean } {
   if (g.note === 'hint' && g.hint) return { text: hintText(g.hint, g.lv.cast) };
   if (g.note === 'other-side') return { text: t('Bentzi has to paddle over there first.', 'קודם בנצי צריך לחתור לשם.') };
   if (g.note === 'stone-full') return { text: g.aboard.length > 1 ? t('Only one friend fits on the stone.', 'רק חבר אחד נכנס על האבן.') : t('The stone is taken, or this one is too big for it.', 'האבן תפוסה, או שזה גדול מדי בשבילה.') };
+  if (!g.aboard.length && g.now.float === 'near') return { text: t('Tap who comes along on the float.', 'נוגעים במי שמצטרף למצוף.') };
   const d = g.dangers, dog = d.some((x) => x.eater === 'rosie'), bun = d.some((x) => x.eater === 'rabbit');
   if (dog && bun) return { text: t('If you go now, Rosie gets the rabbit and the plants get eaten!', 'אם יוצאים עכשיו, רוזי תתפוס את הארנב והצמחים ייאכלו!'), bad: true };
   if (dog) return { text: t('If you go now, Rosie gets the rabbit!', 'אם יוצאים עכשיו, רוזי תתפוס את הארנב!'), bad: true };
   if (bun) return { text: t('If you go now, the plants get eaten!', 'אם יוצאים עכשיו, הצמחים ייאכלו!'), bad: true };
-  if (!g.aboard.length) return { text: g.now.float === 'near' ? t('Tap who comes along on the float.', 'נוגעים במי שמצטרף למצוף.') : t('Paddle on alone, or tap someone to take along.', 'חותרים לבד, או נוגעים במי שמצטרף.') };
+  if (!g.aboard.length) return { text: t('Paddle on alone, or tap someone to take along.', 'חותרים לבד, או נוגעים במי שמצטרף.') };
   return { text: t('All good here. Off you go!', 'הכול בסדר כאן. אפשר לצאת!') };
 }
 
@@ -205,7 +207,6 @@ export default function TurtleCrossing({ onExit }: GameProps) {
         if (!b || !g.lv.cast[i]) return;
         const r = scene.hit(i);
         b.style.transform = `translate(${((r.x - x) * s).toFixed(1)}px, ${((r.y - y) * s).toFixed(1)}px)`; b.style.width = `${(r.w * s).toFixed(1)}px`; b.style.height = `${(r.h * s).toFixed(1)}px`; b.style.zIndex = String(Math.max(1, Math.round(r.y + r.h)));
-        b.style.pointerEvents = r.still ? 'auto' : 'none'; // someone in mid-hop doesn't catch a tap meant for whoever is behind
       });
     };
     raf = requestAnimationFrame(frame);
