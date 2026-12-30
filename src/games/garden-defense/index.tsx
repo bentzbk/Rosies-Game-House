@@ -599,7 +599,7 @@ export default function Game({ onExit }: GameProps) {
               <div className="gd-seal absolute -top-3 -right-2 w-12 h-12 flex items-center justify-center text-[26px] font-extrabold">
                 {result.won ? '勝' : '兎'}
               </div>
-              <h2 className="text-[28px] font-extrabold leading-tight">{result.won ? t('The view is hidden!', 'הגינה מוסתרת!') : t('Hello, neighbours!', 'שלום, שכנים!')}</h2>
+              <h2 className="text-[28px] font-extrabold leading-tight mt-3">{result.won ? t('The view is hidden!', 'הגינה מוסתרת!') : t('Hello, neighbours!', 'שלום, שכנים!')}</h2>
               <p className="text-[14px] mt-2 opacity-75 leading-snug">
                 {result.won ? t('All five hedges reached the line in', 'כל חמשת השיחים הגיעו לקו בתוך') : t('The bunnies ate a hedge and the neighbours are waving through the gap. You lasted', 'הארנבים חיסלו שיח, ועכשיו השכנים מנופפים לשלום דרך החור. החזקתם מעמד')}
               </p>
