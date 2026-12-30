@@ -8,6 +8,12 @@
  * It only reads the spreadsheet and the calendars. In the lists it touches nothing but entries it made itself (they have a "src").
  * Nothing private is written here: the project, the invited address and the Family calendar are script properties (PROJECT, WITH, FAMILY).
  */
+/** Run once by hand: starts the clock and does the first round. It stands first, so the editor's Run button offers it. */
+function start() {
+  for (const t of ScriptApp.getProjectTriggers()) if (t.getHandlerFunction() === 'sync') ScriptApp.deleteTrigger(t);
+  ScriptApp.newTrigger('sync').timeBased().everyHours(1).create(); sync();
+}
+
 const DAY = 864e5, AHEAD = 120, KEEP_PAID = 45, COINS = { '₪': 'ILS', NIS: 'ILS', ILS: 'ILS', $: 'USD', USD: 'USD', '€': 'EUR', EUR: 'EUR' };
 const setting = (k) => PropertiesService.getScriptProperties().getProperty(k);
 const items = () => `projects/${setting('PROJECT')}/databases/(default)/documents/items`;
@@ -104,11 +110,6 @@ function sync() {
     // Google mails the owner when a run fails, so a short outage stays quiet and half a day of trouble doesn't.
     const props = PropertiesService.getScriptProperties(), n = bad.length ? Number(setting('BAD') || 0) + 1 : 0; props.setProperty('BAD', String(n)); if (n && n % 12 === 0) throw new Error(bad.join(' | '));
   } finally { lock.releaseLock(); }
-}
-/** Run once by hand: starts the clock and does the first round. */
-function start() {
-  for (const t of ScriptApp.getProjectTriggers()) if (t.getHandlerFunction() === 'sync') ScriptApp.deleteTrigger(t);
-  ScriptApp.newTrigger('sync').timeBased().everyHours(1).create(); sync();
 }
 /** Stops it. What is in the lists stays. */
 function stop() { for (const t of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(t); }
