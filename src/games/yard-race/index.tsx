@@ -8,7 +8,7 @@ import { FOOD, LAP, WORLD, nextFood, pointAt } from './track';
 import { CPU_BUNNY, CPU_TURTLE, bunnyBrain, mulberry, turtleBrain, type Brain } from './ai';
 import { C, drawBunny, drawFood, drawParticles, drawTurtle, paintYard, stepParticles, type Particle } from './art';
 import { Sfx } from './audio';
-import { isKidsMode, t } from '../../shared/kidsMode';
+import { t } from '../../shared/kidsMode';
 import { SoloPlayGate, type SoloPlayControls } from '../../shared/PlayLimitGate';
 import { SocialPostButton } from '../../shared/socialPost';
 
@@ -198,7 +198,6 @@ function drawRacers(g: CanvasRenderingContext2D, e: Engine) {
 }
 
 export default function Game(props: GameProps) {
-  if (isKidsMode()) return <RaceGame {...props} />;
   return <SoloPlayGate game="yard-race" onExit={props.onExit}>{(solo) => <RaceGame {...props} solo={solo} />}</SoloPlayGate>;
 }
 
@@ -812,7 +811,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
   };
 
   const winnerName = result ? names[result.winner] : '';
-  /** A human win carries the fake share button; the online table and kids mode do not. */
+  /** For the household, a human win carries the fake share button; the online table never does. */
   const socialWin = !!solo && !!result && human(mode, result.winner);
   const ink = C.ink;
   return (

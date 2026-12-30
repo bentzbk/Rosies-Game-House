@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { HouseMap } from './map/HouseMap';
 import { GAME_COMPONENTS, gameById } from './games/registry';
 import type { RoomId } from './shared/types';
-import { isKidsGame, isKidsMode, t } from './shared/kidsMode';
+import { isHebrew, t } from './shared/kidsMode';
 import { isTestCopy } from './shared/testCopy';
 import type { Kind } from './online/protocol';
 
@@ -28,16 +28,14 @@ type Route = { kind: 'map'; room: RoomId | null } | { kind: 'play'; gameId: stri
 
 function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/');
-  // In kids mode (?kids=1) only the kids' games can be opened, even by direct link.
-  if (parts[0] === 'play' && parts[1] && gameById(parts[1]) && (!isKidsMode() || isKidsGame(parts[1])))
+  if (parts[0] === 'play' && parts[1] && gameById(parts[1]))
     return { kind: 'play', gameId: parts[1] };
-  if (parts[0] === 'settings' && !isKidsMode()) return { kind: 'settings' };
-  if (isTestCopy() && !isKidsMode() && ['online', 'players', 'signed', 't'].includes(parts[0])) return { kind: 'away' };
-  // Online play is not part of kids mode.
-  if (parts[0] === 'online' && !isKidsMode()) return { kind: 'online', game: parts[1] === 'chess' || parts[1] === 'slugs' ? parts[1] : null };
-  if (parts[0] === 'players' && !isKidsMode()) return { kind: 'players' };
-  if (parts[0] === 'signed' && !isKidsMode()) return { kind: 'signed', code: parts[1] ?? '' };
-  if (parts[0] === 't' && /^[a-z0-9]{12}$/.test(parts[1] ?? '') && !isKidsMode()) return { kind: 'table', id: parts[1] };
+  if (parts[0] === 'settings') return { kind: 'settings' };
+  if (isTestCopy() && ['online', 'players', 'signed', 't'].includes(parts[0])) return { kind: 'away' };
+  if (parts[0] === 'online') return { kind: 'online', game: parts[1] === 'chess' || parts[1] === 'slugs' ? parts[1] : null };
+  if (parts[0] === 'players') return { kind: 'players' };
+  if (parts[0] === 'signed') return { kind: 'signed', code: parts[1] ?? '' };
+  if (parts[0] === 't' && /^[a-z0-9]{12}$/.test(parts[1] ?? '')) return { kind: 'table', id: parts[1] };
   if (parts[0] === 'room' && parts[1]) return { kind: 'map', room: parts[1] as RoomId };
   return { kind: 'map', room: null };
 }
@@ -57,12 +55,11 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [route]);
   useEffect(() => {
-    const kids = isKidsMode();
-    document.title = kids ? 'בית המשחקים של רוזי — ילדים' : "Rosie's Game House";
-    document.documentElement.lang = kids ? 'he' : 'en';
-    document.documentElement.dir = kids ? 'rtl' : 'ltr';
-    if (kids) {
-      // Hebrew-capable font for kids mode (pixel fonts have no Hebrew glyphs).
+    document.title = t("Rosie's Game House", 'בית המשחקים של רוזי');
+    document.documentElement.lang = isHebrew() ? 'he' : 'en';
+    document.documentElement.dir = isHebrew() ? 'rtl' : 'ltr';
+    if (isHebrew()) {
+      // the pixel fonts have no Hebrew letters
       const l = document.createElement('link');
       l.rel = 'stylesheet';
       l.href = 'https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap';
@@ -86,5 +83,5 @@ export default function App() {
       </Suspense>
     );
   }
-  return <HouseMap kids={isKidsMode()} room={route.room} onSelectRoom={(r) => go(r ? `#/room/${r}` : '#/')} onPlay={(id) => go(`#/play/${id}`)} />;
+  return <HouseMap room={route.room} onSelectRoom={(r) => go(r ? `#/room/${r}` : '#/')} onPlay={(id) => go(`#/play/${id}`)} />;
 }

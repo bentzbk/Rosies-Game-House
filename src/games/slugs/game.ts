@@ -3,7 +3,7 @@
  * always wide: on an upright phone index.tsx turns it a quarter turn. The rules live in sim.ts; this file only shows and steers them.
  */
 import { extra, isClean } from '../../shared/extras';
-import { isKidsMode, t } from '../../shared/kidsMode';
+import { t } from '../../shared/kidsMode';
 import { isTestCopy } from '../../shared/testCopy';
 import { load, save } from '../../shared/storage';
 import { openSocialPost } from '../../shared/socialPost';
@@ -715,7 +715,7 @@ export class Game {
     const sy = h * 0.79, k = Math.min(w / 390, h / 390) * 1.7;
     this.slugArt(cx - 62 * k / 2, sy, k, 0, 1, 'aim'); this.slugArt(cx + 66 * k / 2, sy, k, 1, -1, 'ok', 2);
     const bw = Math.min(300 * u, w * 0.4), bh = 62 * u, bx = w * 0.78 - bw / 2;
-    const online = !isKidsMode() && !isTestCopy();
+    const online = !isTestCopy();
     let y = online ? Math.max(8, h / 2 - 145 * u) : h / 2 - 101 * u;
     const st = load('slugs', 'stats', { played: 0, won: 0 });
     let by = this.button('mode-solo', bx, y, bw, bh, '#f2b632');
@@ -1165,7 +1165,7 @@ export class Game {
     const m = this.m!, u = this.u, w = this.vw, h = this.vh;
     const win = m.winner;
     const solo = this.mode === 'solo';
-    /** A human win carries the fake share button; the online table and kids mode do not. */
+    /** For the household, a human win carries the fake share button; the online table never does. */
     const social = !isClean() && !!this.solo && win >= 0 && !m.teams[win].cpu;
     const cw = Math.min(340 * u, w - 30), ch = (social ? 320 : 268) * u, x = (w - cw) / 2, y = Math.max(6, (h - ch) / 2);
     this.card(x, y, cw, ch, win >= 0 ? TEAMS[win].belly : PAPER);

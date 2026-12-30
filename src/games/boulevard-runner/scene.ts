@@ -7,10 +7,10 @@ import { lightAt, type Light } from './daynight';
 import { SHOPS_EVEN, SHOPS_ODD, type Shop } from './street';
 import { pieces, segmentAt, lapU, lapOf, LAP, TRACKS_END, stationsIn, station, platformStart, PLATFORM_LEN, numberToU, LANDMARKS, hasTracks, SHAI_U, fansNear, type Segment } from './route';
 import { type Sprite, type Sprites, buildSprites, drawRosie, drawBentziArm, drawBoardUnder, fogc, shade, HAZE } from './art';
-import { t, isKidsMode } from '../../shared/kidsMode';
+import { t, isHebrew } from '../../shared/kidsMode';
 
-/** Hebrew names for the shops whose sign data has English only (street.ts): shown in kids mode instead of the English line. */
-const KIDS_SHOP_HE: Record<string, string> = {
+/** Hebrew names for the shops whose sign data has English only (street.ts): shown in Hebrew instead of the English line. */
+const SHOP_HE: Record<string, string> = {
   'Miko Bicycles': 'אופני מיקו', Zikgar: 'זיקגר', 'Asher Toys': 'צעצועי אשר', "Rami's Bikes": 'אופני רמי',
   'Kolbo Crystal': 'כלבו קריסטל', Barbara: 'ברברה', "Teva'onela": 'טבעונלה', Alba: 'אלבה',
   'Tanus Jewellery': 'תכשיטי טאנוס', 'Perach Bar': 'פרח בר', 'Nabil Khoury Spices': 'תבליני נביל חורי',
@@ -1008,7 +1008,7 @@ export class Scene {
       // re-letter the signs once Rubik (with Hebrew) has loaded
       void document.fonts.load('800 60px Rubik', 'אבג').then(() => { this.signCache.clear(); this.textW.clear(); this.boards.clear(); }).catch(() => {});
     }
-    const key = isKidsMode() ? `${shop.en}·kids` : shop.en;
+    const key = isHebrew() ? `${shop.en}·he` : shop.en;
     let c = this.signCache.get(key);
     if (c) return c;
     c = document.createElement('canvas');
@@ -1021,9 +1021,9 @@ export class Scene {
     g.fillStyle = fgc2;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    if (isKidsMode()) {
-      // kids mode: Hebrew name only, no English line
-      const he = shop.he ?? KIDS_SHOP_HE[shop.en] ?? shop.en;
+    if (isHebrew()) {
+      // in Hebrew: the Hebrew name only, no English line
+      const he = shop.he ?? SHOP_HE[shop.en] ?? shop.en;
       g.direction = 'rtl';
       let size = 64;
       g.font = `800 ${size}px Rubik, 'Arial Hebrew', Arial, sans-serif`;
@@ -1156,7 +1156,7 @@ export class Scene {
   /** Station name board (white, red band, Hebrew + English), rendered once per station. */
   private boards = new Map<string, HTMLCanvasElement>();
   private stationBoard(name: { en: string; he: string }): HTMLCanvasElement {
-    let c = this.boards.get(isKidsMode() ? `${name.en}·kids` : name.en);
+    let c = this.boards.get(isHebrew() ? `${name.en}·he` : name.en);
     if (c) return c;
     c = document.createElement('canvas');
     c.width = 360; c.height = 150;
@@ -1170,13 +1170,13 @@ export class Scene {
       const fs = Math.min(maxFs, (324 * 100) / g.measureText(text).width);
       g.font = `${weight} ${fs}px Rubik, Arial, sans-serif`;
     };
-    if (isKidsMode()) {
+    if (isHebrew()) {
       g.direction = 'rtl'; fit(name.he, 800, 64); g.fillText(name.he, 180, 92);
     } else {
       g.direction = 'rtl'; fit(name.he, 800, 56); g.fillText(name.he, 180, 72);
       g.direction = 'ltr'; fit(name.en, 600, 32); g.fillText(name.en, 180, 122);
     }
-    this.boards.set(isKidsMode() ? `${name.en}·kids` : name.en, c);
+    this.boards.set(isHebrew() ? `${name.en}·he` : name.en, c);
     return c;
   }
 

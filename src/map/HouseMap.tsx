@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GAMES, ROOMS } from '../games/registry';
-import { isKidsGame, t } from '../shared/kidsMode';
-import { isTestCopy, phoneBadge } from '../shared/testCopy';
+import { isHebrew, t } from '../shared/kidsMode';
+import { isTestCopy, phoneBadge, usesHomeLists } from '../shared/testCopy';
 import type { GameMeta, RoomId, SpotId } from '../shared/types';
 import { load, save } from '../shared/storage';
-import { useGames } from '../online/api';
+import { useGames, useMe } from '../online/api';
 import {
   COLS, ROWS, TILE, DIRS, SPOTS, START, ROOM_AT, findPath, spotAt, tapTarget, walkable,
   type Dir, type Pt,
@@ -16,8 +16,6 @@ import { DPad, ABButton } from './Controls';
 import { HeartButton } from './HeartButton';
 
 interface Props {
-  /** Kids mode (?kids=1): only the kids' games show, and no dashboard link. */
-  kids?: boolean;
   room: RoomId | null;
   onSelectRoom: (room: RoomId | null) => void;
   onPlay: (gameId: string) => void;
@@ -33,7 +31,6 @@ interface Dialog { spot: SpotId; games: GameMeta[]; sel: number }
 /** The phone on the living room's side table. It is picked up like a game is played, and opens the home dashboard (home/2-index.html). */
 const PHONE: GameMeta = { id: 'phone', title: 'The phone', room: 'living-room', spot: 'living-phone', status: 'ready', blurb: 'Lists, to-dos, trips and hearts for Ben and Shay.' };
 const roomName = (id: RoomId | null) => ROOMS.find((r) => r.id === id)?.name ?? '';
-const visibleGames = (kids: boolean) => (kids ? GAMES.filter((g) => isKidsGame(g.id)) : GAMES);
 
 function loadStart(): { x: number; y: number; dir: Dir } {
   const s = load<{ x: number; y: number; dir: Dir } | null>(STORE, 'pos', null);
@@ -52,9 +49,11 @@ const dirTo = (a: Pt, b: Pt): Dir => (b.x > a.x ? 'right' : b.x < a.x ? 'left' :
  * Game Boy style house map: Bentzi walks the plan with Rosie one tile behind. D-pad or tap to walk;
  * stepping onto a game spot opens a dialog. The room list below keeps every game two taps away.
  */
-export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
-  const games = visibleGames(kids);
-  const gamesAt = (spot: SpotId) => (spot === PHONE.spot ? (kids ? [] : [PHONE]) : games.filter((g) => g.spot === spot));
+export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
+  const me = useMe(), phone = !!me?.owner || usesHomeLists(), phoneRef = useRef(phone);
+  phoneRef.current = phone; // the drawing loop outlives a render
+  const games = GAMES;
+  const gamesAt = (spot: SpotId) => (spot === PHONE.spot ? (phoneRef.current ? [PHONE] : []) : games.filter((g) => g.spot === spot));
   const spotIds = (Object.keys(SPOTS) as SpotId[]).filter((s) => gamesAt(s).length > 0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -265,7 +264,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const drawR = () => { shadow(p, rx - cx, ry - cy - 1); ctx.drawImage(rosieSprite(s.r.dir, rFrame), rx - cx, ry - cy - 1); };
     if (ry <= by) { drawR(); drawB(); } else { drawB(); drawR(); }
     drawCanopy(p, cx, cy, now);
-    if (!kids) drawPhone(p, SPOTS[PHONE.spot].objects[0].x * TILE - cx, SPOTS[PHONE.spot].objects[0].y * TILE - cy, now, badgeRef.current > 0);
+    if (phoneRef.current) drawPhone(p, SPOTS[PHONE.spot].objects[0].x * TILE - cx, SPOTS[PHONE.spot].objects[0].y * TILE - cy, now, badgeRef.current > 0);
     // spot arrows bob over every game spot
     const bob = Math.floor(now / 350) % 2;
     for (const id of spotIds) {
@@ -371,7 +370,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const here = { x: s.b.x, y: s.b.y };
     const tappedSpot = spotAt(tx, ty, 'object') ?? spotAt(tx, ty, 'trigger');
     if (tappedSpot && SPOTS[tappedSpot].trigger.x === here.x && SPOTS[tappedSpot].trigger.y === here.y && !s.b.from) {
-      if (tappedSpot === PHONE.spot && !kids) pickUp(); else openSpot(tappedSpot);
+      if (tappedSpot === PHONE.spot && phone) pickUp(); else openSpot(tappedSpot);
       return;
     }
     const goal = tapTarget(here, tx, ty);
@@ -380,7 +379,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const path = findPath(here, goal);
     if (!path) return;
     s.held = null;
-    s.reach = !kids && spotAt(tx, ty, 'object') === PHONE.spot; // tapped on the phone itself: no need to ask
+    s.reach = phone && spotAt(tx, ty, 'object') === PHONE.spot; // tapped on the phone itself: no need to ask
     s.path = path;
     s.target = path.length ? goal : null;
   };
@@ -393,25 +392,19 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     <div className="gb-screen h-[100dvh] w-full flex justify-center overflow-hidden select-none" style={{ touchAction: 'manipulation' }}>
       <div className="w-full max-w-[460px] h-full flex flex-col px-3 pt-2 pb-3 gap-2">
         <header className="flex items-center gap-2 text-center shrink-0">
-          {kids ? (
-            <h1 className="flex-1 font-arcade text-[15px] leading-relaxed">בית המשחקים של <span className="text-[#f0c040]">רוזי</span> — <span className="text-[#7ee787]">ילדים</span></h1>
-          ) : (
-            <h1 className="flex-1 font-arcade text-[11px] leading-relaxed">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
-          )}
-          {!kids && !isTestCopy() && <PlayerChip />}
-          {!kids && <HeartButton />}
-          {!kids && (
+          <h1 className="flex-1 font-arcade text-[11px] leading-relaxed">{isHebrew() ? <>בית המשחקים <span className="text-[#f0c040]">של רוזי</span></> : <>ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</>}</h1>
+          {!isTestCopy() && <PlayerChip />}
+          <HeartButton />
+          {phone && (
             <a href="home/" aria-label={badge ? `The phone, ${badge} new` : 'The phone: the home dashboard'} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pickUp(); }}
               className="gb-dialog relative shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               <svg viewBox="0 0 9 14" className="h-[17px] w-[14px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M1 0h7v1h1v12H8v1H1v-1H0V1h1z" /><path fill="#7fd4f2" d="M1 2h7v9H1z" /><path fill="#f0c040" d="M2 3h2v2H2z" /><path fill="#56a03c" d="M5 3h2v2H5z" /><path fill="#e86848" d="M2 6h2v2H2z" /><path fill="#a04870" d="M5 6h2v2H5z" /></svg>
               {badge > 0 && <span className="absolute -top-2 -end-2 min-w-[20px] px-1 py-1 text-center font-arcade text-[8px] rounded-full bg-[#ff4a5e] text-white border-2 border-[#1c1a30]">{badge > 9 ? '9+' : badge}</span>}
             </a>
           )}
-          {!kids && (
-            <a href="#/settings" aria-label="Settings" className="gb-dialog shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+          <a href="#/settings" aria-label="Settings" className="gb-dialog shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               <svg viewBox="0 0 11 11" className="h-[17px] w-[17px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M4 0h3v2h1V1h2v2H9v1h2v3H9v1h1v2H8V9H7v2H4V9H3v1H1V8h1V7H0V4h2V3H1V1h2v1h1zM4 4v3h3V4z" /></svg>
-            </a>
-          )}
+          </a>
         </header>
 
         <div className="gb-bezel p-1.5 flex-1 min-h-[220px] flex flex-col">
@@ -432,7 +425,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
           </div>
         </div>
 
-        <RoomBar games={kids ? games : [PHONE, ...games]} selected={selected?.id ?? null} onSelectRoom={onSelectRoom} onPlay={play} />
+        <RoomBar games={phone ? [PHONE, ...games] : games} selected={selected?.id ?? null} onSelectRoom={onSelectRoom} onPlay={play} />
 
         <div className="shrink-0 flex items-center justify-between px-2 pt-1">
           <DPad onDir={press} />

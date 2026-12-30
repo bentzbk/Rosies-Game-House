@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { GameProps } from '../../shared/types';
 import { ExitButton } from '../../shared/ExitButton';
 import { LandscapeFrame } from '../../shared/LandscapeFrame';
-import { isKidsMode, t } from '../../shared/kidsMode';
+import { t } from '../../shared/kidsMode';
 import { SoloPlayGate, type SoloPlayControls } from '../../shared/PlayLimitGate';
 import { Game } from './game';
 import type { SlugsTable } from './online';
@@ -12,7 +12,7 @@ const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600
 type Props = GameProps & { online?: SlugsTable; onAgain?: () => void };
 
 export default function Slugs(props: Props) {
-  if (props.online || isKidsMode()) return <SlugsBoard {...props} />;
+  if (props.online) return <SlugsBoard {...props} />;
   return <SoloPlayGate game="slugs" onExit={props.onExit}>{(solo) => <SlugsBoard {...props} solo={solo} />}</SoloPlayGate>;
 }
 

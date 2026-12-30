@@ -1,6 +1,5 @@
 /** Talking to the game server (server/): who is signed in on this device, and the calls the pages make. */
 import { useEffect, useState } from 'react';
-import { isKidsMode } from '../shared/kidsMode';
 import { isTestCopy } from '../shared/testCopy';
 import type { Account, Decision, GameRow, Invite, Mine, NewTable } from './protocol';
 
@@ -8,8 +7,8 @@ const env = (import.meta as ImportMeta & { env?: Record<string, string | undefin
 /** Every copy of the site uses the one game server, unless a local one is set. */
 export const SERVER: string = env.VITE_GAME_SERVER || 'https://rosies-game-house-play.ben-baichmankass.workers.dev';
 
-/** Kids mode has no accounts and no online play, and neither does the test app. */
-export const onlineAllowed = () => !isKidsMode() && !isTestCopy();
+/** The test app has no accounts and no online play. */
+export const onlineAllowed = () => !isTestCopy();
 
 // ---------------------------------------------------------------- the player on this device
 
