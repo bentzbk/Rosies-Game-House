@@ -313,8 +313,8 @@ export class Engine {
       } else if (e.k === 'friend') {
         this.sfx.friend();
         this.cb.onSay(FRIENDS[e.who].name, FRIENDS[e.who].says);
-        this.say(e.gift === 'time' ? t('+12 s', '+12 שניות') : t('+1 paw', '+1 כפה'), e.x, e.y - 1.7, C.teal, 0.5);
-      } else if (e.k === 'bump') { this.sfx.bump(); this.shake = 0.4; this.say(t('-5 s', '-5 שניות'), b.x, b.y - 1.6, C.terra, 0.5); this.burst('star', b.x, b.y - 1, 7, C.cream, 3); }
+        this.say(e.gift === 'time' ? t('+12 s', '\u200e+12 שניות') : t('+1 paw', '\u200e+1 כפה'), e.x, e.y - 1.7, C.teal, 0.5);
+      } else if (e.k === 'bump') { this.sfx.bump(); this.shake = 0.4; this.say(t('-5 s', '\u200e-5 שניות'), b.x, b.y - 1.6, C.terra, 0.5); this.burst('star', b.x, b.y - 1, 7, C.cream, 3); }
       else if (e.k === 'meet') { this.sfx.woof(1 / DOGS[e.stop.id].look.size); this.cb.onMeet(e.stop.id); }
       else if (e.k === 'leg') { if (stop(w).kind === 'home') this.sfx.clear(); }
       else if (e.k === 'won') { this.sfx.clear(); this.ending = 1; this.burst('heart', r.x, r.y - 0.5, 12, C.rose, 3); }
@@ -626,7 +626,7 @@ export class Engine {
       rr(c, bx, by, Math.max(0, bw * m.needle), bh, 10); c.fill();
     }
     const on = m.needle >= m.a && m.needle <= m.b;
-    text(c, trash ? t('Press A on the green', 'לחצו A על הירוק') : m.holding ? (on ? t('LET GO!', 'שחררו!') : t('keep holding...', 'ממשיכים להחזיק...')) : t('Hold A, let go on green', 'החזיקו A, שחררו בירוק'), W / 2, py + 150, 25, m.t < BEAT ? '#8a8f98' : on ? '#2f8a4c' : C.ink);
+    text(c, trash ? t('Press A on the green', 'לחצו A כשזה בירוק') : m.holding ? (on ? t('LET GO!', 'שחררו!') : t('keep holding...', 'עוד קצת...')) : t('Hold A, let go on green', 'החזיקו A, שחררו בירוק'), W / 2, py + 150, 25, m.t < BEAT ? '#8a8f98' : on ? '#2f8a4c' : C.ink);
     if (this.flash) {
       c.fillStyle = this.flash.good ? `rgba(79,174,106,${this.flash.t * 0.5})` : `rgba(210,74,50,${this.flash.t * 0.6})`;
       c.fillRect(0, 0, W, H);

@@ -707,7 +707,7 @@ function drawShai(g: CanvasRenderingContext2D, f: number) {
   g.beginPath(); g.ellipse(0, -1.69, 0.118, 0.07, 0, Math.PI, 0); g.fillStyle = HAIR; g.fill();
   rrect(g, -0.1, -1.76, 0.2, 0.04, 0.015, '#333'); ell(g, -0.05, -1.745, 0.035, 0.022, '#222'); ell(g, 0.05, -1.745, 0.035, 0.022, '#222');
 }
-/** A football fan in red (scarf, some with a flag). frame 0 idle, 1 cheering, 2 just nipped (hopping, yelping). */
+/** A football fan in red (scarf, some with a flag). frame 0 idle, 1 cheering, 2 scarf just grabbed (a surprised hop), 3 idle without the scarf. */
 function drawFan(g: CanvasRenderingContext2D, v: number, f: number) {
   const L = lookFor(v + 70);
   const RED = '#d22e2e';
@@ -718,10 +718,12 @@ function drawFan(g: CanvasRenderingContext2D, v: number, f: number) {
   rrect(g, 0.02, -0.86, 0.12, 0.82, 0.04, shade(L.pants, -0.1));
   g.beginPath(); g.moveTo(-0.22, -1.42); g.lineTo(0.22, -1.42); g.lineTo(0.2, -0.82); g.lineTo(-0.2, -0.82); g.closePath(); g.fillStyle = RED; g.fill();
   rrect(g, -0.06, -1.3, 0.12, 0.16, 0.02, '#f4f1ea');
-  // scarf: red and white stripes
-  for (let i = 0; i < 5; i++) rrect(g, -0.2 + i * 0.08, -1.46, 0.08, 0.08, 0.01, i % 2 ? '#f4f1ea' : RED);
-  rrect(g, 0.1, -1.4, 0.07, 0.36, 0.01, '#f4f1ea');
-  const up = f >= 1;
+  // scarf: red and white stripes, until Rosie runs off with it
+  if (f < 2) {
+    for (let i = 0; i < 5; i++) rrect(g, -0.2 + i * 0.08, -1.46, 0.08, 0.08, 0.01, i % 2 ? '#f4f1ea' : RED);
+    rrect(g, 0.1, -1.4, 0.07, 0.36, 0.01, '#f4f1ea');
+  }
+  const up = f === 1 || f === 2;
   if (up) {
     line(g, [-0.22, -1.38, -0.34, -1.62, -0.3, -1.86], 0.09, RED); ell(g, -0.3, -1.9, 0.05, 0.055, L.skin);
     line(g, [0.22, -1.38, 0.34, -1.62, 0.3, -1.86], 0.09, RED); ell(g, 0.3, -1.9, 0.05, 0.055, L.skin);
@@ -738,7 +740,7 @@ function drawFan(g: CanvasRenderingContext2D, v: number, f: number) {
   rrect(g, -0.05, -1.5, 0.1, 0.1, 0.03, shade(L.skin, -0.1));
   ell(g, 0, -1.62, 0.12, 0.14, L.skin);
   ell(g, -0.045, -1.64, 0.016, 0.02, '#2a1d16'); ell(g, 0.045, -1.64, 0.016, 0.02, '#2a1d16');
-  if (f === 2) ell(g, 0, -1.56, 0.04, 0.035, '#6b2b24'); // yelp
+  if (f === 2) ell(g, 0, -1.56, 0.04, 0.035, '#6b2b24'); // "hey!"
   else if (f === 1) { g.beginPath(); g.ellipse(0, -1.57, 0.05, 0.03, 0, 0, Math.PI); g.fillStyle = '#6b2b24'; g.fill(); }
   else line(g, [-0.035, -1.56, 0, -1.545, 0.035, -1.56], 0.014, '#7a3b2e');
   g.beginPath(); g.ellipse(0, -1.69, 0.125, 0.085, 0, Math.PI, 0); g.fillStyle = L.hair; g.fill();
@@ -920,7 +922,7 @@ export function buildSprites(): Sprites {
     kishle: makeSprite(14.6, 13.6, 16, drawKishle),
     fountain: makeSprite(2.6, 2.0, 50, drawFountain),
     shai: makeSprite(1.1, 2.1, 90, (g, f) => drawShai(g, f), 3),
-    fans: [0, 1, 2, 3, 4, 5].map((v) => makeSprite(1.2, 2.9, 80, (g, f) => drawFan(g, v, f), 3)),
+    fans: [0, 1, 2, 3, 4, 5].map((v) => makeSprite(1.2, 2.9, 80, (g, f) => drawFan(g, v, f), 4)),
     bone: makeSprite(0.7, 0.42, 120, drawBone),
     boardItem: makeSprite(1.0, 0.55, 110, drawBoardItem),
     mult: makeSprite(0.7, 0.62, 120, drawMult),

@@ -139,7 +139,7 @@ export const LANDMARKS: Landmark[] = [
 /** Easter egg: Shai waiting on the Isakov platform with his grey backpack. */
 export const SHAI_U = ROUTE_STATIONS[1].at - 8;
 
-/** Soccer fans in red along the Bloomfield Stadium stretch (tap one to make Rosie nip them). */
+/** Soccer fans in red along the Bloomfield Stadium stretch (tap one to make Rosie grab their scarf). */
 export interface Fan { id: number; d: number; x: number; variant: number }
 const FAN_FROM = ROUTE_STATIONS[3].at - 70, FAN_TO = SHALMA - 40;
 export function fansNear(d0: number, d1: number): Fan[] {
