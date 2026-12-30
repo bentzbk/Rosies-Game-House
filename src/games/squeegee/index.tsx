@@ -10,12 +10,14 @@ import { t } from '../../shared/kidsMode';
 
 type Phase = 'start' | 'play' | 'over';
 
-const FONT_HREF = 'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap';
+const FONT_HREF = 'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Frank+Ruhl+Libre:wght@400;700&display=swap';
 
 const CSS = `
-.g-squeegee { font-family: 'IM Fell English', Georgia, serif; color: #2b2016; background: #efe3c8;
+.g-squeegee { font-family: 'IM Fell English', 'Frank Ruhl Libre', Georgia, serif; color: #2b2016; background: #efe3c8;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.g-squeegee .sc { font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif; }
+.g-squeegee .sc { font-family: 'IM Fell English SC', 'IM Fell English', 'Frank Ruhl Libre', Georgia, serif; }
+html[lang='he'] .g-squeegee .sc { font-weight: 700; }
+html[lang='he'] .g-squeegee .italic { font-style: normal; }
 .g-squeegee .ink-btn { border: 2px solid #2b2016; border-radius: 14px 18px 12px 16px / 16px 12px 18px 14px;
   background: #f6edd8; box-shadow: 2px 3px 0 #2b2016; }
 .g-squeegee .ink-btn:active, .g-squeegee .ink-btn.down { transform: translate(2px, 3px); box-shadow: 0 0 0 #2b2016; background: #e9dcbc; }
@@ -102,9 +104,9 @@ export default function Game({ onExit }: GameProps) {
         walkRef.current += Math.abs(s.pv) * dt * 0.9;
         for (const e of s.events) {
           if (e === 'swing') sfx.swish(Math.min(1, s.lastSwingVol / 2));
-          if (e === 'suds') { sfx.bubbles(); showToast(t('The cleaning stuff is soaked! Soap suds everywhere: slippery floor!', 'חומרי הניקוי נרטבו! קצף סבון בכל מקום: הרצפה חלקה!')); v.shake = 0.3; }
-          if (e === 'paper') { sfx.plop(); showToast(t('The toilet paper fell in! It will clog the drain.', 'נייר הטואלט נפל פנימה! הוא יסתום את הניקוז.')); }
-          if (e === 'clog') { sfx.gurgle(); showToast(t('Glug... paper in the drain. It drains slower now.', 'גלוג... נייר בניקוז. עכשיו המים מתנקזים לאט יותר.')); }
+          if (e === 'suds') { sfx.bubbles(); showToast(t('The cleaning stuff is soaked! Soap suds everywhere: slippery floor!', 'חומרי הניקוי נרטבו! סבון בכל מקום, והרצפה מחליקה!')); v.shake = 0.3; }
+          if (e === 'paper') { sfx.plop(); showToast(t('The toilet paper fell in! It will clog the drain.', 'נייר הטואלט נפל למים! הוא יסתום את הניקוז.')); }
+          if (e === 'clog') { sfx.gurgle(); showToast(t('Glug... paper in the drain. It drains slower now.', 'גלוג... נייר בניקוז. עכשיו המים יורדים לאט יותר.')); }
           if (e === 'zap') { sfx.zap(); v.zapT = 0; v.flash = 1; v.shake = 1; }
         }
         s.events.length = 0;
@@ -226,7 +228,7 @@ export default function Game({ onExit }: GameProps) {
             <span className="text-[18px] tabular-nums">{fmt(best)}</span>
           </div>
           <button
-            aria-label={muted ? t('Unmute', 'הפעלת קול') : t('Mute', 'השתקה')}
+            aria-label={muted ? t('Unmute', 'הפעלת צליל') : t('Mute', 'השתקת הצליל')}
             onClick={() => setMuted((m) => !m)}
             className="ink-btn w-9 h-9 flex items-center justify-center text-[18px]"
           >
@@ -250,7 +252,7 @@ export default function Game({ onExit }: GameProps) {
               <h1 className="sc text-[34px] leading-none">{t('Squeegee', 'מגב')}</h1>
               <h1 className="sc text-[34px] leading-none mb-3">{t('Survival', 'ההצלה')}</h1>
               <p className="text-[17px] leading-snug mb-2">
-                {t('The shower is on and the floor slopes the wrong way! Hold ', 'המקלחת פתוחה והרצפה משופעת לכיוון הלא נכון! מחזיקים ')}<b>▲ / ▼</b>{t(' to move Bentzi, tap ', ' כדי להזיז את בנצי, לוחצים על ')}<b>{t('SWING', 'הנפה')}</b>{t(' to fling the water back up into the drain.', ' כדי להעיף את המים בחזרה למעלה אל הניקוז.')}
+                {t('The shower is on and the floor slopes the wrong way! Hold ', 'המקלחת פתוחה והרצפה משופעת בדיוק לצד הלא נכון! מחזיקים ')}<b>▲ / ▼</b>{t(' to move Bentzi, tap ', ' כדי להזיז את בנצי, לוחצים על ')}<b>{t('SWING', 'ספונג׳ה')}</b>{t(' to fling the water back up into the drain.', ' כדי לדחוף את המים בחזרה למעלה, אל הניקוז.')}
               </p>
               <p className="text-[15px] italic leading-snug mb-4 opacity-80">
                 {t('Keep the shelves under the sink dry. If the water reaches the toothbrush and trimmer… zap!', 'שומרים על המדפים שמתחת לכיור יבשים. אם המים יגיעו למברשת השיניים ולמכונת התספורת… זץ!')}
@@ -266,16 +268,16 @@ export default function Game({ onExit }: GameProps) {
             <div className="card max-w-[330px] w-full px-5 py-5 text-center">
               <h2 className="sc text-[38px] leading-none mb-1">{t('Zap!', 'זץ!')}</h2>
               <p className="italic text-[16px] mb-3">{t('The water reached the toothbrush and the trimmer.', 'המים הגיעו למברשת השיניים ולמכונת התספורת.')}</p>
-              <div className="text-[18px]">{t('You lasted', 'זמן המשחק')}</div>
+              <div className="text-[18px]">{t('You lasted', 'החזקתם מעמד')}</div>
               <div className="text-[44px] leading-tight tabular-nums">{t(`${fmt(result.time)} s`, `${fmt(result.time)} שניות`)}</div>
               {result.newBest ? (
                 <div className="sc text-[20px] mb-2">{t('A new best!', 'שיא חדש!')}</div>
               ) : (
                 <div className="text-[16px] mb-2">{t(`Best: ${fmt(best)} s`, `שיא: ${fmt(best)} שניות`)}</div>
               )}
-              <p className="italic text-[14px] opacity-75 mb-1">{t('Tip: from a few steps below the shower, your waves land right in the drain.', 'טיפ: כמה צעדים מתחת למקלחת, הגלים מגיעים בדיוק לניקוז.')}</p>
+              <p className="italic text-[14px] opacity-75 mb-1">{t('Tip: from a few steps below the shower, your waves land right in the drain.', 'טיפ: כשעומדים כמה צעדים מתחת למקלחת, הגלים מגיעים בדיוק לניקוז.')}</p>
               <div className="flex gap-3 justify-center mt-2">
-                <button onClick={start} className="ink-btn sc text-[22px] px-5 py-1.5">{t('Retry', 'לנסות שוב')}</button>
+                <button onClick={start} className="ink-btn sc text-[22px] px-5 py-1.5">{t('Retry', 'שוב')}</button>
                 <button onClick={onExit} className="ink-btn sc text-[22px] px-5 py-1.5">{t('Map', 'מפה')}</button>
               </div>
             </div>
@@ -284,7 +286,7 @@ export default function Game({ onExit }: GameProps) {
 
         {paused && phase === 'play' && (
           <div className="absolute inset-0 flex items-center justify-center bg-[rgba(43,32,22,0.3)]">
-            <button onClick={resume} className="ink-btn sc text-[26px] px-8 py-3">{t('Resume', 'להמשיך')}</button>
+            <button onClick={resume} className="ink-btn sc text-[26px] px-8 py-3">{t('Resume', 'ממשיכים')}</button>
           </div>
         )}
       </div>
@@ -303,7 +305,7 @@ export default function Game({ onExit }: GameProps) {
           </button>
         </div>
         <button
-          aria-label={t('Swing the squeegee', 'הנפת המגב')}
+          aria-label={t('Swing the squeegee', 'ספונג׳ה: דוחפים את המים עם המגב')}
           className={`ink-btn flex-1 sc text-[30px] flex flex-col items-center justify-center leading-none ${held.swing ? 'down' : ''}`}
           style={{ borderRadius: '48% 52% 46% 54% / 52% 46% 54% 48%' }}
           onPointerDown={(e) => { e.preventDefault(); swing(); setHeld((h) => ({ ...h, swing: true })); }}
@@ -311,8 +313,8 @@ export default function Game({ onExit }: GameProps) {
           onPointerCancel={() => setHeld((h) => ({ ...h, swing: false }))}
           onContextMenu={(e) => e.preventDefault()}
         >
-          {t('swing!', 'להניף!')}
-          <span className="text-[14px] italic normal-case mt-1 opacity-75">{t('tap, tap, tap', 'טפ־טפ־טפ')}</span>
+          {t('swing!', 'ספונג׳ה!')}
+          <span className="text-[14px] italic normal-case mt-1 opacity-75">{t('tap, tap, tap', 'טפ, טפ, טפ')}</span>
         </button>
       </div>
     </div>

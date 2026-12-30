@@ -44,8 +44,8 @@ const shirtBody = P('M12 6 L3 12 L7.5 19 L12 16.5 L12 34 Q20 35.5 28 34 L28 16.5
 const jeansBody = P('M10 5 H30 L32.5 35 H23 L20 17 L17 35 H7.5 Z');
 const sockBody = P('M13 4 H25 V21 L32 25.5 Q37 30 31.5 35 Q28 36.5 24 35 L15 30.5 Q11.5 28.5 12.5 24 Z');
 const towelBody = P('M8 7 H32 Q33.5 7 33.5 8.5 V31.5 Q33.5 33 32 33 H8 Q6.5 33 6.5 31.5 V8.5 Q6.5 7 8 7Z');
-const boxerBody = P('M7.5 11 H32.5 L35 31 Q28 33.5 22 31.5 L20 23 L18 31.5 Q12 33.5 5 31 Z');
-const boxerBand = P('M7 6.5 H33 Q34 6.5 34 7.5 V11.5 H6 V7.5 Q6 6.5 7 6.5Z');
+const shortsBody = P('M7.5 11 H32.5 L35 31 Q28 33.5 22 31.5 L20 23 L18 31.5 Q12 33.5 5 31 Z');
+const shortsBand = P('M7 6.5 H33 Q34 6.5 34 7.5 V11.5 H6 V7.5 Q6 6.5 7 6.5Z');
 
 
 /** The bonus item: a golden bone for Rosie. */
@@ -100,19 +100,19 @@ const ITEM_PAINT: Record<number, Painter> = {
     for (let x = 9; x <= 31; x += 3.6) line(c, `M${x} 33 V36`, INK, 1.2);
   },
   4: (c) => {
-    fillStroke(c, boxerBody, '#9b5cc4');
-    fillStroke(c, boxerBand, '#f3ecff', 1.8);
+    fillStroke(c, shortsBody, '#9b5cc4');
+    fillStroke(c, shortsBand, '#f3ecff', 1.8);
     line(c, 'M6.5 9 H33.5', '#9b5cc4', 1);
     c.fillStyle = '#fff';
-    for (const [x, y] of [[11, 16], [18, 15], [26, 16], [31, 23], [9, 24], [15, 21], [25, 23], [29, 29], [12, 29]] as const) {
-      // tiny hearts
+    for (const [x, y] of [[12, 16.5], [27, 17], [30.5, 23.5], [9.5, 23.5], [15.5, 21.5], [24.6, 24], [29, 29], [12, 29]] as const) {
+      // swim shorts: little fish
       c.beginPath();
-      c.moveTo(x, y + 1.6);
-      c.bezierCurveTo(x - 2.4, y - 0.2, x - 1, y - 2, x, y - 0.6);
-      c.bezierCurveTo(x + 1, y - 2, x + 2.4, y - 0.2, x, y + 1.6);
+      c.ellipse(x - 0.4, y, 1.7, 1, 0, 0, Math.PI * 2);
+      c.moveTo(x + 0.9, y); c.lineTo(x + 2.6, y - 1.1); c.lineTo(x + 2.6, y + 1.1); c.closePath();
       c.fill();
     }
-    line(c, 'M20 23 V31', INK, 1);
+    // drawstring
+    line(c, 'M20 9 Q16.5 12.5 18 15.5 M20 9 Q23.5 12 22.5 14.5', INK, 1.1);
   },
 };
 
@@ -232,9 +232,9 @@ export function drawRoom(c: CanvasRenderingContext2D, rodY: number, dangerY: num
   c.stroke();
   c.restore();
   c.fillStyle = '#c0392b';
-  c.font = '600 0.3px "Fredoka", system-ui, sans-serif';
+  c.font = '600 0.3px "Fredoka", "Rubik", system-ui, sans-serif';
   c.textAlign = 'right';
-  c.fillText(t("DOOR WON'T CLOSE", 'הדלת לא תיסגר'), IN_X + 7.9, dy + 0.38);
+  c.fillText(t("DOOR WON'T CLOSE", 'הדלת לא נסגרת'), IN_X + 7.9, dy + 0.38);
 
   // drawers under the hanging space
   for (let i = 0; i < 2; i++) {
@@ -357,9 +357,9 @@ export function drawNextSpot(c: CanvasRenderingContext2D) {
   c.fillStyle = '#5b97ad';
   c.fillRect(x - 0.08, y + 0.5, 0.16, 0.3);
   c.fillStyle = INK;
-  c.font = '600 0.27px "Fredoka", system-ui, sans-serif';
+  c.font = '600 0.27px "Fredoka", "Rubik", system-ui, sans-serif';
   c.textAlign = 'center';
-  c.fillText(t('NEXT · tap to swap', 'הבא · ללחוץ להחלפה'), x - 0.2, y + 1.25);
+  c.fillText(t('NEXT · tap to swap', 'הבא · לוחצים להחלפה'), x - 0.2, y + 1.25);
 }
 
 // ---------------------------------------------------------------- Rosie
