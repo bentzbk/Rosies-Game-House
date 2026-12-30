@@ -38,11 +38,12 @@ function billsFrom(rows, today, tz) {
   for (const n of ['bill', 'due date', 'status', 'household']) if (col(n) < 0) throw new Error(`The Bills tab has no "${n}" column`);
   for (const r of rows.slice(1)) {
     const at = (n) => col(n) < 0 ? '' : r[col(n)], text = clean(at('bill')); if (!text || !/^(yes|true|כן)$/i.test(words(at('household')))) continue;
-    const due = dayOf(at('due date'), tz), paid = /^paid$/i.test(words(at('status'))), on = dayOf(at('paid on'), tz), hold = /^on hold$/i.test(words(at('status')));
+    const due = dayOf(at('due date'), tz), state = words(at('status')).toLowerCase(), paid = state === 'paid', on = dayOf(at('paid on'), tz), hold = state === 'on hold';
+    if (!['', 'open', 'paid', 'on hold'].includes(state)) continue; // like a permit that runs: nothing to pay
     if (paid && (on || due || today) < plus(today, -KEEP_PAID)) continue;
     const by = clean(at('provider')), period = dayOf(at('period'), tz) || words(at('period')), amount = amountOf(at('amount'));
     const key = [text, by, period || due.slice(0, 7)].join('|').toLowerCase(); let id = `sheet-${hash(key)}`; for (let n = 2; out[id]; n++) id = `sheet-${hash(key)}-${n}`;
-    out[id] = { type: 'bill', src: 'sheet', text: `${text}${by && !text.toLowerCase().includes(by.toLowerCase()) ? ` (${by})` : ''}${hold ? ', on hold' : ''}`, due, link: linkOf(at('payment page')),
+    out[id] = { type: 'bill', src: 'sheet', text: `${text}${by && !text.toLowerCase().includes(by.toLowerCase()) ? `, ${by}` : ''}${hold ? ', on hold' : ''}`, due, link: linkOf(at('payment page')),
       currency: COINS[words(at('currency')).toUpperCase()] || 'ILS', ...(amount === undefined ? {} : { amount }), ...(paid ? { done: true, ...(on ? { paid: on } : {}) } : {}) };
   }
   return out;

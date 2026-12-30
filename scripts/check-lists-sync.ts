@@ -49,9 +49,9 @@ same('only the Bills tab is asked for', opened, ['Bills']);
 
 const at = (d: string, t: string) => ({ dateTime: `${d}T${t}:00+02:00` }), both = [{ email: 'me@example.com', self: true, responseStatus: 'accepted' }, { email: 'other@example.com', responseStatus: 'needsAction' }];
 sheet = [HEAD,
-  row({ Bill: 'Electricity', Provider: 'Power Co', Amount: 312.4, Currency: '₪', Period: 'Dec', 'Due date': on(3), 'Payment page': 'https://pay.example.com/bills?customer=123456789#x', Status: 'Open', Household: 'Yes', Source: 'a mail' }),
+  row({ Bill: 'Electricity', Provider: 'Power Co (חשמל)', Amount: 312.4, Currency: '₪', Period: 'Dec', 'Due date': on(3), 'Payment page': 'https://pay.example.com/bills?customer=123456789#x', Status: 'Open', Household: 'Yes', Source: 'a mail' }),
   row({ Bill: 'Water, contract 123456789', Amount: '1,096.5 ILS', 'Due date': new Date(`${on(5)}T00:00:00+02:00`), 'Payment page': 'https://water.example.com/c/12345678/pay', Status: 'On hold', Household: true }),
-  row({ Bill: 'Private loan', Amount: 1000, 'Due date': on(3), Status: 'Open', Household: 'No' }), row({ Bill: 'Not marked', Amount: 1, Status: 'Open' }),
+  row({ Bill: 'Permit that runs', 'Due date': on(300), Status: 'Active', Household: 'Yes' }), row({ Bill: 'Private loan', Amount: 1000, 'Due date': on(3), Status: 'Open', Household: 'No' }), row({ Bill: 'Not marked', Amount: 1, Status: 'Open' }),
   row({ Bill: 'Gas', Amount: 40, 'Due date': on(-9), Status: 'Paid', 'Paid on': on(-8), Household: 'yes' }), row({ Bill: 'Long paid', 'Due date': on(-90), Status: 'Paid', Household: 'yes' }), row({ Bill: 'Phishy', 'Payment page': 'javascript:alert(1)', Household: 'yes' })];
 mine = [
   { id: 'a', summary: 'Dinner together', start: at(on(2), '19:30'), end: at(on(2), '22:00'), attendees: both, description: 'secret' }, { id: 'b', summary: 'Only mine', start: at(on(2), '09:00'), end: at(on(2), '10:00') },
@@ -59,9 +59,9 @@ mine = [
   { id: 'e', summary: 'Flight to nowhere', eventType: 'fromGmail', start: at(on(2), '09:00'), end: at(on(2), '10:00'), attendees: both }, { id: 'f', summary: 'Gone', status: 'cancelled', start: at(on(2), '09:00'), end: at(on(2), '10:00'), attendees: both }];
 family = [{ id: 'g', summary: 'Holiday, call 050-1234567', start: { date: on(-1) }, end: { date: on(2) } }, { id: 'h', summary: 'Over', start: { date: on(-3) }, end: { date: today } }];
 run();
-same('only household bills come in', names('sheet'), ['Electricity (Power Co)', 'Gas', 'Phishy', 'Water, contract, on hold']);
+same('only household bills come in', names('sheet'), ['Electricity, Power Co (חשמל)', 'Gas', 'Phishy', 'Water, contract, on hold']);
 const bill = (t: string) => all('sheet').find((x) => x.text.startsWith(t));
-same('a bill, whole', (({ id, ...x }) => x)(bill('Electricity')), { done: false, type: 'bill', src: 'sheet', text: 'Electricity (Power Co)', due: on(3), link: 'https://pay.example.com/bills', currency: 'ILS', amount: 312.4 });
+same('a bill, whole', (({ id, ...x }) => x)(bill('Electricity')), { done: false, type: 'bill', src: 'sheet', text: 'Electricity, Power Co (חשמל)', due: on(3), link: 'https://pay.example.com/bills', currency: 'ILS', amount: 312.4 });
 same('a written amount and a date cell', [bill('Water').amount, bill('Water').due], [1096.5, on(5)]);
 same('a customer number in a link goes', bill('Water').link, 'https://water.example.com/');
 same('a paid bill', [bill('Gas').done, bill('Gas').paid], [true, on(-8)]);
@@ -78,7 +78,7 @@ same('ticked on the phone stays paid, and an amount can go', [plain(power).done,
 const kept = sheet; sheet = [HEAD.slice(0, 5), kept[1].slice(0, 5)]; down = true; run(); same('a half-made tab or no calendar removes nothing', [all('sheet').length, all('calendar').length], [4, 2]);
 let mailed = false; for (let i = 0; i < 11; i++) try { run(); } catch { mailed = i === 10; } same('half a day of trouble is reported once', mailed, true);
 down = false; sheet = [HEAD, kept[1]]; mine = []; family = []; run();
-same('what is gone from the source goes', [names('sheet'), names('calendar')], [['Electricity (Power Co)'], []]);
+same('what is gone from the source goes', [names('sheet'), names('calendar')], [['Electricity, Power Co (חשמל)'], []]);
 same('typed entries are untouched', JSON.stringify([db.get('typed'), db.get('typed-ev')]), typed);
 const m = JSON.parse(readFileSync(new URL('../lists-sync/appsscript.json', import.meta.url), 'utf8'));
 same('it can only read calendars, and open this one spreadsheet', m.oauthScopes.map((s: string) => s.split('/').pop()).sort(), ['calendar.events.readonly', 'datastore', 'script.external_request', 'script.scriptapp', 'spreadsheets.currentonly']);

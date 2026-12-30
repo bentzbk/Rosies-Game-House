@@ -2,7 +2,7 @@
 
 `sync.gs` is a small Google Apps Script. Once an hour it fills in the phone's Bills and Calendar pages by itself.
 
-- **Bills:** from the tab `Bills` of the household's finance spreadsheet, and only the rows with `Yes` under `Household`. The other tabs are never opened. Columns are found by name: Bill, Provider, Amount, Currency, Period, Due date, Payment page, Status (Open, Paid, On hold), Paid on, Household. Long numbers are taken out, and a link loses what comes after `?`.
+- **Bills:** from the tab `Bills` of the household's finance spreadsheet, and only the rows with `Yes` under `Household`. The other tabs are never opened. Columns are found by name: Bill, Provider, Amount, Currency, Period, Due date, Payment page, Status (Open, Paid, On hold; a row with any other status stays out), Paid on, Household. Long numbers are taken out, and a link loses what comes after `?`.
 - **Events:** the Family calendar, and events on the owner's calendar that the other one is invited to. Flights that Google reads out of mail stay out, because the trip page has the right ones.
 
 It never writes to the spreadsheet or the calendars. In the lists it only touches entries it made itself, which have a `src` (`sheet` or `calendar`). A bill ticked as paid on the phone stays paid. What can't be read stays as it was.
