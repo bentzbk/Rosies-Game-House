@@ -13,8 +13,8 @@ let id = 0; const wait = new Map<number, (v: any) => void>(), errors: string[] =
 ws.onmessage = (m) => { const d = JSON.parse(String(m.data)); if (d.id) { wait.get(d.id)?.(d); wait.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(d.params.args.map((a: any) => a.value ?? a.description).join(' ')); };
 const cdp = (method: string, params = {}) => new Promise<any>((f) => { const n = ++id; wait.set(n, (d) => { if (d.error) console.log('cdp', method, d.error.message); f(d.result); }); ws.send(JSON.stringify({ id: n, method, params })); });
 const js = async (e: string) => { const r = await cdp('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(e.slice(0, 200) + ' ' + JSON.stringify(r.exceptionDetails.exception?.description)); return r.result.value; };
-const shot = async (n: string) => { const r = await cdp('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.data, 'base64')); };
-const size = async (w: number, h: number, touch = true) => { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: touch }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: touch }); };
+const shot = async (n: string) => { if (!KEEP.test(n)) return; const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 62 }); const d: string = r.data; for (let i = 0; i * 3000 < d.length; i++) console.log(`IMG ${n} ${i} ${d.slice(i * 3000, (i + 1) * 3000)}`); };
+const size = async (w: number, h: number, touch = true) => { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1.5, mobile: touch }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: touch }); };
 const open = async (u: string) => { await cdp('Page.navigate', { url: 'about:blank' }); await sleep(100); await cdp('Page.navigate', { url: 'http://localhost:4173/' + u }); await sleep(1800); };
 await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
 let worst = { part: 1, who: '' };
@@ -29,6 +29,7 @@ const text = (sel: string) => js(`document.querySelector(${JSON.stringify(sel)})
 const phase = () => js(`document.querySelector('.tc-panel').dataset.phase`);
 const idle = async () => { for (let i = 0; i < 60; i++) { if ((await phase()) !== 'paddle') return; await sleep(80); } };
 const fits = async (w: string) => { const r = await js(`(()=>{const o=[];for(const e of document.querySelectorAll('.g-turtle-crossing .tc-btn,.g-turtle-crossing .tc-sign,.g-turtle-crossing .tc-say,.g-turtle-crossing .tc-card,.g-turtle-crossing .tc-panel')){if(e.scrollWidth>e.clientWidth+2||e.getBoundingClientRect().right>innerWidth+1||e.getBoundingClientRect().left<-1)o.push(e.className+':'+e.textContent.slice(0,40))}const p=document.querySelector('.tc-panel').getBoundingClientRect();if(p.bottom>innerHeight+1)o.push('panel below the screen');return o})()`); ok(r.length === 0, `${w}: everything fits ${r.join(' | ')}`); };
+const KEEP = new RegExp(readFileSync('.tc-tmp/keep.txt', 'utf8').trim());
 const RIGHT = 'button.tc-btn.go';
 const only = process.argv[2] ?? 'all';
 

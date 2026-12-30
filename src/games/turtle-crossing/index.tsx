@@ -205,6 +205,7 @@ export default function TurtleCrossing({ onExit }: GameProps) {
         if (!b || !g.lv.cast[i]) return;
         const r = scene.hit(i);
         b.style.transform = `translate(${((r.x - x) * s).toFixed(1)}px, ${((r.y - y) * s).toFixed(1)}px)`; b.style.width = `${(r.w * s).toFixed(1)}px`; b.style.height = `${(r.h * s).toFixed(1)}px`; b.style.zIndex = String(Math.max(1, Math.round(r.y + r.h)));
+        b.style.pointerEvents = r.still ? 'auto' : 'none'; // someone in mid-hop doesn't catch a tap meant for whoever is behind
       });
     };
     raf = requestAnimationFrame(frame);
@@ -281,7 +282,7 @@ export default function TurtleCrossing({ onExit }: GameProps) {
             <div className="tc-card" role="dialog" aria-label={lv.name()}>
               <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.75 }}>{t(`Level ${g.level + 1}`, `שלב ${g.level + 1}`)}</div>
               <h2 style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1, margin: '2px 0 12px' }}>{lv.name()}</h2>
-              {g.level === 1 ? <Chain h={72} /> : <div className="flex items-end justify-center flex-wrap gap-x-2 gap-y-1">{lv.cast.map((k, i) => <Face key={i} kind={k} look={lv.cast.slice(0, i).filter((x) => x === k).length} h={{ rosie: 62, rabbit: 56, plant: 46, pot: 74, bone: 24 }[k]} />)}</div>}
+              {g.level === 1 ? <Chain h={72} /> : <div className="flex items-end justify-center flex-wrap gap-x-2 gap-y-1">{lv.cast.map((k, i) => <span key={i}><Face kind={k} look={lv.cast.slice(0, i).filter((x) => x === k).length} h={{ rosie: 62, rabbit: 56, plant: 46, pot: 74, bone: 24 }[k]} /></span>)}</div>}
               <p style={{ fontSize: 17, lineHeight: 1.32, fontWeight: 500, margin: '14px 4px 16px' }}>{lv.tip()}</p>
               <button className="tc-btn go w-full" onClick={begin} autoFocus>{t('Let’s go!', 'יאללה!')}</button>
             </div>

@@ -69,7 +69,7 @@ export class Scene {
   }
 
   /** Where to tap for someone, in world units. */
-  hit(i: number) { const a = this.actors[i].at, k = this.g.lv.cast[i], w = Math.max(50, A.WIDTH[k]), h = Math.max(50, A.HEIGHT[k]); return { x: a.x - w / 2, y: a.y - h + 6, w, h }; }
+  hit(i: number) { const a = this.actors[i].at, k = this.g.lv.cast[i], w = Math.max(50, A.WIDTH[k]), h = Math.max(50, A.HEIGHT[k]); return { x: a.x - w / 2, y: a.y - h + 6, w, h, still: this.actors[i].k >= 1 }; }
 
   step(dt: number) {
     const { g } = this;
