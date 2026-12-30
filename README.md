@@ -25,6 +25,7 @@ Use `npm run dev` for development. The output is in `dist/`. The `#/` hash route
 - `public/assets/`: pictures and sounds. Credits are in `CREDITS.md`.
 - `home/`: the household dashboard (`2-index.html`), which is the phone in the living room. `heart.html` only sends an old address on to it. `demo.js` is made-up data for the test copy only (`home/?demo`).
 - `public/dashboards/finance/`: the household's finance page. `?demo` shows made-up data. Real data is only in Firestore, behind the rule in `finance-rules/`, brought there by `finance-sync/`, and never in this repository: no shop names, sorting rules or amounts.
+- `lists-sync/`: the hourly Google script that brings household bills and shared events into the phone's lists. See its README.
 - `.github/workflows/`: `deploy-app.yml` puts the app live, `deploy-pages.yml` keeps the old address forwarding, and the checks that run on every pull request.
 
 ## How changes land
@@ -55,7 +56,7 @@ The phone's Trips page shows entries of type `trip` from the private lists. Noth
 
 The phone's first page shows the weather and what to wear, then the next seven days, then to-dos. The weather comes from Open-Meteo (free without a key for a private page with no ads; the credit line has to stay) for this phone's own location if someone turned that on, else this person's stop on a trip, else home. Home is an entry of type `place` with `text` and `at` (`"latitude,longitude"`).
 
-A to-do's `status` is empty for open, or a key of `STATUS` in `home/2-index.html` (`hold` today). Add a line there for a new one. A bill has `text`, `due`, `amount`, `currency`, `link`, `done` and `paid` (the day).
+A to-do's `status` is empty for open, or a key of `STATUS` in `home/2-index.html` (`hold` today). Add a line there for a new one. A bill has `text`, `due`, `amount`, `currency`, `link`, `done` and `paid` (the day). An entry with a `src` comes from `lists-sync/` and can't be deleted on the phone.
 
 Leave out booking codes, prices, phone numbers and the addresses of private homes.
 
