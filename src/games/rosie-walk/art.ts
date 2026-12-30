@@ -834,6 +834,7 @@ export function drawBubble(c: Ctx, x: number, y: number, icon: Icon, left: numbe
 
 export function text(c: Ctx, str: string, x: number, y: number, size: number, color: string, outline = C.cream): void {
   c.font = `700 ${size}px "Secular One", system-ui, sans-serif`;
+  c.direction = /[\u05d0-\u05ea]/.test(str) ? 'rtl' : 'ltr'; // so "+60" and "-1" keep their sign in front on a Hebrew page
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.lineJoin = 'round';

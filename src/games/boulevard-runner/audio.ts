@@ -146,7 +146,7 @@ export class Sfx {
     if (!this.ok()) return;
     this.noise(this.ctx!.currentTime, 0.07, 0.4, 2200);
   }
-  /** Rosie nips a fan: snap + yelp. */
+  /** Rosie grabs a scarf: snap + a surprised whoop. */
   chomp() {
     if (!this.ok()) return;
     const t = this.ctx!.currentTime;

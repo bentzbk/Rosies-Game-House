@@ -442,7 +442,7 @@ export class Engine {
     this.bumps++;
     const r = this.level.rosie;
     this.sfx.growl();
-    this.popups.push({ x: r.x, y: r.y - 34, text: `-${ROSIE_PENALTY}`, life: 0, color: '#d93a3a', big: true });
+    this.popups.push({ x: r.x, y: r.y - 34, text: `\u200e-${ROSIE_PENALTY}`, life: 0, color: '#d93a3a', big: true });
     this.popups.push({ x: r.x + 26, y: r.y - 14, text: this.bumps > 1 ? t('GRRR!', 'גררר!') : t('Grr!', 'גרר!'), life: 0, color: '#6b4a2b' });
     this.cb.onHud({ level: this.level.level, flings: this.flings, budget: this.level.budget, pct: cleanPct(this.grid), run: this.run, bumps: this.bumps });
   }
@@ -528,14 +528,15 @@ export class Engine {
       if (this.flings === 0 && L.level === 1) {
         const off = Math.sin(this.hintT * 3) * 6;
         ctx.save();
-        ctx.font = '600 13px Fredoka, sans-serif';
+        ctx.font = '600 13px Fredoka, Rubik, sans-serif';
         ctx.textAlign = 'center';
+        const hint = t('Drag back & let go', 'גוררים אחורה ומשחררים');
         ctx.fillStyle = 'rgba(46,41,37,0.8)';
-        const tx = Math.max(80, Math.min(W - 80, this.body.x)), ty = this.body.y - 38 + off;
-        const tw = 150;
+        const tx = Math.max(90, Math.min(W - 90, this.body.x)), ty = this.body.y - 38 + off;
+        const tw = Math.max(150, ctx.measureText(hint).width + 18);
         ctx.beginPath(); ctx.roundRect(tx - tw / 2, ty - 15, tw, 22, 11); ctx.fill();
         ctx.fillStyle = '#fff';
-        ctx.fillText(t('Drag back & let go', 'לגרור אחורה ולשחרר'), tx, ty);
+        ctx.fillText(hint, tx, ty);
         ctx.restore();
       }
     }
@@ -560,7 +561,7 @@ export class Engine {
     drawRosieZ(ctx, L.rosie, this.t, this.rosieWake);
     for (const p of this.popups) {
       ctx.globalAlpha = Math.max(0, 1 - p.life / 1.1);
-      ctx.font = p.big ? '700 20px Fredoka, sans-serif' : '700 14px Fredoka, sans-serif';
+      ctx.font = p.big ? '700 20px Fredoka, Rubik, sans-serif' : '700 14px Fredoka, Rubik, sans-serif';
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#fff';

@@ -115,7 +115,7 @@ if (caught + missed < 20) fail('almost no pickups dropped during auto-play');
 /* ------------------------------------------------------------ fireball pass-through */
 {
   // "Heavy Metal": top row is pans and clay pots (3 hits each). Fire one lemon straight up column 0.
-  const lv = LEVELS.findIndex((l) => l.name === 'Heavy Metal');
+  const lv = LEVELS.findIndex((l) => l.rows[0] === 'NNCCCCNN'); // Heavy Metal, in either language
   const sim = createSim(700, mulberry32(5));
   startLevel(sim, lv);
   const before = sim.bricks.filter((b) => b.col === 0).length;

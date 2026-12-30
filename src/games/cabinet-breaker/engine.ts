@@ -88,7 +88,8 @@ interface Popup {
 
 const STEP = 1 / 120;
 const PAD = 8; // sprite padding (units)
-const FONT = '"Fredoka", "Baloo 2", system-ui, sans-serif';
+const eggs = (n: number) => (n === 1 ? 'ביצה אחת' : `${n} ביצים`);
+const FONT = '"Fredoka", "Rubik", "Baloo 2", system-ui, sans-serif';
 
 const variantOf = (b: Brick) => (b.row + b.col * 2) % 3;
 
@@ -401,7 +402,7 @@ export class Engine {
         if (mm === 'metal' || mm === 'tin' || mm === 'iron') for (let i = 0; i < 8; i++) this.spark(cx, cy, this.rand(-220, 220), this.rand(-260, 40), '#ffe27a');
         else if (mm === 'clay' || mm === 'wood') this.chips(cx, cy, 6, itemColors(b.def.kind, variantOf(b)));
         else this.dust(cx, cy, 4, '#fff');
-        this.popup(cx, b.y, '+10', '#fff', false);
+        this.popup(cx, b.y, '\u200e+10', '#fff', false);
         break;
       }
       case 'break':
@@ -426,7 +427,7 @@ export class Engine {
       case 'lifeUp':
         this.sfx.pickup('lemon');
         this.pushHud();
-        this.popup(BOARD_W / 2, this.sim.paddle.y - 50, t('LEMON REFILLED!', 'לימון חזר!'), '#ffd23f', true);
+        this.popup(BOARD_W / 2, this.sim.paddle.y - 50, t('LEMON REFILLED!', 'הלימון חזר!'), '#ffd23f', true);
         break;
       case 'bonusStart':
         this.trails.clear();
@@ -435,7 +436,7 @@ export class Engine {
       case 'bonusCatch':
         this.sfx.egg();
         this.squash = 0.6;
-        this.popup(Math.max(30, Math.min(BOARD_W - 30, e.x)), this.sim.paddle.y - 24, `+${e.points}`, '#fff3a0', false);
+        this.popup(Math.max(30, Math.min(BOARD_W - 30, e.x)), this.sim.paddle.y - 24, `\u200e+${e.points}`, '#fff3a0', false);
         for (let i = 0; i < 5; i++) this.spark(e.x, e.y, this.rand(-120, 120), this.rand(-200, -40), i % 2 ? '#fff3a0' : '#ffffff');
         break;
       case 'bonusMiss':
@@ -458,8 +459,8 @@ export class Engine {
         break;
       case 'bonusEnd':
         this.sfx.bonusEnd();
-        this.popup(BOARD_W / 2, this.sim.paddle.y - 60, t(`FRIDGE: ${e.caught} EGGS +${e.points}`, `מקרר: ${e.caught} ביצים +${e.points}`), '#8fd0ee', true);
-        this.showBanner(t('Back to the cabinets', 'חוזרים לארונות'), t(`${e.caught} eggs caught`, `נתפסו ${e.caught} ביצים`), 1.4);
+        this.popup(BOARD_W / 2, this.sim.paddle.y - 60, t(`FRIDGE: ${e.caught} EGGS +${e.points}`, `מקרר: ${eggs(e.caught)} \u200e+${e.points}`), '#8fd0ee', true);
+        this.showBanner(t('Back to the cabinets', 'חוזרים לארונות'), t(`${e.caught} eggs caught`, e.caught === 1 ? 'נתפסה ביצה אחת' : `נתפסו ${e.caught} ביצים`), 1.4);
         break;
       case 'ballLost':
         this.sfx.plop();
@@ -491,7 +492,7 @@ export class Engine {
             shape: 'goo',
           });
         }
-        this.popup(c.x, c.y - 6, t(`${roach ? 'ROACH' : 'SLUG'} +${e.points}`, `${roach ? 'ג׳וק' : 'חשופית'} +${e.points}`), roach ? '#ffcf3a' : '#b8f070', true);
+        this.popup(c.x, c.y - 6, t(`${roach ? 'ROACH' : 'SLUG'} +${e.points}`, `${roach ? 'ג׳וק' : 'חשופית'} \u200e+${e.points}`), roach ? '#ffcf3a' : '#b8f070', true);
         this.splats.push({ x: c.x, y: c.y + c.h, roach, life: 2.5 });
         this.slimeStart = null;
         break;
@@ -542,7 +543,7 @@ export class Engine {
     this.sfx.pitch = 1 + Math.min(this.combo - 1, 10) * 0.045;
     this.sfx.smash(m, true);
     this.sfx.pitch = 1;
-    if (this.combo >= 3) this.popup(cx, b.y - 16, t(`COMBO x${this.combo}`, `קומבו ×${this.combo}`), '#ffb347', false);
+    if (this.combo >= 3) this.popup(cx, b.y - 16, t(`COMBO x${this.combo}`, `קומבו \u200e×${this.combo}`), '#ffb347', false);
     const heavy = m === 'metal' || m === 'iron' || m === 'tin' || m === 'clay' || b.def.hits >= 3;
     this.shake = Math.max(this.shake, b.def.hits >= 3 ? 4.5 : heavy ? 3.5 : 2.2);
     if (b.def.hits >= 2 && (m === 'iron' || m === 'metal' || m === 'clay' || b.def.hits >= 3)) this.hitStop = 0.05;
@@ -637,7 +638,7 @@ export class Engine {
       }
       this.dust(cx, cy + 8, 4, 'rgba(255,240,220,0.9)');
     }
-    this.popup(cx, b.y - 2, `+${points}`, heavy ? '#ffe27a' : '#ffffff', false);
+    this.popup(cx, b.y - 2, `\u200e+${points}`, heavy ? '#ffe27a' : '#ffffff', false);
   }
 
   private chips(x: number, y: number, n: number, colors: string[]) {
@@ -804,9 +805,10 @@ export class Engine {
       c.font = `700 ${(q.big ? 15 : 11) * pop}px ${FONT}`;
       c.lineWidth = 3;
       c.strokeStyle = PAL.ink;
-      c.strokeText(q.text, q.x, q.y);
+      const half = c.measureText(q.text).width / 2 + 4, x = Math.max(half, Math.min(BOARD_W - half, q.x)); // all of it on the board
+      c.strokeText(q.text, x, q.y);
       c.fillStyle = q.color;
-      c.fillText(q.text, q.x, q.y);
+      c.fillText(q.text, x, q.y);
     }
     c.globalAlpha = 1;
 
@@ -835,7 +837,7 @@ export class Engine {
       c.font = `600 13px ${FONT}`;
       c.lineWidth = 2.5;
       c.strokeStyle = PAL.ink;
-      const hint = t('Drag to move · release to toss the lemon', 'גוררים כדי לזוז · משחררים כדי לזרוק את הלימון');
+      const hint = t('Drag to move · release to toss the lemon', 'גוררים כדי לזוז · משחררים והלימון עף');
       c.strokeText(hint, BOARD_W / 2, p.y - 30);
       c.fillStyle = '#fff';
       c.fillText(hint, BOARD_W / 2, p.y - 30);
@@ -992,8 +994,8 @@ export class Engine {
     const s = this.sim;
     const labels: Record<PickupKind, [string, string]> = {
       lemon: [t('EXTRA LEMON!', 'לימון נוסף!'), '#ffd23f'],
-      tahini: [t('TAHINI: SLOW', 'טחינה: לאט'), '#e0bf8a'],
-      coffee: [t('COFFEE RUSH x2', 'קפה מהיר ×2'), '#f0d9b5'],
+      tahini: [t('TAHINI: SLOW', 'טחינה: לאט לאט'), '#e0bf8a'],
+      coffee: [t('COFFEE RUSH x2', 'קפה טורבו \u2066×2\u2069'), '#f0d9b5'],
       tabasco: [t('FIREBALL!', 'כדור אש!'), '#ff6a2a'],
       fridge: [t('FRIDGE RAID!', 'פשיטה על המקרר!'), '#8fd0ee'],
     };
@@ -1001,7 +1003,7 @@ export class Engine {
     this.sfx.pickup(q.kind);
     this.shake = Math.max(this.shake, q.kind === 'tabasco' ? 4 : 2);
     this.squash = 1;
-    this.popup(Math.max(50, Math.min(BOARD_W - 50, q.x)), s.paddle.y - 26, `${txt} +${points}`, col, true);
+    this.popup(Math.max(50, Math.min(BOARD_W - 50, q.x)), s.paddle.y - 26, `${txt} \u200e+${points}`, col, true);
     for (let i = 0; i < 10; i++) this.spark(q.x, s.paddle.y, this.rand(-180, 180), this.rand(-260, -60), i % 2 ? col : '#ffffff');
     if (q.kind === 'tabasco') this.flames(q.x, s.paddle.y - 4, 14, 9);
   }
@@ -1075,6 +1077,7 @@ export class Engine {
       c.fillRect(x + 22, y + 14, (w - 30) * ch.frac, 3);
       x += w + 6;
     }
+    c.textAlign = 'center'; // the banner and the hint come next
   }
 
   private bannerTitle = '';

@@ -27,7 +27,7 @@ export function walkDef(i: number): WalkDef {
   const dogs = k === 2 ? [district * 2, district * 2 + 1] : [district * 2 + k];
   const stops: StopKind[] = i === 0 ? ['treasure', 'dog'] : k === 0 ? ['friend', 'treasure', 'dog'] : k === 1 ? ['treasure', 'friend', 'dog', 'treasure'] : ['treasure', 'dog', 'friend', 'treasure', 'dog'];
   return {
-    i, district, time: TIMES[k], name: t(`${DISTRICTS[district].name}, ${['morning', 'sunset', 'late at night'][k]}`, `${DISTRICTS[district].name}, ${['בוקר', 'שקיעה', 'לילה'][k]}`),
+    i, district, time: TIMES[k], name: t(`${DISTRICTS[district].name}, ${['morning', 'sunset', 'late at night'][k]}`, `${DISTRICTS[district].name}, ${['בבוקר', 'בשקיעה', 'בלילה'][k]}`),
     stops: [...stops, 'home'], dogs,
     trash: i < 2 ? 1 : 2 + (prog > 0.3 ? 1 : 0), kids: i === 0 ? 0 : 1 + (prog > 0.4 ? 1 : 0),
     scooters: i < 2 ? 0 : Math.min(5, 1 + Math.floor(district * 0.7)), gold: 3,
@@ -54,7 +54,7 @@ export const FRIENDS = [
   { name: t('Avi', 'אבי'), says: t('Bentzi, you owe me a coffee.', 'בנצי, אתה חייב לי קפה.') },
   { name: t('Noor', 'נור'), says: t('A biscuit, fresh from the oven.', 'ביסקוויט טרי מהתנור.') },
 ] as const;
-export const TREASURES = [t('an old coin', 'מטבע ישן'), t('a lost earring', 'עגיל אבוד'), t('a tennis ball', 'כדור טניס'), t('a door key', 'מפתח לדלת'), t('a brass button', 'כפתור פליז'), t('a tiny boat', 'סירה קטנה'), t('a love letter', 'מכתב אהבה'), t('half a sandal', 'חצי סנדל'), t('a blue marble', 'גולה כחולה'), t('a silver spoon', 'כפית כסף')];
+export const TREASURES = [t('an old coin', 'מטבע ישן'), t('a lost earring', 'עגיל אבוד'), t('a tennis ball', 'כדור טניס'), t('a door key', 'מפתח של דלת'), t('a brass button', 'כפתור נחושת'), t('a tiny boat', 'סירה קטנה'), t('a love letter', 'מכתב אהבה'), t('half a sandal', 'חצי סנדל'), t('a blue marble', 'גולה כחולה'), t('a silver spoon', 'כפית כסף')];
 
 export interface Walk {
   def: WalkDef; seed: number; rnd: ReturnType<typeof mulberry32>;
@@ -156,7 +156,7 @@ export function newWalk(i: number, seed: number): Walk {
 export const stop = (w: Walk): Stop => w.stops[Math.min(w.leg, w.stops.length - 1)];
 export function taskText(w: Walk): string {
   const s = stop(w);
-  return s.kind === 'treasure' ? t('Follow the trail to a treasure', 'עוקבים אחרי השביל לאוצר') : s.kind === 'friend' ? t(`Say hi to ${FRIENDS[s.id].name}`, `אומרים שלום ל${FRIENDS[s.id].name}`) : s.kind === 'dog' ? t(`Find ${DOGS[s.id].name} and play`, `מוצאים את ${DOGS[s.id].name} ומשחקים`) : DISTRICTS[w.def.district].home ? (previousWalk ? t('Take Rosie home', 'חוזרים עם רוזי הביתה') : t('Return to the meeting point', 'חוזרים לנקודת המפגש')) : t('Back to the car', 'חוזרים לאוטו');
+  return s.kind === 'treasure' ? t('Follow the trail to a treasure', 'עוקבים אחרי השביל אל האוצר') : s.kind === 'friend' ? t(`Say hi to ${FRIENDS[s.id].name}`, `אומרים שלום ל${FRIENDS[s.id].name}`) : s.kind === 'dog' ? t(`Find ${DOGS[s.id].name} and play`, `מוצאים את ${DOGS[s.id].name} ומשחקים`) : DISTRICTS[w.def.district].home ? (previousWalk ? t('Take Rosie home', 'חוזרים עם רוזי הביתה') : t('Return to the meeting point', 'חוזרים לנקודת המפגש')) : t('Back to the car', 'חוזרים לאוטו');
 }
 export const starsFor = (w: Walk) => 1 + (w.paws >= 3 ? 1 : 0) + (w.biscuits >= w.allBiscuits * 0.8 ? 1 : 0);
 
@@ -342,7 +342,7 @@ export function playDone(w: Walk, result: 'won' | 'lost' | 'skip'): Ev[] {
     nextLeg(w, ev);
   } else if (result === 'lost' && --w.paws <= 0) {
     w.status = 'lost';
-    w.why = t('Rosie is worn out', 'רוזי עייפה מאוד');
+    w.why = t('Rosie is worn out', 'רוזי כבר עייפה');
     ev.push({ k: 'lost' });
   }
   return ev;

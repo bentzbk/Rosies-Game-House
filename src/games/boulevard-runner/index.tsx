@@ -4,6 +4,7 @@ import { ExitButton } from '../../shared/ExitButton';
 import { getHighScore, submitScore, load, save } from '../../shared/storage';
 import { meta } from './meta';
 import { t } from '../../shared/kidsMode';
+import { extra } from '../../shared/extras';
 import { Run } from './sim';
 import { timeOfDay } from './daynight';
 import { Scene } from './scene';
@@ -53,14 +54,14 @@ const CSS = `
 function hitLine(o: Obstacle | null): string {
   if (!o) return t('Oops!', 'אוי!');
   switch (o.kind) {
-    case 'tramIn': return t('Head-on with the light rail! Jump just as it reaches you to land on its roof.', 'התנגשות ברכבת הקלה! קופצים בדיוק כשהיא מגיעה ונוחתים על הגג שלה.');
-    case 'tramOut': return t('Ran into the back of a tram! Jump, or take the yellow ramp, to get on the roof.', 'התנגשות מאחורי רכבת! קופצים, או עולים ברמפה הצהובה, אל הגג.');
-    case 'tramStop': return t('Bumped into a tram waiting at the station. Jump up onto its roof!', 'התנגשות ברכבת שעומדת בתחנה. קופצים על הגג שלה!');
-    case 'bike': return t('Bonk! A bike rider on the promenade.', 'בום! אופניים על הטיילת.');
-    case 'walker': return t('Bumped into a pedestrian! Swipe up to jump over people, or change lanes.', 'התנגשות בעוברי אורח! מחליקים למעלה כדי לקפוץ מעל אנשים, או מחליפים נתיב.');
+    case 'tramIn': return t('Head-on with the light rail! Jump just as it reaches you to land on its roof.', 'נתקלנו ברכבת הקלה! קופצים בדיוק כשהיא מגיעה, ונוחתים לה על הגג.');
+    case 'tramOut': return t('Ran into the back of a tram! Jump, or take the yellow ramp, to get on the roof.', 'נתקלנו ברכבת מאחור! קופצים על הגג, או עולים אליו ברמפה הצהובה.');
+    case 'tramStop': return t('Bumped into a tram waiting at the station. Jump up onto its roof!', 'נתקלנו ברכבת שעומדת בתחנה. קופצים לה על הגג!');
+    case 'bike': return t('Bonk! A bike rider on the promenade.', 'בום! מישהו רוכב כאן על אופניים.');
+    case 'walker': return t('Bumped into a pedestrian! Swipe up to jump over people, or change lanes.', 'נתקלנו בעוברי אורח! מחליקים למעלה כדי לקפוץ מעליהם, או מחליפים נתיב.');
     case 'bar': return t('Bonk! Swipe down to duck under low branches and barriers.', 'בום! מחליקים למטה כדי להתכופף מתחת לענפים נמוכים ומחסומים.');
     case 'branch': return t('A branch at roof height! Swipe down to duck while riding a tram.', 'ענף בגובה הגג! מחליקים למטה כדי להתכופף בזמן רכיבה על רכבת.');
-    default: return t('Tripped! Swipe up to jump the low stuff.', 'מעידה! מחליקים למעלה כדי לקפוץ מעל הדברים הנמוכים.');
+    default: return t('Tripped! Swipe up to jump the low stuff.', 'אופס, מעדנו! מחליקים למעלה כדי לקפוץ מעל דברים נמוכים.');
   }
 }
 
@@ -155,7 +156,7 @@ export default function Game({ onExit }: GameProps) {
     const s = swipe.current;
     if (s?.id !== e.pointerId) return;
     swipe.current = null;
-    // a tap (short, barely moved, never a swipe) on a football fan: Rosie nips them
+    // a tap (short, barely moved, never a swipe) on a football fan: Rosie grabs their scarf
     if (!s.done && s.max < 12 && performance.now() - s.t < 350 && screenRef.current === 'play') {
       const r = runRef.current, sc = sceneRef.current, wrap = wrapRef.current;
       if (!r || !sc || !wrap) return;
@@ -247,7 +248,7 @@ export default function Game({ onExit }: GameProps) {
           }
           else if (e === 'powerEnd') sfx.current.pop();
           else if (e === 'shield') { sfx.current.shield(); a.shake = 0.6; }
-          else if (e === 'park') { sfx.current.fanfare(); showBanner(t('Charles Clore Park!', 'פארק צ׳ארלס קלור!'), t('The sea! +500', 'הים! +500')); }
+          else if (e === 'park') { sfx.current.fanfare(); showBanner(t('Charles Clore Park!', 'פארק צ׳ארלס קלור!'), t('The sea! +500', 'הים! \u200e+500')); }
           else if (e === 'lap') { sfx.current.power(); showBanner(t('Back to HaBesht', 'חזרה לבעש״ט'), t(`Lap ${run.lap + 1} · faster!`, `סיבוב ${run.lap + 1} · יותר מהר!`)); }
         }
         if (run.crashed) {
@@ -262,7 +263,7 @@ export default function Game({ onExit }: GameProps) {
         // first time the red-shirted fans come into view on a lap: tell the player they can tap them
         if (!run.crashed && fanTipLap !== lapOf(run.d) && fansNear(run.d, run.d + 45).length) {
           fanTipLap = lapOf(run.d);
-          showBanner(t('Football fans!', 'אוהדי כדורגל!'), t('Tap one as you pass: Rosie bites them for +200', 'לוחצים על אחד כשעוברים: רוזי נושכת ומקבלים +200'));
+          showBanner(t('Football fans!', 'אוהדי כדורגל!'), extra('br-fan-tip', t('Tap one as you pass: Rosie grabs their scarf for +200', 'לוחצים על אחד כשעוברים: רוזי חוטפת לו את הצעיף ומקבלים \u200e+200')));
         }
         // Shay on the Isakov platform shouts "puppy" as Rosie passes
         if (!run.crashed) {
@@ -271,7 +272,7 @@ export default function Game({ onExit }: GameProps) {
             puppyLap = lapOf(run.d);
             try {
               if (!sfx.current.muted && 'speechSynthesis' in window) {
-                const ut = new SpeechSynthesisUtterance(t('puppy', 'גור'));
+                const ut = new SpeechSynthesisUtterance(t('puppy', 'כלבלבה!'));
                 ut.lang = t('en-US', 'he-IL');
                 ut.rate = 1.1; ut.pitch = 1.3; ut.volume = 1;
                 window.speechSynthesis.speak(ut);
@@ -283,7 +284,7 @@ export default function Game({ onExit }: GameProps) {
         if (hudTimer > 0.08 && scoreRef.current) {
           hudTimer = 0;
           scoreRef.current.textContent = `${run.score}`;
-          if (subRef.current) subRef.current.textContent = t(`🦴 ${run.treats}${run.bitten.size ? ` · 🦷 ${run.bitten.size}` : ''} · ${Math.floor(run.d)} m · BEST ${bestRef.current}`, `🦴 ${run.treats}${run.bitten.size ? ` · 🦷 ${run.bitten.size}` : ''} · ${Math.floor(run.d)} מטר · שיא ${bestRef.current}`);
+          if (subRef.current) subRef.current.textContent = t(`🦴 ${run.treats}${run.bitten.size ? ` · 🧣 ${run.bitten.size}` : ''} · ${Math.floor(run.d)} m · BEST ${bestRef.current}`, `🦴 ${run.treats}${run.bitten.size ? ` · 🧣 ${run.bitten.size}` : ''} · ${Math.floor(run.d)} מטר · שיא ${bestRef.current}`);
           const pw = powerRef.current;
           if (pw) {
             const p = run.power;
@@ -393,9 +394,9 @@ export default function Game({ onExit }: GameProps) {
         )}
         <div className="flex gap-2 pointer-events-auto" onPointerDown={(e) => e.stopPropagation()}>
           {screen === 'play' && (
-            <button className="br-round" aria-label={t('Pause', 'השהיה')} onClick={() => go('paused')}>❚❚</button>
+            <button className="br-round" aria-label={t('Pause', 'הפסקה')} onClick={() => go('paused')}>❚❚</button>
           )}
-          <button className="br-round" aria-label={muted ? t('Unmute', 'הפעלת קול') : t('Mute', 'השתקה')} onClick={() => setMuted((m) => !m)}>
+          <button className="br-round" aria-label={muted ? t('Unmute', 'להפעיל צליל') : t('Mute', 'להשתיק')} onClick={() => setMuted((m) => !m)}>
             {muted ? '🔇' : '🔊'}
           </button>
         </div>
@@ -407,12 +408,12 @@ export default function Game({ onExit }: GameProps) {
             <div className="text-[13px] font-bold tracking-[0.2em] text-[#c0602e]">{t('YAFO · JAFFA', 'יפו')}</div>
             <div className="text-[28px] font-black leading-[1.05] mt-1">{t('Jerusalem Boulevard Runner', 'ריצה בשדרות ירושלים')}</div>
             <div className="text-[15px] font-medium mt-3 leading-snug">
-              {t('Walk Rosie down the boulevard. ', 'טיול עם רוזי בשדרה. ')}<b>{t('Swipe ← →', 'מחליקים ← →')}</b>{t(' to change lanes, ', ' כדי להחליף נתיב, ')}<b>{t('swipe ↑', 'מחליקים ↑')}</b>{t(' to jump, ', ' כדי לקפוץ, ')}<b>{t('swipe ↓', 'מחליקים ↓')}</b>{t(" to duck. Hop onto the light rail's roof and grab treats and power-ups (🛹 🧲 ⭐x2 🎈 👟).", ' כדי להתכופף. קופצים על גג הרכבת הקלה ואוספים חטיפים וכוחות מיוחדים (🛹 🧲 ⭐x2 🎈 👟).')}
+              {t('Walk Rosie down the boulevard. ', 'יוצאים עם רוזי לטיול בשדרה. ')}<b>{t('Swipe ← →', 'מחליקים \u2066← →\u2069')}</b>{t(' to change lanes, ', ' כדי להחליף נתיב, ')}<b>{t('swipe ↑', 'מחליקים ↑')}</b>{t(' to jump, ', ' כדי לקפוץ, ')}<b>{t('swipe ↓', 'מחליקים ↓')}</b>{t(" to duck. Hop onto the light rail's roof and grab treats and power-ups (🛹 🧲 ⭐x2 🎈 👟).", ' כדי להתכופף. קופצים על גג הרכבת הקלה ואוספים חטיפים וכוחות מיוחדים (🛹 🧲 ⭐x2 🎈 👟).')}
             </div>
-            <div className="text-left text-[14px] font-bold mt-3 leading-snug rounded-xl bg-[rgba(255,255,255,0.55)] p-3">
-              <div>🔴 <b>{t('AVOID:', 'להימנע:')}</b> {t('people (jump over them), bikes (change lane), low branches (duck), trams head-on (jump onto the roof)', 'אנשים (קופצים מעליהם), אופניים (מחליפים נתיב), ענפים נמוכים (מתכופפים), רכבות מלפנים (קופצים על הגג)')}</div>
+            <div className="text-start text-[14px] font-bold mt-3 leading-snug rounded-xl bg-[rgba(255,255,255,0.55)] p-3">
+              <div>🔴 <b>{t('AVOID:', 'להיזהר:')}</b> {t('people (jump over them), bikes (change lane), low branches (duck), trams head-on (jump onto the roof)', 'אנשים (קופצים מעליהם), אופניים (מחליפים נתיב), ענפים נמוכים (מתכופפים), רכבות שבאות ממול (קופצים על הגג)')}</div>
               <div className="mt-1">🟢 <b>{t('COLLECT:', 'לאסוף:')}</b> {t('🦴 treats and power-ups', '🦴 חטיפים וכוחות מיוחדים')}</div>
-              <div className="mt-1">🟡 <b>{t('BITE:', 'לנשוך:')}</b> {t('tap the red-shirt football fans: ', 'לוחצים על אוהדי הכדורגל בחולצות האדומות: ')}<b>+200</b> {t('each!', 'לכל אחד!')}</div>
+              <div className="mt-1">🟡 <b>{extra('br-fan-verb', t('GRAB:', 'לחטוף:'))}</b> {t('tap the football fans for their scarves: ', 'לוחצים על אוהדי הכדורגל כדי לחטוף להם צעיפים: ')}<b dir="ltr">+200</b> {t('each!', 'לכל צעיף!')}</div>
             </div>
             <button className="br-btn w-full mt-4 py-3 text-[20px]" onClick={start}>{t('PLAY', 'לשחק')}</button>
             <div className="text-[13px] font-bold mt-3 opacity-80">{t(`BEST ${best}`, `שיא ${best}`)}</div>
@@ -425,8 +426,8 @@ export default function Game({ onExit }: GameProps) {
       {screen === 'play' && hint && (
         <div className="absolute inset-x-0 top-[30%] flex flex-col items-center pointer-events-none br-pop">
           <div className="br-hand text-[44px] leading-none" aria-hidden>👆</div>
-          <div className="mt-2 px-4 py-2 rounded-full bg-[rgba(255,248,236,0.9)] text-[#5a2f17] text-[15px] font-bold shadow">
-            {t('Swipe ← → to dodge · ↑ jump · ↓ duck', 'מחליקים ← → כדי להתחמק · ↑ קפיצה · ↓ התכופפות')}
+          <div className="mt-2 mx-3 text-center px-4 py-2 rounded-full bg-[rgba(255,248,236,0.9)] text-[#5a2f17] text-[15px] font-bold shadow">
+            {t('Swipe ← → to dodge · ↑ jump · ↓ duck', 'מחליקים \u2066← →\u2069 להתחמק · ↑\u00a0לקפוץ · ↓\u00a0להתכופף')}
           </div>
         </div>
       )}
@@ -435,8 +436,8 @@ export default function Game({ onExit }: GameProps) {
         <div className="absolute inset-0 flex items-center justify-center bg-[rgba(60,25,10,0.35)] p-4" onPointerDown={(e) => e.stopPropagation()}>
           <div className="br-card br-pop w-full max-w-[320px] p-6 text-center text-[#5a2f17]">
             <div className="text-[28px] font-black">{t('Paused', 'הפסקה')}</div>
-            <div className="text-[15px] mt-1 opacity-80">{t('Rosie is sniffing a ficus.', 'רוזי מריחה עץ פיקוס.')}</div>
-            <button className="br-btn w-full mt-5 py-3 text-[19px]" onClick={() => go('play')}>{t('RESUME', 'להמשיך')}</button>
+            <div className="text-[15px] mt-1 opacity-80">{t('Rosie is sniffing a ficus.', 'רוזי עצרה לרחרח פיקוס.')}</div>
+            <button className="br-btn w-full mt-5 py-3 text-[19px]" onClick={() => go('play')}>{t('RESUME', 'ממשיכים')}</button>
             <button className="br-btn alt w-full mt-3 py-3 text-[17px]" onClick={onExit}>{t('MAP', 'מפה')}</button>
           </div>
         </div>
@@ -448,13 +449,13 @@ export default function Game({ onExit }: GameProps) {
             <div className="text-[15px] font-medium leading-snug">{last.why}</div>
             <div className="text-[56px] font-black leading-none mt-3">{last.score}</div>
             <div className="text-[14px] font-bold opacity-80 mt-1">{t(`${last.metres} m walked + 🦴 ${last.treats} treats`, `הלכנו ${last.metres} מטר + 🦴 ${last.treats} חטיפים`)}</div>
-            {last.fans > 0 && <div className="text-[14px] font-bold opacity-80">{t(`Fans bitten: ${last.fans} 🦷`, `אוהדים שננשכו: ${last.fans} 🦷`)}</div>}
+            {last.fans > 0 && <div className="text-[14px] font-bold opacity-80">{`${extra('br-fan-count', t('Scarves grabbed:', 'צעיפים שנחטפו:'))} ${last.fans} 🧣`}</div>}
             {last.newBest ? (
               <div className="inline-block mt-2 px-3 py-1 rounded-full bg-[#f2c14e] text-[#5a2f17] text-[13px] font-black">{t('NEW BEST!', 'שיא חדש!')}</div>
             ) : (
               <div className="text-[15px] font-bold mt-2 opacity-80">{t(`BEST ${best}`, `שיא ${best}`)}</div>
             )}
-            <button className="br-btn w-full mt-5 py-3 text-[20px]" onClick={start}>{t('RETRY', 'לנסות שוב')}</button>
+            <button className="br-btn w-full mt-5 py-3 text-[20px]" onClick={start}>{t('RETRY', 'שוב')}</button>
             <button className="br-btn alt w-full mt-3 py-3 text-[17px]" onClick={onExit}>{t('MAP', 'מפה')}</button>
           </div>
         </div>
