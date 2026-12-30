@@ -18,7 +18,7 @@ export type ObstacleType =
   | 'treat_bone'
   | 'treat_bacon'
   | 'phone'
-  | 'squeaky_dildo'
+  | 'squeaky_toy'
   | 'tissues'
   | 'pee_puddle';
 

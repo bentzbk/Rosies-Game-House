@@ -1,6 +1,6 @@
 /** Tidy the Closet engine: canvas loop, animations and input on top of the rules in sim.ts. */
 import {
-  COLS, DANGER_ROWS, DANGER_Y, K, LAUNCH, RH, THONG, cellX, cellY, clampAngle, copyGrid, forEachItem, lowestRow, levelDef, mulberry32, newLevel, shoot,
+  COLS, DANGER_ROWS, DANGER_Y, K, LAUNCH, RH, BONUS, cellX, cellY, clampAngle, copyGrid, forEachItem, lowestRow, levelDef, mulberry32, newLevel, shoot,
   stars, swap, trace, type Grid, type ShotResult, type State, type Pt,
 } from './sim';
 import {
@@ -8,6 +8,7 @@ import {
   drawRoom, drawRosie,
 } from './art';
 import { Sfx } from './audio';
+import { extra } from '../../shared/extras';
 import { t } from '../../shared/kidsMode';
 
 export interface Hud { score: number; level: number; dropIn: number; dropEvery: number }
@@ -232,7 +233,7 @@ export class Engine {
     const lens = [0];
     for (let i = 1; i < points.length; i++) lens.push(lens[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
     this.flight = { type: result.type, points, lens, total: lens[lens.length - 1], d: 0, result };
-    if (result.type === THONG) this.sfx.boing();
+    if (result.type === BONUS) this.sfx.boing();
     else this.sfx.throw();
   }
 
@@ -242,31 +243,31 @@ export class Engine {
     this.shown = copyGrid(this.st.grid);
     // the shown grid already lacks removed items; show the placed one only if it stayed
     const drop = this.shownDrop;
-    const thong = r.type === THONG;
-    if (thong) {
+    const bonus = r.type === BONUS;
+    if (bonus) {
       this.text(hit.x, hit.y - 0.4, t('OOH LA LA!', 'הב! יאמי!'), '#ff4f9a', 0.55);
       for (let i = 0; i < 18; i++) this.spark(hit.x, hit.y, ['#ff4f9a', '#ffd34d', '#e9a640'][i % 3], 5);
     }
-    if (r.popped.length && !thong) {
+    if (r.popped.length && !bonus) {
       this.sfx.fold(r.popped.length);
       r.popped.forEach((p, i) =>
         this.parts.push({ kind: 'fold', x: wx(cellX(p.r, p.c)), y: wy(cellY(p.r, drop)), t: p.t, age: 0, delay: i * 0.03 }),
       );
       const c = r.popped[0];
       this.text(wx(cellX(c.r, c.c)), wy(cellY(c.r, drop)) - 0.3, `+${r.popped.length * 10}`, '#2b2140', 0.42);
-    } else if (!thong) this.sfx.land();
-    const fallers = [...r.dropped, ...(thong ? r.popped : [])];
+    } else if (!bonus) this.sfx.land();
+    const fallers = [...r.dropped, ...(bonus ? r.popped : [])];
     fallers.forEach((p, i) => {
       const x = wx(cellX(p.r, p.c)), y = wy(cellY(p.r, drop));
-      const out = thong ? Math.sign(x - hit.x || 1) * (1.5 + Math.random() * 2.5) : (Math.random() - 0.5) * 1.6;
+      const out = bonus ? Math.sign(x - hit.x || 1) * (1.5 + Math.random() * 2.5) : (Math.random() - 0.5) * 1.6;
       this.parts.push({
-        kind: 'fall', x, y, vx: out, vy: thong ? -3 - Math.random() * 3 : -1 - Math.random(), rot: 0, vr: (Math.random() - 0.5) * 8,
+        kind: 'fall', x, y, vx: out, vy: bonus ? -3 - Math.random() * 3 : -1 - Math.random(), rot: 0, vr: (Math.random() - 0.5) * 8,
         t: p.t, age: 0, floor: FLOOR_Y + 2.2 + Math.random() * 1.2, fetch: -1, fx: x, fy: y, delay: i * 0.04,
       });
     });
     if (r.points >= 0) this.score += r.points;
-    if (r.popped.length + r.dropped.length >= 6) this.text(WORLD_W / 2, 7, r.earnedThong ? t('COMBO! A BONUS THONG!', 'קומבו! עצם זהב!') : t('COMBO! +50', 'קומבו! +50'), '#c0386a', 0.5);
-    if (r.earnedThong) window.setTimeout(() => this.sfx.whistle(), 350);
+    if (r.popped.length + r.dropped.length >= 6) this.text(WORLD_W / 2, 7, r.earnedBonus ? extra('bonus-combo', t('COMBO! A GOLDEN BONE!', 'קומבו! עצם זהב!')) : t('COMBO! +50', 'קומבו! +50'), '#c0386a', 0.5);
+    if (r.earnedBonus) window.setTimeout(() => this.sfx.whistle(), 350);
     if (r.rodDropped) {
       this.rodDelay = 0.35;
       this.targetDrop = this.st.drop;
@@ -414,8 +415,8 @@ export class Engine {
     const f = this.flight;
     if (f) {
       const p = this.along(f);
-      if (f.type === THONG) this.glow(p.x, p.y, 0.75 * K);
-      drawItem(c, f.type, p.x, p.y, K, t * (f.type === THONG ? 14 : 5));
+      if (f.type === BONUS) this.glow(p.x, p.y, 0.75 * K);
+      drawItem(c, f.type, p.x, p.y, K, t * (f.type === BONUS ? 14 : 5));
     }
 
     // particles
@@ -463,7 +464,7 @@ export class Engine {
   }
 
   private drawLoaded(type: number, x: number, y: number, size: number) {
-    if (type === THONG) {
+    if (type === BONUS) {
       this.glow(x, y, 0.75 * size);
       drawItem(this.ctx, type, x, y + Math.sin(this.time * 5) * 0.05, size, Math.sin(this.time * 3) * 0.15);
     } else drawItem(this.ctx, type, x, y, size);

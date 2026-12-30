@@ -2,9 +2,9 @@
  * Tidy the Closet art: everything drawn in canvas, in world units (1 unit = one clothing item).
  * Look: a cosy pastel cartoon bedroom with thick ink outlines.
  */
-import { THONG } from './sim';
-import { isKidsMode, t } from '../../shared/kidsMode';
-import { paintThong } from '../../shared/thongArt';
+import { BONUS } from './sim';
+import { extraPicture } from '../../shared/extras';
+import { t } from '../../shared/kidsMode';
 
 export const INK = '#2b2140';
 
@@ -48,7 +48,7 @@ const boxerBody = P('M7.5 11 H32.5 L35 31 Q28 33.5 22 31.5 L20 23 L18 31.5 Q12 3
 const boxerBand = P('M7 6.5 H33 Q34 6.5 34 7.5 V11.5 H6 V7.5 Q6 6.5 7 6.5Z');
 
 
-/** Kids mode bonus item: a golden bone for Rosie (replaces the thong). */
+/** The bonus item: a golden bone for Rosie. */
 const boneBody = P('M11 9 a4.5 4.5 0 1 1 4.8 5.6 L25.4 24 a4.5 4.5 0 1 1 5.6 4.8 a4.5 4.5 0 1 1 -5.6 -4.8 L15.8 14.4 A4.5 4.5 0 1 1 11 9Z');
 const paintBone: Painter = (c) => {
   fillStroke(c, boneBody, '#ffd34d', 2);
@@ -114,7 +114,6 @@ const ITEM_PAINT: Record<number, Painter> = {
     }
     line(c, 'M20 23 V31', INK, 1);
   },
-  [THONG]: paintThong,
 };
 
 /** One clothing item centred on (x, y), `size` units across. `fold` 0..1 squashes it as it gets folded away. */
@@ -134,7 +133,9 @@ export function drawItem(c: CanvasRenderingContext2D, t: number, x: number, y: n
   }
   c.scale((size / 40) * 1.02, (size / 40) * 1.02 * (1 - fold));
   c.translate(-20, -20);
-  (t === THONG && isKidsMode() ? paintBone : ITEM_PAINT[t])?.(c);
+  const own = t === BONUS ? extraPicture('bonus') : null;
+  if (own) c.drawImage(own, 0, 0, 40, 40);
+  else (t === BONUS ? paintBone : ITEM_PAINT[t])?.(c);
   c.restore();
 }
 

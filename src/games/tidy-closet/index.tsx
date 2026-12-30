@@ -8,6 +8,7 @@ import { levelDef } from './sim';
 import { meta } from './meta';
 import { PlayLimitGate } from '../../shared/PlayLimitGate';
 import { roundEnded } from '../../shared/playLimit';
+import { extra } from '../../shared/extras';
 import { t } from '../../shared/kidsMode';
 import { SocialPostButton } from '../../shared/socialPost';
 
@@ -227,10 +228,10 @@ function TidyCloset({ onExit }: GameProps) {
               <div className="text-[13px] font-semibold tracking-wide text-[#7a5cb0]">{t('THE BEDROOM WARDROBE', 'הארון בחדר השינה')}</div>
               <h1 className="text-[34px] font-bold leading-none mt-1">{t('Tidy the Closet', 'מסדרים את הארון')}</h1>
               <p className="text-[16px] mt-3 leading-snug">
-                {t(
-                  'Point where you want to throw and let go. Three or more of the same thing touching fold away, and anything left hanging from nothing falls to Rosie. Tap the basket to swap. Clear 6 in one throw to earn the bonus thong!',
+                {extra('bonus-help', t(
+                  'Point where you want to throw and let go. Three or more of the same thing touching fold away, and anything left hanging from nothing falls to Rosie. Tap the basket to swap. Clear 6 in one throw to earn a golden bone for Rosie!',
                   'לכוון לאן רוצים לזרוק ולשחרר. שלושה או יותר מאותו סוג שנוגעים זה בזה מתקפלים ונעלמים, ומה שנשאר תלוי באוויר נופל לרוזי. ללחוץ על הסל כדי להחליף. לנקות 6 בזריקה אחת ומקבלים עצם זהב לרוזי!',
-                )}
+                ))}
               </p>
               <p className="text-[14px] mt-2 opacity-80">{t("The rod drops every few throws. Don't let the pile pass the red line.", 'המוט יורד כל כמה זריקות. לא לתת לערימה לעבור את הקו האדום.')}</p>
               <div className="text-[15px] mt-3">
