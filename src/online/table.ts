@@ -1,5 +1,6 @@
 /** One live connection to a game, with everything a phone does to it: sleep, lose signal, come back. */
 import { useEffect, useRef, useState } from 'react';
+import { lang } from '../shared/kidsMode';
 import { SERVER, session } from './api';
 import type { SeatNo, SlugsStart, TableView, ToClient, ToServer, TurnRecord } from './protocol';
 
@@ -42,7 +43,7 @@ export function useTable(id: string): TableHandle {
 
   useEffect(() => {
     let dead = false, tries = 0, again = 0, beat = 0, lastHeard = 0, left = document.hidden ? Date.now() : 0;
-    const hello = (w: WebSocket) => w.send(JSON.stringify({ t: 'hi', token: session()?.token ?? '' } satisfies ToServer));
+    const hello = (w: WebSocket) => w.send(JSON.stringify({ t: 'hi', token: session()?.token ?? '', lang: lang() } satisfies ToServer));
     const open = () => {
       window.clearTimeout(again);
       if (dead) return;

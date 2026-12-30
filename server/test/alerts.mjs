@@ -4,7 +4,7 @@
  */
 import { createServer } from 'node:http';
 import { webcrypto as crypto } from 'node:crypto';
-import { OWNER, fakeGoogle, person } from './fake-google.mjs';
+import { OWNER, OWNER2, fakeGoogle, person } from './fake-google.mjs';
 const BASE = (process.argv[2] ?? 'http://localhost:8787').replace(/\/$/, ''), LISTS = 'test-lists', PORT = 8797;
 const say = (s, m) => s.ws.send(JSON.stringify(m)), leave = async (s) => { s.ws.close(); await sleep(200); };
 let passed = 0;
@@ -12,8 +12,8 @@ const ok = (v, what) => { if (!v) { console.error('FAILED:', what); process.exit
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const b64 = (b) => Buffer.from(b).toString('base64url'), un = (s) => new Uint8Array(Buffer.from(s, 'base64url')), text = (s) => new TextEncoder().encode(s);
 const google = await fakeGoogle();
-const call = async (path, { token, body, method } = {}) => {
-  const r = await fetch(BASE + '/api/' + path, { method: method ?? (body ? 'POST' : 'GET'), headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+const call = async (path, { token, body, method, lang = 'en' } = {}) => {
+  const r = await fetch(BASE + '/api/' + path, { method: method ?? (body ? 'POST' : 'GET'), headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), 'Content-Type': 'application/json', 'Accept-Language': lang }, body: body && JSON.stringify(body) });
   return { status: r.status, ...(await r.json()) };
 };
 const signIn = async (p) => {
@@ -197,5 +197,18 @@ await call('home/alerts', { token: two, body: { sub: pg.sub, kinds: ['hearts'] }
 await call('home/alerts', { token: two, body: { sub: pg.sub, kinds: ['shopping'] } }); ok((await heart(one, 'nnnnnnnnnnnnnnnnnnnnnnnn')).on === false, 'hearts off is off'); await pg.quiet('and quiet');
 await call('alerts', { token: a.token, body: { sub: pa.sub, kinds: ['turns', 'live', 'shopping', 'hearts'] } }); await heart(two, 'pppppppppppppppppppppppp'); await call('home/added', { token: two, body: { items: ['x'] } }); await pa.quiet("a friend's phone gets nothing from the household, whatever it asks for");
 for (const p of ['home/widget', 'widget', 'widget/link']) ok((await call(p, { token: one, body: {} })).status === 404, `${p} is gone`);
+
+// ---- someone new asks to come in: every admin hears, each in their own language, and nobody else
+const boss2 = await signIn(person('Second', { sub: 'the-second-owner', email: OWNER2, given: 'Test Second' })), po = await phone('owner-phone'), ps = await phone('second-phone');
+await call('alerts', { token: boss.token, body: { sub: po.sub, kinds: ['turns', 'asks'] } }); await call('alerts', { token: boss2.token, body: { sub: ps.sub, kinds: ['asks'] } });
+await call('alerts', { token: b.token, body: { sub: pb.sub, kinds: ['turns', 'live', 'asks'] } });
+const late = await signIn(person('Late')), n4 = await po.next('someone asks'), n5 = await ps.next('and the other owner');
+ok(/Late.* wants to come in$/.test(n4.title) && n4.page === '#/players', 'an owner hears that someone asks to come in');
+ok(/[א-ת]/.test(n5.title) && n5.title.includes(late.me.name) && n5.page === '#/players', 'the other one hears it in Hebrew');
+await pb.quiet('a player hears nothing of it, whatever their phone asks for');
+await signIn(person('Late')); await po.quiet('signing in again is no new question');
+await call('players/' + late.me.id, { token: boss2.token, body: { what: 'ok' } });
+const heb = await call('tables', { token: boss2.token, body: { kind: 'chess', live: false, seat: 0 } }); await call('alerts', { token: boss2.token, body: { sub: ps.sub, kinds: ['turns', 'asks'] } });
+await call(`tables/${heb.id}/join`, { token: late.token, method: 'POST' }); ok(/[א-ת]/.test((await ps.next('a guest took the invite')).title), 'game alerts come in the language of whoever gets them');
 console.log(`${passed} alert checks passed`);
 process.exit(0);

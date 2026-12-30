@@ -4,7 +4,7 @@
  * Players sign in through a pretend Google, so the server has to be started for tests (server/README.md).
  */
 import { webcrypto as crypto } from 'node:crypto';
-import { CLIENT, OWNER, fakeGoogle, person } from './fake-google.mjs';
+import { CLIENT, OWNER, OWNER2, fakeGoogle, person } from './fake-google.mjs';
 const BASE = (process.argv[2] ?? 'http://localhost:8787').replace(/\/$/, '');
 let passed = 0;
 const ok = (v, what) => { if (!v) { console.error('FAILED:', what); process.exit(1); } passed++; };
@@ -12,8 +12,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const google = await fakeGoogle();
 const key = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
 
-const call = async (path, { token, body, method } = {}) => {
-  const r = await fetch(BASE + '/api/' + path, { method: method ?? (body ? 'POST' : 'GET'), headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+const call = async (path, { token, body, method, lang = 'en' } = {}) => {
+  const r = await fetch(BASE + '/api/' + path, { method: method ?? (body ? 'POST' : 'GET'), headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), 'Content-Type': 'application/json', 'Accept-Language': lang }, body: body && JSON.stringify(body) });
   return { status: r.status, ...(await r.json()) };
 };
 /** One sign-in from start to end, as the page does it. */
@@ -113,6 +113,27 @@ ok(boss.me.owner && boss.me.standing === 'ok', 'the owner needs nobody to approv
   await decide(lou.id, 'admin'); ok((await as(kim, lou.id, 'no')).status === 403 && (await me(lou)).admin, 'an admin cannot remove another admin');
   await decide(kim.id, 'player'); ok(!(await me(kim)).admin && (await me(kim)).standing === 'ok' && (await call('players', { token: kim.token })).status === 403 && (await as(kim, wait.me.id, 'ok')).status === 403, 'the owner takes it back, and it ends at once');
   await decide(lou.id, 'no'); ok((await call('players', { token: lou.token })).status === 403, 'a removed admin sees nothing'); await decide(lou.id, 'ok'); ok((await me(lou)).standing === 'ok' && !(await me(lou)).admin, 'an admin who comes back is an ordinary player');
+}
+
+// ---- two owners, equal in everything, and the language each person chose
+{
+  const two = await signIn(person('Second', { sub: 'the-second-owner', email: OWNER2, given: 'Test Second' })), who = async (p) => (await call('me', { token: p.token })).me;
+  ok(two.me.owner && two.me.admin && two.me.standing === 'ok' && two.me.lang === 'he' && boss.me.lang === null, 'the second owner is an owner too, and starts in Hebrew');
+  const kid = await signIn(person('Kid')), line = async () => (await call('players', { token: boss.token })).players.find((x) => x.id === kid.me.id);
+  ok((await line()).decided === null && (await line()).asked > 0, 'the list says when someone asked');
+  ok((await decide(kid.me.id, 'ok', two.token)).status === 200 && (await who(kid)).standing === 'ok', 'the second owner lets someone in');
+  ok((await line()).decider === two.me.name && (await line()).decided > 0, 'and the list says who did, and when');
+  ok((await decide(kid.me.id, 'admin', two.token)).status === 200 && (await who(kid)).admin && (await decide(kid.me.id, 'no', two.token)).status === 200, 'the second owner makes an admin, and blocks one');
+  for (const what of ['no', 'forget', 'player', 'admin']) ok((await decide(boss.me.id, what, two.token)).status === 409 && (await decide(two.me.id, what)).status === 409 && (await decide(two.me.id, what, two.token)).status === 409, `no owner can do "${what}" to an owner`);
+  ok((await call('lang', { token: kid.token, body: { lang: 'he' } })).me.lang === 'he' && (await call('lang', { token: kid.token, body: { lang: 'fr' } })).status === 400 && (await call('lang', { body: { lang: 'he' } })).status === 401, 'everyone chooses their own language, also while they wait');
+  ok(/[א-ת]/.test((await call('tables', { token: kid.token, lang: 'he', body: { kind: 'chess', live: false } })).error) && /^[ -~]+$/.test((await call('tables', { token: kid.token, body: { kind: 'chess', live: false } })).error), 'and is told no in it');
+  // the owners' own version of the games
+  await decide(kid.me.id, 'ok');
+  ok('extras' in (await call('extras', { token: boss.token })) && 'extras' in (await call('extras', { token: two.token })), 'both owners may ask for their own version');
+  const out = [await call('extras'), await call('extras', { token: 'f'.repeat(64) }), await call('extras', { token: kid.token })];
+  await decide(kid.me.id, 'admin'); out.push(await call('extras', { token: kid.token }));
+  ok(out.map((r) => r.status).join() === '401,401,403,403' && out.every((r) => !('extras' in r)), 'nobody else gets it: no guest, no player, no admin');
+  ok((await decide(kid.me.id, 'forget', two.token)).status === 200 && (await call('me', { token: kid.token })).status === 401, 'the second owner removes an account');
 }
 
 const ann = await player('Ann'), bob = await player('Bob'), eve = await player('Eve');
