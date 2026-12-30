@@ -144,7 +144,7 @@ export default function Game({ onExit }: GameProps) {
       <div className="flex items-center gap-2 px-3 pt-[max(8px,env(safe-area-inset-top))] pb-2 shrink-0">
         <ExitButton onExit={onExit} className="!bg-[#4a423a] !text-[#f4efe6] !border-[#f4efe6]/70 rounded-md" />
         <div className="flex-1 flex items-center justify-center gap-3 text-[14px] font-semibold">
-          <span className="text-[#ffd479]">{t(`LV ${hud.level}`, `שלב ${hud.level}`)}</span>
+          <span className="whitespace-nowrap text-[#ffd479]">{t(`LV ${hud.level}`, `שלב ${hud.level}`)}</span>
           <Battery left={Math.max(0, hud.budget - hud.flings)} total={hud.budget} />
           <span className="tabular-nums">🧹 {Math.round(hud.pct * 100)}%</span>
           {hud.bumps > 0 && <span className="tabular-nums text-[#ff8a75]" aria-label={t(`Rosie woken ${hud.bumps} times`, hud.bumps === 1 ? 'רוזי התעוררה פעם אחת' : `רוזי התעוררה ${hud.bumps} פעמים`)}>💢{hud.bumps}</span>}

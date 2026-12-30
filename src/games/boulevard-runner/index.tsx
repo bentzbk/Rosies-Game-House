@@ -427,7 +427,7 @@ export default function Game({ onExit }: GameProps) {
         <div className="absolute inset-x-0 top-[30%] flex flex-col items-center pointer-events-none br-pop">
           <div className="br-hand text-[44px] leading-none" aria-hidden>👆</div>
           <div className="mt-2 mx-3 text-center px-4 py-2 rounded-full bg-[rgba(255,248,236,0.9)] text-[#5a2f17] text-[15px] font-bold shadow">
-            {t('Swipe ← → to dodge · ↑ jump · ↓ duck', 'מחליקים \u2066← →\u2069 להתחמק · ↑ לקפוץ · ↓ להתכופף')}
+            {t('Swipe ← → to dodge · ↑ jump · ↓ duck', 'מחליקים \u2066← →\u2069 להתחמק · ↑\u00a0לקפוץ · ↓\u00a0להתכופף')}
           </div>
         </div>
       )}
