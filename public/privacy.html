@@ -8,49 +8,103 @@
   body { margin: 0; background: #1c1a30; color: #faf6e6; font: 17px/1.5 system-ui, sans-serif; }
   main { max-width: 620px; margin: 0 auto; padding: 24px 18px 60px; }
   h1 { font-size: 26px; line-height: 1.25; } h2 { font-size: 19px; margin: 28px 0 6px; } p, ul { margin: 8px 0; } a { color: #f0c040; }
+  nav { display: flex; justify-content: space-between; gap: 12px; } nav button { font: inherit; color: #f0c040; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+  html:not([data-l=he]) [lang=he] { display: none; } html[data-l=he] [lang=en] { display: none; }
 </style>
 </head>
 <body>
-<main>
-<p><a href="./">Back to the house</a></p>
+<main lang="en" dir="ltr">
+<nav><a href="./">Back to the house</a><button type="button" data-to="he"><bdi>עברית</bdi></button></nav>
 <h1>What Rosie's Game House keeps about players</h1>
-<p>This is a private hobby site that Ben runs for friends. You can play every game on your own device as a guest, and then no account is made. Signing in with Google is only for playing a friend on another device.</p>
+<p>This is a private hobby site that Ben and Shay run for family and friends. You sign in with Google, and the first time one of them has to say yes. After that you can play every game, alone or with a friend on another device.</p>
 
 <h2>What we get from Google</h2>
 <p>When you sign in, Google tells us your name, your email address and the number it uses for your account. The basic details it sends can include a link to your profile picture, which we don't keep. We never see your password, and we can't see your mail, contacts, files or anything else in your account.</p>
 
 <h2>What we use it for</h2>
 <ul>
-<li>Ben, and the few players he makes admins of the site, see your Google name and email. That's how they know who is asking to play and can approve, decline or remove an account.</li>
+<li>Ben, Shay and the few people they make admins of the site see your Google name and email, when you signed up and when you were last here. That's how they know who is asking to come in and can allow, block or remove an account.</li>
 <li>Your account number tells us it's you the next time you sign in.</li>
-<li>Other players see only the name you play under. It starts as your first name, and you can change it. Anyone who has an invite link you sent sees that name too.</li>
+<li>Other players see only the name you play under. It starts as your first name, and you can change it.</li>
 </ul>
 <p>We don't send you email, show ads, sell anything or pass your details to anyone else.</p>
 
 <h2>What else is kept</h2>
 <ul>
+<li>Who said yes to you, and when. The language you chose.</li>
 <li>Your online games: who played, the moves, and when. An invite nobody uses goes after 30 days, a finished game after 60 days, and an untouched one after a year.</li>
-<li>If you turn on alerts: an address that your phone's maker gives this app for sending them. It goes when you turn alerts off, sign out or your account is deleted.</li>
+<li>If you turn on alerts: an address that your phone's maker gives this app for sending them. It goes when you turn alerts off, sign out or your account is removed.</li>
 <li>A sign-in on your own device, so you don't have to sign in each time. It ends when you sign out, or after 180 days without a visit.</li>
 <li>For up to a day, a scrambled form of your internet address, to stop floods of sign-ins.</li>
-<li>Guest scores and progress stay on your own device.</li>
+<li>Your scores and progress stay on your own device.</li>
 </ul>
 
 <h2>The weather on the phone</h2>
-  <p>Ben and Shay's own page in the house shows the weather. It asks a free service, <a href="https://open-meteo.com/en/terms">Open-Meteo</a>, about a spot rounded to about 11 km, with no name or account. Like any site, the service sees the internet address that asks, and it keeps its logs for up to 90 days. The page uses a device's own location only after someone turns that on, and the location is kept on that device only.</p>
-  <h2>Lights and vacuum</h2>
-  <p>Ben and Shay's own page can switch their lights and vacuum. An app on Ben's phone reads the names, rooms and state of those devices from his Google Home, and sends them only to our game server, so the two of them see buttons. Nobody else can see or use them, and locks, cameras and doors are never sent. Unlinking the phone deletes all of it. The app uses what it gets from Google for nothing else.</p>
+<p>Ben and Shay's own page in the house shows the weather. It asks a free service, <a href="https://open-meteo.com/en/terms">Open-Meteo</a>, about a spot rounded to about 11 km, with no name or account. Like any site, the service sees the internet address that asks, and it keeps its logs for up to 90 days. The page uses a device's own location only after someone turns that on, and the location is kept on that device only.</p>
+<h2>Lights and vacuum</h2>
+<p>Ben and Shay's own page can switch their lights and vacuum. An app on Ben's phone reads the names, rooms and state of those devices from his Google Home, and sends them only to our game server, so the two of them see buttons. Nobody else can see or use them, and locks, cameras and doors are never sent. Unlinking the phone deletes all of it. The app uses what it gets from Google for nothing else.</p>
 <h2>Bills and shared events</h2>
-  <p>Once an hour, a small script in Ben's own Google account copies two things into the household's private lists at Google (Firestore): the household bills from one tab of his spreadsheet, and events from the family calendar or that Shay is invited to. It only reads the spreadsheet and the calendars, and nothing goes to anyone else.</p>
+<p>Once an hour, a small script in Ben's own Google account copies two things into the household's private lists at Google (Firestore): the household bills from one tab of his spreadsheet, and events from the family calendar or that Shay is invited to. It only reads the spreadsheet and the calendars, and nothing goes to anyone else.</p>
 <h2>The household's finance page</h2>
-  <p>Ben and Shay's finance page opens only for the Google accounts on its own list. Its records are kept in the household's private lists at Google (Firestore), not in the games and not on our game server, and the page keeps no copy on the device. Nobody else can see them. Opened with <code>?demo</code>, it shows made-up numbers.</p>
-    <h2>Where it is</h2>
+<p>Ben and Shay's finance page opens only for the Google accounts on its own list. Its records are kept in the household's private lists at Google (Firestore), not in the games and not on our game server, and the page keeps no copy on the device. Nobody else can see them. Opened with <code>?demo</code>, it shows made-up numbers.</p>
+<h2>Where it is</h2>
 <p>Accounts and games are stored with Cloudflare, the company that runs our game server, over encrypted connections.</p>
 
 <h2>Having it deleted</h2>
-<p>Ask Ben, and he'll delete your name, email and account. You can also take away the site's access in your Google Account, under the apps connected to it.</p>
+<p>Ask Ben or Shay, and they'll delete your name, email and account. You can also take away the site's access in your Google Account, under the apps connected to it.</p>
 
-<p>Last changed on December 30, 2026.</p>
+<p>Last changed on December 31, 2026.</p>
 </main>
+<main lang="he" dir="rtl">
+<nav><a href="./">חזרה לבית</a><button type="button" data-to="en"><bdi>English</bdi></button></nav>
+<h1>מה בית המשחקים של רוזי שומר על שחקנים</h1>
+<p>זה אתר תחביב פרטי שבן ושי מנהלים בשביל משפחה וחברים. נכנסים עם Google, ובפעם הראשונה אחד מהם צריך לאשר. אחרי זה אפשר לשחק בכל המשחקים, לבד או עם מישהו במכשיר אחר.</p>
+
+<h2>מה אנחנו מקבלים מ־Google</h2>
+<p>בכניסה, Google מוסרת לנו את השם, את כתובת המייל ואת המספר שמזהה את החשבון אצלה. בין הפרטים הבסיסיים יכול להיות גם קישור לתמונת הפרופיל, ואותו אנחנו לא שומרים. אנחנו אף פעם לא רואים את הסיסמה, ואין לנו גישה למיילים, לאנשי הקשר, לקבצים או לכל דבר אחר בחשבון.</p>
+
+<h2>למה זה משמש</h2>
+<ul>
+<li>בן, שי והמנהלים המעטים שהם בוחרים רואים את השם והמייל ב־Google, מתי נרשמת ומתי ביקרת כאן לאחרונה. ככה הם יודעים מי מבקש להיכנס, ויכולים לאשר, לחסום או להסיר חשבון.</li>
+<li>מספר החשבון מזהה אותך בכניסה הבאה.</li>
+<li>שאר השחקנים רואים רק את השם שלך במשחק. בהתחלה זה השם הפרטי, ואפשר לשנות אותו.</li>
+</ul>
+<p>אנחנו לא שולחים מיילים, לא מציגים פרסומות, לא מוכרים כלום ולא מעבירים את הפרטים לאף אחד.</p>
+
+<h2>מה עוד נשמר</h2>
+<ul>
+<li>מי אישר את הכניסה שלך ומתי, והשפה שבחרת.</li>
+<li>המשחקים שלך ברשת: מי שיחק, מה היו המהלכים ומתי. הזמנה שלא נענתה נמחקת אחרי 30 יום, משחק שנגמר אחרי 60 יום, ומשחק שאף אחד לא נגע בו אחרי שנה.</li>
+<li>אם הפעלת התראות: כתובת שיצרן הטלפון נותן לאפליקציה כדי לשלוח אותן. היא נמחקת כשמכבים את ההתראות, כשיוצאים מהחשבון או כשהחשבון מוסר.</li>
+<li>הכניסה נשמרת במכשיר שלך, כדי שלא יהיה צורך להיכנס בכל פעם מחדש. היא נגמרת ביציאה מהחשבון, או אחרי 180 יום בלי ביקור.</li>
+<li>למשך יום לכל היותר, צורה מוצפנת של כתובת האינטרנט שלך, כדי לעצור הצפה של כניסות.</li>
+<li>השיאים וההתקדמות נשארים במכשיר שלך.</li>
+</ul>
+
+<h2>מזג האוויר בטלפון</h2>
+<p>הדף הפרטי של בן ושי בתוך הבית מציג את מזג האוויר. הוא שואל שירות חינמי, <a href="https://open-meteo.com/en/terms"><bdi>Open-Meteo</bdi></a>, על נקודה מעוגלת לכ־11 ק״מ, בלי שם ובלי חשבון. כמו כל אתר, השירות רואה את כתובת האינטרנט ששואלת, ושומר את הרישומים עד 90 יום. הדף משתמש במיקום של המכשיר רק אחרי שמפעילים את זה, והמיקום נשמר רק באותו מכשיר.</p>
+<h2>אורות ושואב אבק</h2>
+<p>בדף הפרטי שלהם בן ושי יכולים להפעיל את האורות ואת שואב האבק. אפליקציה בטלפון של בן קוראת מתוך Google Home שלו את השמות, החדרים והמצב של המכשירים האלה, ושולחת אותם רק לשרת המשחקים שלנו, כדי ששניהם יראו כפתורים. אף אחד אחר לא רואה אותם ולא יכול להשתמש בהם, ומנעולים, מצלמות ודלתות לא נשלחים אף פעם. ניתוק הטלפון מוחק את הכול. האפליקציה לא משתמשת במה שהיא מקבלת מ־Google לשום דבר אחר.</p>
+<h2>חשבונות ואירועים משותפים</h2>
+<p>פעם בשעה, סקריפט קטן בחשבון Google של בן מעתיק שני דברים לרשימות הפרטיות של הבית אצל Google (<bdi>Firestore</bdi>): את חשבונות הבית מלשונית אחת בגיליון שלו, ואירועים מהיומן המשפחתי או כאלה שההזמנה אליהם נשלחה גם לשי. הסקריפט רק קורא מהגיליון ומהיומנים, ושום דבר לא עובר לאף אחד אחר.</p>
+<h2>דף הכספים של הבית</h2>
+<p>דף הכספים של בן ושי נפתח רק לחשבונות Google שברשימה שלו. הנתונים נשמרים ברשימות הפרטיות של הבית אצל Google (<bdi>Firestore</bdi>), לא במשחקים ולא בשרת המשחקים שלנו, והדף לא שומר עותק במכשיר. אף אחד אחר לא רואה אותם. כשפותחים אותו עם <code>?demo</code>, הוא מציג מספרים מומצאים.</p>
+<h2>איפה זה נשמר</h2>
+<p>החשבונות והמשחקים נשמרים אצל Cloudflare, החברה שמפעילה את שרת המשחקים שלנו, בחיבור מוצפן.</p>
+
+<h2>איך מוחקים</h2>
+<p>אפשר לבקש מבן או משי, והם ימחקו את השם, המייל והחשבון. אפשר גם לבטל את הגישה של האתר בחשבון Google, ברשימת האפליקציות המחוברות.</p>
+
+<p>עודכן ב־31 בדצמבר 2026.</p>
+</main>
+<script>
+  // the house's language (gh-lang), else the browser's; the button only turns this page
+  (() => {
+    const h = document.documentElement, show = (l) => { h.dataset.l = h.lang = l; };
+    let kept = null; try { kept = localStorage.getItem('gh-lang'); } catch { /* no storage */ }
+    show(kept === 'he' || kept === 'en' ? kept : /^(he|iw)\b/i.test(navigator.language || '') ? 'he' : 'en');
+    for (const b of document.querySelectorAll('[data-to]')) b.addEventListener('click', () => { show(b.dataset.to); scrollTo(0, 0); });
+  })();
+</script>
 </body>
 </html>

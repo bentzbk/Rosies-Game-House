@@ -44,7 +44,7 @@ export default function Players() {
     ].filter(Boolean);
     return (
       <li key={a.id} className="flex flex-col gap-2 border-t-2 border-[#1c1a30]/20 pt-3 first:border-0 first:pt-0" aria-busy={busy === a.id}>
-        <div><b className="block break-words" dir="auto">{a.google || a.name}</b><span className="block break-all text-start"><bdi>{a.email}</bdi></span>
+        <div><b className="block break-words"><bdi>{a.google || a.name}</bdi></b><span className="block break-all"><bdi>{a.email}</bdi></span>
           <span className="block text-[15px] opacity-80">{facts.join(' · ')}</span></div>
         {sure?.id === a.id ? (
           <>

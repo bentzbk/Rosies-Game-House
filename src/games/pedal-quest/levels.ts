@@ -36,9 +36,9 @@ export const REAL_PER_GAME = 10;
 export const LEVELS: LevelDef[] = [
   { id: 'market', theme: 'market', title: t('Supermarket run', 'קניות בסופר'), dest: t('The supermarket on the boulevard', 'הסופר בשדרה'), route: t('Shops, ficus trees and the light rail', 'חנויות, עצי פיקוס והרכבת הקלה'), realM: 2000, roughness: 0.3, seed: 23, par: 22,
     sky: ['#a8dcf5', '#fff3d8'], landmarks: [['shops', 0.15], ['lightrail', 0.5], ['shops', 0.8]], ben: 0.45, rosie: 0.2, starCount: 8 },
-  { id: 'pool', theme: 'pool', title: t('Swimming pool', 'בריכת השחייה'), dest: t('Goldstein Goren pool', 'בריכת גולדשטיין גורן'), route: t('Shops, palms, then the stadium quarter', 'חנויות, דקלים ואז השכונה של האצטדיון'), realM: 2200, roughness: 0.4, seed: 53, par: 25,
+  { id: 'pool', theme: 'pool', title: t('Swimming pool', 'בריכת השחייה'), dest: t('The neighbourhood pool', 'הבריכה השכונתית'), route: t('Shops, palms, then the stadium quarter', 'חנויות, דקלים ואז השכונה של האצטדיון'), realM: 2200, roughness: 0.4, seed: 53, par: 25,
     sky: ['#7cc4ee', '#e9f7ff'], landmarks: [['shops', 0.2], ['palms', 0.55], ['stadium', 0.85]], ben: 0.5, rosie: 0.8, starCount: 9 },
-  { id: 'ceramics', theme: 'ceramics', title: t('Ceramics class', 'חוג קרמיקה'), dest: t('Gal Ceramics', 'גל קרמיקה'), route: t('Past the flea market quarter', 'דרך האזור של שוק הפשפשים'), realM: 2300, roughness: 0.45, seed: 41, par: 26,
+  { id: 'ceramics', theme: 'ceramics', title: t('Ceramics class', 'חוג קרמיקה'), dest: t('The ceramics studio', 'הסטודיו לקרמיקה'), route: t('Past the flea market quarter', 'דרך האזור של שוק הפשפשים'), realM: 2300, roughness: 0.45, seed: 41, par: 26,
     sky: ['#e8c3e0', '#ffe9cf'], landmarks: [['arches', 0.2], ['clocktower', 0.5], ['trees', 0.85]], ben: 0.35, rosie: 0.7, starCount: 9 },
   { id: 'port', theme: 'beach', title: t('Jaffa Port', 'נמל יפו'), dest: t('Jaffa Port', 'נמל יפו'), route: t('Clock tower, old Jaffa, down to the quay', 'מגדל השעון, יפו העתיקה, ולמטה אל הרציף'), realM: 2700, roughness: 0.5, seed: 61, par: 29,
     sky: ['#ffc79a', '#ffeccb'], landmarks: [['clocktower', 0.15], ['oldjaffa', 0.55], ['port', 0.9]], ben: 0.6, rosie: 0.3, starCount: 10 },
@@ -58,7 +58,7 @@ export const LEVELS: LevelDef[] = [
     sky: ['#c9b6f0', '#ffe9f4'], landmarks: [['palms', 0.15], ['gardenpool', 0.55], ['towers', 0.9]], ben: 0.45, rosie: 0.8, starCount: 13 },
   { id: 'night', theme: 'museum', title: t('Movie night', 'ערב סרט'), dest: t('The cinema', 'בית הקולנוע'), route: t('North at dusk, white Bauhaus streets', 'צפונה עם השקיעה, בין בתי הבאוהאוס הלבנים'), realM: 5000, roughness: 0.6, seed: 89, par: 53,
     sky: ['#3d3a7a', '#f2a6a0'], landmarks: [['palms', 0.12], ['bauhaus', 0.55], ['towers', 0.92]], ben: 0.55, rosie: 0.3, starCount: 13 },
-  { id: 'office', theme: 'work', title: t('Work', 'לעבודה'), dest: t("Shay's office, Ramat Gan", 'המשרד של שי, רמת גן'), route: t('Out east through the city to the Diamond Exchange towers', 'מזרחה דרך העיר, אל מגדלי הבורסה'), realM: 7500, roughness: 0.7, seed: 73, par: 79,
+  { id: 'office', theme: 'work', title: t('Work', 'לעבודה'), dest: t('The office by the towers', 'המשרד ליד המגדלים'), route: t('Out east through the city to the Diamond Exchange towers', 'מזרחה דרך העיר, אל מגדלי הבורסה'), realM: 7500, roughness: 0.7, seed: 73, par: 79,
     sky: ['#8fc7f0', '#eaf6ff'], landmarks: [['lightrail', 0.15], ['glass', 0.6], ['towers', 0.9]], ben: 0.4, rosie: 0.75, starCount: 17 },
 ];
 

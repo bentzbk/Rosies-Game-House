@@ -34,8 +34,8 @@ function setSession(s: Session | null) {
 }
 /** Someone else's script signed this device in (app/app.js, for the home lists). */
 export const signedElsewhere = () => window.dispatchEvent(new Event(CHANGED));
-/** No game would be lost by loading the page again. */
-const calm = () => /^(#\/?|#\/(room|settings|online|players|signed)\b.*)?$/.test(window.location.hash);
+/** No game would be lost by loading the page again, and no sign-in: its code works once. */
+const calm = () => /^(#\/?|#\/(room|settings|online|players)\b.*)?$/.test(window.location.hash);
 /** The server is always right about who this is: a new name, an admin's decision, the language they chose. */
 function heard(me: Mine) {
   const s = session();

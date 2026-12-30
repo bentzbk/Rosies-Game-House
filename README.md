@@ -19,7 +19,7 @@ Use `npm run dev` for development. The output is in `dist/`. The `#/` hash route
 
 - `src/games/<id>/`: one folder per game, with `meta.ts` (title, room, map spot, blurb) and `index.tsx`. Games are registered in `src/games/registry.ts`.
 - `src/map/`: the house map. `layout.ts` holds the rooms and the game spots.
-- `src/shared/`: shared code, including saved progress (`storage.ts`), optional cloud sync (`sync.ts`) and kids mode (`kidsMode.ts`).
+- `src/shared/`: shared code, including saved progress (`storage.ts`), optional cloud sync (`sync.ts`), the language (`kidsMode.ts`) and the owners' own version (`extras.ts`).
 - `src/online/`: sign-in, invite links and online games for two devices. `server/` is the server behind it, see [server/README.md](server/README.md).
 - `scripts/check-*.ts`: checks for the map and each game. Run one with `npx tsx scripts/check-map.ts`.
 - `public/assets/`: pictures and sounds. Credits are in `CREDITS.md`.
@@ -64,7 +64,7 @@ Leave out booking codes, prices, phone numbers and the addresses of private home
 
 This repository started on December 14, 2026 from a recovered source snapshot, without the old repository's history. Since then the original pictures and sounds, the original map and the dashboard redirect have been restored. The Android project and the old `docs` folder are not in this copy; `capacitor.config.ts` is kept for reference only.
 
-Everyone can play as a guest. Signing in with Google is only for playing a friend on another device, and the owner or an admin approves each account on the page `#/players`. There are no passwords. `public/privacy.html` tells players what is kept: change it whenever that changes.
+Everyone signs in with Google, and Ben, Shay or an admin lets each new person in once, on the Users tab (`#/players`). There are no passwords. `public/privacy.html` tells players what is kept: change it whenever that changes.
 
 Cloud sync and the old Firebase chess board (`src/games/chess/household.tsx`) are off by default, and the sample environment file has no values. To turn on cloud features, use a separate project with private Firestore rules and a sign-in allowlist tested first. Do not reuse the household backend or copy its data. Vite's `VITE_` settings go into the browser bundle, so never use them for secrets.
 
@@ -74,12 +74,19 @@ The game map uses the original hand-drawn floor-plan layout. No other real-world
 
 The household dashboard is `home/2-index.html`, live at https://home-dashboard-bs.web.app/home/. It has its own Google sign-in, and its lists are in Firestore, never in this repository.
 
-## Kids mode (example)
+## One app for everybody
 
-Add `?kids=1` to the URL (e.g. `/?kids=1#/`) for a kids' version: the house
-map shows only Cabinet Breaker, Roomba Fling, Tidy the Closet, Turtle vs
-Bunny Race, Rosie's Big Walk, Garden Defense, Jerusalem Boulevard Runner and
-Squeegee Survival; other games cannot be opened even by direct link; the
-home-dashboard link is hidden; and the whole kids' version is in Hebrew (RTL, `t(en, he)` in
-`src/shared/kidsMode.ts`). Without the parameter the regular version
-is unchanged (English). See `src/shared/kidsMode.ts`.
+There is one address, https://home-dashboard-bs.web.app/. Who you are decides what you see (`src/online/Gate.tsx`, `server/src/players.ts`):
+
+| Who | Sees |
+| --- | --- |
+| Signed out, waiting for a yes, or blocked | The sign-in or waiting page, nothing of the house |
+| Allowed | Every game, alone and online, in the clean version |
+| Admin | The same, plus the Users tab, to allow and block people |
+| Owner (Ben and Shay) | Everything: the phone with the home lists, and their own version of the games. Both are equal, they choose the admins, and nobody can change or block them |
+
+- **The gate stops** people at the front door of the app, online play, the Users tab and the owners' texts, and the game server checks each of those itself. The home lists have their own rules in Firestore. **It doesn't hide the games' code and pictures**: this repository and the site's files are public, so keep anything private or not fit for children out of both.
+- **Clean is the only version in here.** Ben and Shay's own jokes are a small pack on the game server that only they can load (`src/shared/extras.ts`, `GET /api/extras`). It stays in memory, so signed out, offline or unknown always means clean, and so do online games. `npx tsx scripts/check-clean.ts` looks for words and pictures that don't belong here.
+- **English and Hebrew.** Every text is `t('English', 'עברית')` from `src/shared/kidsMode.ts`. People choose in Settings or on the sign-in page; it is remembered on the device (`gh-lang`) and on the account. Right-to-left comes with it. Run a check in Hebrew with `GH_LANG=he npx tsx scripts/check-<id>.ts`. The household's finance page is in English only.
+- An old `?kids=1` link opens the same app.
+- To look at the house without signing in while developing, put a player in the browser's storage: `localStorage.setItem('rg-player', JSON.stringify({ token: '', me: { id: 'x', name: 'Dev', standing: 'ok', admin: false, owner: false } }))`.

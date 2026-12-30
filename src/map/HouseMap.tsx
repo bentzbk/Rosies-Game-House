@@ -392,7 +392,7 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
     <div className="gb-screen h-[100dvh] w-full flex justify-center overflow-hidden select-none" style={{ touchAction: 'manipulation' }}>
       <div className="w-full max-w-[460px] h-full flex flex-col px-3 pt-2 pb-3 gap-2">
         <header className="flex items-center gap-2 text-center shrink-0">
-          <h1 className="flex-1 font-arcade text-[11px] leading-relaxed">{isHebrew() ? <>בית המשחקים <span className="text-[#f0c040]">של רוזי</span></> : <>ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</>}</h1>
+          <h1 className={`flex-1 font-arcade ${t('text-[11px]', 'text-[15px]')} leading-relaxed`}>{isHebrew() ? <>בית המשחקים <span className="text-[#f0c040]">של רוזי</span></> : <>ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</>}</h1>
           {!isTestCopy() && <PlayerChip />}
           <HeartButton />
           {phone && (
@@ -419,7 +419,7 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
               aria-label={t('House map. Walk Bentzi to a glowing arrow to play a game.', 'מפת הבית. הולכים עם בנצי לחץ הזוהר כדי לשחק.')}
             />
             {banner && !dialog && (
-              <div className="absolute start-2 top-2 gb-dialog px-2 py-1 font-arcade text-[8px] pointer-events-none">{banner}</div>
+              <div className={`absolute start-2 top-2 gb-dialog px-2 py-1 font-arcade ${t('text-[8px]', 'text-[12px]')} pointer-events-none`}>{banner}</div>
             )}
             {dialog && <DialogBox d={dialog} onPick={(i) => { setDialog({ ...dialog, sel: i }); dialogRef.current = { ...dialog, sel: i }; confirm(); }} />}
           </div>
@@ -472,7 +472,7 @@ function DialogBox({ d, onPick }: { d: Dialog; onPick: (i: number) => void }) {
       key={label}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={() => onPick(i)}
-      className="font-arcade text-[10px] px-1 py-2 flex items-center gap-1"
+      className={`font-arcade ${t('text-[10px]', 'text-[15px]')} px-1 py-2 flex items-center gap-1`}
     >
       <span className="gb-cursor w-[10px] inline-block">{d.sel === i ? t('▶', '◀') : ''}</span>
       {label}
@@ -482,14 +482,14 @@ function DialogBox({ d, onPick }: { d: Dialog; onPick: (i: number) => void }) {
     <div className="absolute left-2 right-2 bottom-2 gb-dialog px-3 pt-2 pb-1" role="dialog" aria-label={single ? g.title : t('Games here', 'משחקים כאן')}>
       {single ? (
         <>
-          <div className="font-arcade text-[10px] leading-relaxed">{g.title.toUpperCase()}</div>
-          <div className="font-pixel text-[13px] leading-tight mt-1 opacity-90">{g.blurb}</div>
+          <div className={`font-arcade ${t('text-[10px]', 'text-[16px]')} leading-relaxed`}>{g.title.toUpperCase()}</div>
+          <div className={`font-pixel ${t('text-[13px]', 'text-[14px]')} leading-tight mt-1 opacity-90`}>{g.blurb}</div>
           <div className="flex items-center gap-4 mt-1">
             {g.status === 'ready' ? (
               <>{opt(g.id === PHONE.id ? t('PICK UP', 'להרים') : t('PLAY', 'לשחק'), 0)}{opt(t('BACK', 'חזרה'), 1)}</>
             ) : (
               <>
-                <span className="font-arcade text-[9px] animate-pulse">{t('COMING SOON', 'בקרוב')}</span>
+                <span className={`font-arcade ${t('text-[9px]', 'text-[13px]')} animate-pulse`}>{t('COMING SOON', 'בקרוב')}</span>
                 {opt(t('BACK', 'חזרה'), 0)}
               </>
             )}
@@ -515,7 +515,7 @@ function RoomBar({ games, selected, onSelectRoom, onPlay }: { games: GameMeta[];
             key={r.id}
             onClick={() => onSelectRoom(selected === r.id ? null : r.id)}
             aria-pressed={selected === r.id}
-            className={`font-arcade text-[7px] py-2 border-2 border-[#1c1a30] ${selected === r.id ? 'bg-[#2a3570] text-[#faf6e6]' : 'bg-[#faf6e6] text-[#1c1a30]'}`}
+            className={`font-arcade ${t('text-[7px] py-2', 'text-[11px] py-1.5')} border-2 border-[#1c1a30] ${selected === r.id ? 'bg-[#2a3570] text-[#faf6e6]' : 'bg-[#faf6e6] text-[#1c1a30]'}`}
           >
             {short[r.id]}
           </button>
@@ -525,7 +525,7 @@ function RoomBar({ games, selected, onSelectRoom, onPlay }: { games: GameMeta[];
         <ul className="flex flex-col gap-1 mt-1.5">
           {games.filter((g) => g.room === selected).map((g) => (
             <li key={g.id}>
-              <button onClick={() => onPlay(g.id)} className="gb-btn w-full text-start px-2 py-1.5 font-arcade text-[9px] flex justify-between gap-2">
+              <button onClick={() => onPlay(g.id)} className={`gb-btn w-full text-start px-2 py-1.5 font-arcade ${t('text-[9px]', 'text-[14px]')} flex justify-between gap-2`}>
                 <span>{t('▶', '◀')} {g.title.toUpperCase()}</span>
                 {g.status !== 'ready' && <span className="opacity-70">{t('SOON', 'בקרוב')}</span>}
               </button>
