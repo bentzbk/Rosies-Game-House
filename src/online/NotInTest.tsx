@@ -1,14 +1,15 @@
 import React from 'react';
-import { Btn, Page, Panel } from './ui';
+import { t } from '../shared/kidsMode';
+import { HOME } from './api';
+import { Page, Panel } from './ui';
 
-/** What every online page shows in the test app, for whoever still gets there by a link. */
+/** All that a copy at a test address shows. It has no sign-in, so it can't tell who may come in. */
 export default function NotInTest() {
-  const home = () => { window.location.hash = '#/'; };
   return (
-    <Page title="Online play" onBack={home}>
+    <Page title={t("ROSIE'S GAME HOUSE", 'בית המשחקים של רוזי')}>
       <Panel>
-        <p>Playing friends online isn't in the test app. It still works on the Game House web page.</p>
-        <Btn main onClick={home}>Back to the house</Btn>
+        <p>{t('This is an old test page. The Game House lives here:', 'זה דף בדיקות ישן. בית המשחקים נמצא כאן:')}</p>
+        <a href={HOME} className="gb-btn min-h-11 px-3 py-2 text-center font-pixel text-[17px]" style={{ background: '#f0c040' }}>{t('Go to the Game House', 'לבית המשחקים')}</a>
       </Panel>
     </Page>
   );

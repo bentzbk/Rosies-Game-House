@@ -29,7 +29,7 @@ interface Walker { x: number; y: number; dir: Dir; from: Pt | null; steps: numbe
 interface Dialog { spot: SpotId; games: GameMeta[]; sel: number }
 
 /** The phone on the living room's side table. It is picked up like a game is played, and opens the home dashboard (home/2-index.html). */
-const PHONE: GameMeta = { id: 'phone', title: 'The phone', room: 'living-room', spot: 'living-phone', status: 'ready', blurb: 'Lists, to-dos, trips and hearts for Ben and Shay.' };
+const PHONE: GameMeta = { id: 'phone', title: t('The phone', 'הטלפון'), room: 'living-room', spot: 'living-phone', status: 'ready', blurb: t('Lists, to-dos, trips and hearts for Ben and Shay.', 'רשימות, מטלות, טיולים ולבבות לבן ולשי.') };
 const roomName = (id: RoomId | null) => ROOMS.find((r) => r.id === id)?.name ?? '';
 
 function loadStart(): { x: number; y: number; dir: Dir } {
@@ -396,13 +396,13 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
           {!isTestCopy() && <PlayerChip />}
           <HeartButton />
           {phone && (
-            <a href="home/" aria-label={badge ? `The phone, ${badge} new` : 'The phone: the home dashboard'} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pickUp(); }}
+            <a href="home/" aria-label={badge ? t(`The phone, ${badge} new`, `הטלפון, ${badge} חדשים`) : t('The phone: the home dashboard', 'הטלפון: לוח הבית')} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pickUp(); }}
               className="gb-dialog relative shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               <svg viewBox="0 0 9 14" className="h-[17px] w-[14px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M1 0h7v1h1v12H8v1H1v-1H0V1h1z" /><path fill="#7fd4f2" d="M1 2h7v9H1z" /><path fill="#f0c040" d="M2 3h2v2H2z" /><path fill="#56a03c" d="M5 3h2v2H5z" /><path fill="#e86848" d="M2 6h2v2H2z" /><path fill="#a04870" d="M5 6h2v2H5z" /></svg>
               {badge > 0 && <span className="absolute -top-2 -end-2 min-w-[20px] px-1 py-1 text-center font-arcade text-[8px] rounded-full bg-[#ff4a5e] text-white border-2 border-[#1c1a30]">{badge > 9 ? '9+' : badge}</span>}
             </a>
           )}
-          <a href="#/settings" aria-label="Settings" className="gb-dialog shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+          <a href="#/settings" aria-label={t('Settings', 'הגדרות')} className="gb-dialog shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               <svg viewBox="0 0 11 11" className="h-[17px] w-[17px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M4 0h3v2h1V1h2v2H9v1h2v3H9v1h1v2H8V9H7v2H4V9H3v1H1V8h1V7H0V4h2V3H1V1h2v1h1zM4 4v3h3V4z" /></svg>
           </a>
         </header>
@@ -446,15 +446,15 @@ export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
   );
 }
 
-/** Guest or signed in, and whether a friend is waiting for your move. */
+/** Who is playing, whether a friend waits for your move, and for the admins whether someone waits for a yes. */
 function PlayerChip() {
   const { me, games, asks } = useGames();
   const turns = games?.filter((g) => g.phase === 'play' && g.myTurn).length ?? 0;
   return (
-    <a href={asks ? '#/players' : '#/online'} aria-label={asks ? `${asks} asking to play` : me ? `Online games, signed in as ${me.name}${turns ? `, ${turns} waiting for you` : ''}` : 'Playing as a guest. Sign in to play friends online'}
-      className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] max-w-[130px] truncate focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+    <a href={asks ? '#/players' : '#/online'} aria-label={asks ? t(`${asks} waiting for a yes`, `${asks} מחכים לאישור`) : t(`Online games, signed in as ${me?.name}${turns ? `, ${turns} waiting for you` : ''}`, `משחקים ברשת, השם שלך: ${me?.name}${turns ? `, ${turns} מחכים לתור שלך` : ''}`)}
+      className={`gb-dialog shrink-0 px-3 py-2 font-arcade ${t('text-[9px]', 'text-[13px]')} max-w-[130px] truncate focus-visible:outline focus-visible:outline-2 focus-visible:outline-white`}
       style={turns || asks ? { background: '#f0c040' } : undefined}>
-      {asks ? `${asks} to approve` : me ? (turns ? `Your turn${turns > 1 ? ` ×${turns}` : ''}` : me.name) : 'Sign in'}
+      {asks ? t(`${asks} to allow`, `${asks} לאישור`) : turns ? `${t('Your turn', 'התור שלך')}${turns > 1 ? ` ×${turns}` : ''}` : me?.name}
     </a>
   );
 }
@@ -486,7 +486,7 @@ function DialogBox({ d, onPick }: { d: Dialog; onPick: (i: number) => void }) {
           <div className="font-pixel text-[13px] leading-tight mt-1 opacity-90">{g.blurb}</div>
           <div className="flex items-center gap-4 mt-1">
             {g.status === 'ready' ? (
-              <>{opt(g.id === PHONE.id ? 'PICK UP' : t('PLAY', 'לשחק'), 0)}{opt(t('BACK', 'חזרה'), 1)}</>
+              <>{opt(g.id === PHONE.id ? t('PICK UP', 'להרים') : t('PLAY', 'לשחק'), 0)}{opt(t('BACK', 'חזרה'), 1)}</>
             ) : (
               <>
                 <span className="font-arcade text-[9px] animate-pulse">{t('COMING SOON', 'בקרוב')}</span>

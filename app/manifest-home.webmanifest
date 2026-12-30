@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Rosie's Game House",
+  "short_name": "Game House",
+  "description": "Rosie's games, the home lists and the dashboards, in one app.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c1a30",
+  "theme_color": "#1c1a30",
+  "icons": [
+    { "src": "app/icons/rosie-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "app/icons/rosie-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "app/icons/rosie-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Send a heart", "short_name": "Heart", "url": "home/?send", "icons": [{ "src": "app/icons/heart.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "The phone", "short_name": "Phone", "url": "home/", "icons": [{ "src": "app/icons/phone.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Shopping list", "short_name": "Shopping", "url": "home/#lists/Shopping", "icons": [{ "src": "app/icons/shopping.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

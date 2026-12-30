@@ -202,11 +202,11 @@ for (const p of ['home/widget', 'widget', 'widget/link']) ok((await call(p, { to
 const boss2 = await signIn(person('Second', { sub: 'the-second-owner', email: OWNER2, given: 'Test Second' })), po = await phone('owner-phone'), ps = await phone('second-phone');
 await call('alerts', { token: boss.token, body: { sub: po.sub, kinds: ['turns', 'asks'] } }); await call('alerts', { token: boss2.token, body: { sub: ps.sub, kinds: ['asks'] } });
 await call('alerts', { token: b.token, body: { sub: pb.sub, kinds: ['turns', 'live', 'asks'] } });
-const late = await signIn(person('Late')), n4 = await po.next('someone asks'), n5 = await ps.next('and the other owner');
+const lateOne = person('Late'), late = await signIn(lateOne), n4 = await po.next('someone asks'), n5 = await ps.next('and the other owner');
 ok(/Late.* wants to come in$/.test(n4.title) && n4.page === '#/players', 'an owner hears that someone asks to come in');
 ok(/[א-ת]/.test(n5.title) && n5.title.includes(late.me.name) && n5.page === '#/players', 'the other one hears it in Hebrew');
 await pb.quiet('a player hears nothing of it, whatever their phone asks for');
-await signIn(person('Late')); await po.quiet('signing in again is no new question');
+await signIn(lateOne); await po.quiet('signing in again is no new question');
 await call('players/' + late.me.id, { token: boss2.token, body: { what: 'ok' } });
 const heb = await call('tables', { token: boss2.token, body: { kind: 'chess', live: false, seat: 0 } }); await call('alerts', { token: boss2.token, body: { sub: ps.sub, kinds: ['turns', 'asks'] } });
 await call(`tables/${heb.id}/join`, { token: late.token, method: 'POST' }); ok(/[א-ת]/.test((await ps.next('a guest took the invite')).title), 'game alerts come in the language of whoever gets them');

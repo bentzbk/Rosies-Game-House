@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Slugs from '../games/slugs';
 import type { SlugsTable } from '../games/slugs/online';
+import { t as tr } from '../shared/kidsMode';
 import { LandscapeFrame } from '../shared/LandscapeFrame';
 import { AWAY_MS, other, type SlugsStart } from './protocol';
 import type { OnlineTable, TableHandle } from './table';
@@ -12,7 +13,7 @@ const Battle = Slugs as React.ComponentType<React.ComponentProps<typeof Slugs> &
 
 /** Slugs between two devices. The game plays the turns; this keeps it in step with the server and shows who is there. */
 export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () => void }) {
-  const t = h.table!, seat = h.seat, them = t.seats[other(seat)] ?? 'your friend';
+  const t = h.table!, seat = h.seat, them = t.seats[other(seat)] ?? tr('your friend', 'הצד השני');
   // `start` is what this mounted game began from; a new one starts the game again from the server's copy
   const [start, setStart] = useState<{ from: SlugsStart; key: number } | null>(null);
   const [first, setFirst] = useState(false); // plays the first turn without waiting for the other one to watch
@@ -73,13 +74,13 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
 
   let sheet: React.ReactNode = null, line = '';
   if (wait) { /* the waiting screen says it all */ } else if (over && settled) {
-    const won = t.result!.winner === seat, why = t.result!.how === 'resigned' ? (won ? `${them} gave up. ` : 'You gave up. ') : t.result!.how === 'left' ? (won ? `${them} left. ` : 'You were away too long. ') : '';
-    sheet = <Ending t={t} seat={seat} text={`${why}${t.result!.winner === -1 ? 'Nobody wins.' : won ? 'You win!' : `${them} wins.`}`} onExit={onExit} onRematch={rematch} note={h.note} />;
+    const won = t.result!.winner === seat, why = t.result!.how === 'resigned' ? (won ? tr(`${them} gave up. `, `פרישה של ${them}. `) : tr('You gave up. ', 'פרשת. ')) : t.result!.how === 'left' ? (won ? tr(`${them} left. `, `${them} כבר לא כאן. `) : tr('You were away too long. ', 'לא היית כאן יותר מדי זמן. ')) : '';
+    sheet = <Ending t={t} seat={seat} text={`${why}${t.result!.winner === -1 ? tr('Nobody wins.', 'אין מנצחים.') : won ? tr('You win!', 'ניצחת!') : tr(`${them} wins.`, `הניצחון של ${them}.`)}`} onExit={onExit} onRematch={rematch} note={h.note} />;
   } else if (leaving) {
-    sheet = <Panel><p>{t.live ? `${them} can claim the win if you stay away on your turn.` : 'The battle waits for you under your games.'}</p>{theirs && !t.live && <ShareLink id={t.id} text="Your turn in our Slugs battle:" label={`Nudge ${them} on WhatsApp`} />}<div className="flex gap-2"><Btn main className="flex-1" onClick={() => setLeaving(false)}>Stay</Btn><Btn className="flex-1" onClick={onExit}>Leave</Btn><Btn className="flex-1" onClick={() => { h.send({ t: 'resign' }); setLeaving(false); }}>Give up</Btn></div></Panel>;
-  } else if (!over && h.link !== 'on') line = 'Reconnecting… Nothing is lost.';
-  else if (theirs && gone && apart) line = `${them} isn't here right now. The game waits for them.`;
-  else if (theirs && t.live && gone) line = awayFor >= AWAY_MS ? 'claim' : `${them} dropped out. Waiting ${Math.max(1, Math.ceil((AWAY_MS - awayFor) / 1000))} s for them to come back.`;
+    sheet = <Panel><p>{t.live ? tr(`${them} can claim the win if you stay away on your turn.`, 'אם לא חוזרים בתור שלך, הצד השני יכול לקחת את הניצחון.') : tr('The battle waits for you under your games.', 'הקרב מחכה לך ברשימת המשחקים שלך.')}</p>{theirs && !t.live && <ShareLink id={t.id} text={tr('Your turn in our Slugs battle:', 'התור שלך בקרב החשופיות שלנו:')} label={tr(`Nudge ${them} on WhatsApp`, `תזכורת ל־${them} בוואטסאפ`)} />}<div className="flex gap-2"><Btn main className="flex-1" onClick={() => setLeaving(false)}>{tr('Stay', 'להישאר')}</Btn><Btn className="flex-1" onClick={onExit}>{tr('Leave', 'לצאת')}</Btn><Btn className="flex-1" onClick={() => { h.send({ t: 'resign' }); setLeaving(false); }}>{tr('Give up', 'לפרוש')}</Btn></div></Panel>;
+  } else if (!over && h.link !== 'on') line = tr('Reconnecting… Nothing is lost.', 'מתחברים מחדש… שום דבר לא הלך לאיבוד.');
+  else if (theirs && gone && apart) line = tr(`${them} isn't here right now. The game waits for them.`, `${them} לא כאן כרגע. המשחק מחכה.`);
+  else if (theirs && t.live && gone) line = awayFor >= AWAY_MS ? 'claim' : tr(`${them} dropped out. Waiting ${Math.max(1, Math.ceil((AWAY_MS - awayFor) / 1000))} s for them to come back.`, `החיבור של ${them} נותק. מחכים עוד ${Math.max(1, Math.ceil((AWAY_MS - awayFor) / 1000))} שניות.`);
 
   if (!online) return null;
   if (wait) {
@@ -89,7 +90,7 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
         <div className="absolute inset-0 z-30 bg-black/50 overflow-y-auto">
           <div className="min-h-full flex items-center justify-center p-3">
             <div className="w-full max-w-[420px]">
-              <Waiting t={t} seat={seat} onExit={onExit}>{apart && t.toMove === seat && <Btn main onClick={() => setFirst(true)}>You go first: start now</Btn>}</Waiting>
+              <Waiting t={t} seat={seat} onExit={onExit}>{apart && t.toMove === seat && <Btn main onClick={() => setFirst(true)}>{tr('You go first: start now', 'התור הראשון שלך: להתחיל עכשיו')}</Btn>}</Waiting>
             </div>
           </div>
         </div>
@@ -104,7 +105,7 @@ export default function OnlineSlugs({ h, onExit }: { h: TableHandle; onExit: () 
           <LandscapeFrame>
             <div className={`w-full h-full flex justify-center font-pixel text-[17px] ${sheet ? 'items-center p-3' : 'items-end pb-2'}`}>
               {sheet ? <div role="dialog" aria-modal="true" className="w-full max-w-[420px]">{sheet}</div>
-                : <div role="status" className="gb-panel px-3 py-2 pointer-events-auto">{line === 'claim' ? <span className="flex items-center gap-3">{them} is gone. <Btn main onClick={() => h.send({ t: 'claim' })}>Claim the win</Btn></span> : line}</div>}
+                : <div role="status" className="gb-panel px-3 py-2 pointer-events-auto">{line === 'claim' ? <span className="flex items-center gap-3">{tr(`${them} is gone.`, `${them} כבר לא כאן.`)} <Btn main onClick={() => h.send({ t: 'claim' })}>{tr('Claim the win', 'לקחת את הניצחון')}</Btn></span> : line}</div>}
             </div>
           </LandscapeFrame>
         </div>

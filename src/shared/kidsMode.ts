@@ -35,7 +35,7 @@ export const t = (en: string, he: string): string => (now === 'he' ? he : en);
 /** Someone chose a language on this device. The account hears of it with the next call to the game server. */
 export function chooseLang(l: Lang) { write(MINE, '1'); write(KEY, l); if (l !== now) window.location.reload(); }
 /** The account's own language, unless this device has a newer choice that the server doesn't know yet. True when the page has to load again to show it. */
-export function followLang(l: Lang | null): boolean { if (!l || read(MINE)) return false; write(KEY, l); return l !== now; }
+export function followLang(l: Lang | null): boolean { if (!l || read(MINE)) return false; write(KEY, l); return l !== now && read(KEY) === l; }
 /** A choice made here that the account hasn't heard of. */
 export const newLang = (): Lang | null => (read(MINE) && (read(KEY) === 'he' || read(KEY) === 'en') ? (read(KEY) as Lang) : null);
 export const langSent = () => write(MINE, null);

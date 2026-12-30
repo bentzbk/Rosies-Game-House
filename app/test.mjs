@@ -43,8 +43,9 @@ for (const f of ['index.html', 'home/index.html', 'heart/index.html', 'dashboard
 const onDisk = (await readdir(DIST, { recursive: true })).filter((f) => !['sw.js', 'version.json', 'home/jobs.js'].includes(f) && !f.endsWith('google-config.json'));
 for (const f of onDisk) if ((await stat(path.join(DIST, f))).isFile()) ok(list[f.split(path.sep).join('/')], `${f} is kept on the phone`);
 ok(!list['home/jobs.js'], 'the jobs page is not kept on every phone');
-const man = JSON.parse(await readFile(path.join(DIST, 'manifest.webmanifest'), 'utf8'));
-for (const i of [...man.icons, ...man.shortcuts.flatMap((s) => s.icons)]) { const b = await readFile(path.join(DIST, i.src)); ok(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` === i.sizes, `${i.src} has the size it says`); }
+const man = JSON.parse(await readFile(path.join(DIST, 'manifest.webmanifest'), 'utf8')), own = JSON.parse(await readFile(path.join(DIST, 'manifest-home.webmanifest'), 'utf8'));
+ok(!man.shortcuts && own.shortcuts.length && own.id === man.id && own.start_url === man.start_url && own.name === man.name, "everybody's app and Ben and Shay's are one app, and only theirs has shortcuts to the lists");
+for (const i of [...man.icons, ...own.shortcuts.flatMap((s) => s.icons)]) { const b = await readFile(path.join(DIST, i.src)); ok(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` === i.sizes, `${i.src} has the size it says`); }
 for (const f of names.filter((n) => n.endsWith('.html'))) {
   const t = await readFile(path.join(DIST, f), 'utf8');
   ok(t.includes('app/app.js') && t.includes('manifest.webmanifest'), `${f} has the app script`);

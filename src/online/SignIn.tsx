@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { t } from '../shared/kidsMode';
 import { backFromGoogle, goToGoogle, linkTo, mine, signOut, useMe, wentFrom } from './api';
 import { Btn, Oops, Page, Panel, WhatsApp } from './ui';
 
@@ -12,7 +13,7 @@ const G = () => (
 );
 
 /** The only way in: Google's own page. Nothing is typed here. */
-export function SignIn({ why }: { why?: string }) {
+export function SignIn({ why }: { why: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   // Coming back with the browser's back button shows this page as it was left
@@ -20,12 +21,12 @@ export function SignIn({ why }: { why?: string }) {
   const go = () => { setBusy(true); setErr(''); goToGoogle().catch((e) => { setErr((e as Error).message); setBusy(false); }); };
   return (
     <Panel>
-      {why && <p>{why}</p>}
-      <button type="button" onClick={go} disabled={busy} className="min-h-11 px-4 py-2 flex items-center justify-center gap-3 bg-white text-[#1f1f1f] border-2 border-[#1c1a30] text-[17px] disabled:opacity-60" style={{ fontFamily: 'Roboto, Arial, sans-serif' }}>
-        <G />{busy ? 'Opening Google…' : 'Sign in with Google'}
+      <p>{why}</p>
+      <button type="button" onClick={go} disabled={busy} className="min-h-12 px-4 py-2 flex items-center justify-center gap-3 bg-white text-[#1f1f1f] border-2 border-[#1c1a30] text-[17px] disabled:opacity-60" style={{ fontFamily: 'Roboto, Arial, sans-serif' }}>
+        <G />{busy ? t('Opening Google…', 'פותחים את Google…') : t('Sign in with Google', 'כניסה עם Google')}
       </button>
       <Oops>{err}</Oops>
-      <p className="text-[15px] opacity-80">Ben and the site's admins see your Google name and email, and one of them approves each player once. Other players only see the name you play under. <a className="underline" href="privacy.html">What we keep</a></p>
+      <p className="text-[15px] opacity-80">{t("Ben, Shay and the admins they choose see your Google name and email. Other players only see the name you play under.", 'בן, שי והמנהלים שהם בוחרים רואים את השם והמייל שלך ב־Google. שאר השחקנים רואים רק את השם שלך במשחק.')} <a className="underline" href="privacy.html">{t('What we keep', 'מה אנחנו שומרים')}</a></p>
     </Panel>
   );
 }
@@ -38,33 +39,33 @@ export function Signed({ code }: { code: string }) {
     backFromGoogle(code).then((hash) => { if (!dead) window.location.replace(hash); }).catch((e) => { if (!dead) setErr((e as Error).message); });
     return () => { dead = true; };
   }, [code]);
-  return <Page title="SIGN IN" onBack={() => { window.location.hash = '#/'; }}><Panel>{err ? <><p>{err}</p><Btn main onClick={() => window.location.replace(wentFrom())}>Back</Btn></> : <p>Signing you in…</p>}</Panel></Page>;
+  return <Page title={t('SIGN IN', 'כניסה')}><Panel>{err ? <><p>{err}</p><Btn main onClick={() => window.location.replace(wentFrom())}>{t('Back', 'חזרה')}</Btn></> : <p>{t('Signing you in…', 'נכנסים…')}</p>}</Panel></Page>;
 }
 
-/** Signed in, but not a player yet. Notices the yes by itself. */
-export function Pending({ then = 'this page goes on by itself' }: { then?: string }) {
+/** Signed in, but not let in yet. Notices the yes by itself. */
+export function Pending() {
   const me = useMe();
   const isNew = me?.standing === 'new';
   useEffect(() => {
     if (!isNew) return;
     const look = () => { if (!document.hidden) mine().catch(() => {}); };
     look();
-    const t = window.setInterval(look, 8000);
+    const x = window.setInterval(look, 8000);
     document.addEventListener('visibilitychange', look);
-    return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', look); };
+    return () => { window.clearInterval(x); document.removeEventListener('visibilitychange', look); };
   }, [isNew]);
   if (!me || me.standing === 'ok') return null;
   return (
     <Panel>
       {isNew ? (
         <>
-          <p className="text-[21px] leading-tight">Ben or an admin has to approve you first.</p>
-          <p>You're signed in as <b>{me.name}</b>, and they can see that you asked. Once one of them says yes, {then}, with nothing more to tap.</p>
-          <p>Nothing else to do here. If you close this page, open the same link again later.</p>
-          <WhatsApp text={`I'd like to play in Rosie's Game House. I signed in as ${me.name}. Approve me here:`} link={linkTo('#/players')} label="Ask on WhatsApp" />
+          <h2 role="status" className="text-[21px] leading-tight">{t(`Hi ${me.name}, you're waiting for a yes.`, `היי ${me.name}, מחכים לאישור.`)}</h2>
+          <p>{t('Ben and Shay can see that you asked. Once one of them says yes, the house opens here by itself.', 'בן ושי רואים שביקשת להיכנס. ברגע שאחד מהם יאשר, הבית ייפתח כאן מעצמו.')}</p>
+          <p>{t('You can close this page and open the same link later. You only need the yes once.', 'אפשר לסגור את הדף ולפתוח את אותו קישור אחר כך. צריך אישור רק פעם אחת.')}</p>
+          <WhatsApp text={t(`I'd like to play in Rosie's Game House. I signed in as ${me.name}. You can say yes here:`, `אני רוצה לשחק בבית המשחקים של רוזי. נכנסתי בשם ${me.name}. אפשר לאשר כאן:`)} link={linkTo('#/players')} label={t('Remind them on WhatsApp', 'תזכורת בוואטסאפ')} />
         </>
-      ) : <p>You're signed in as <b>{me.name}</b>, but this account can't play online here. You can still play every game in the house on this device.</p>}
-      <Btn onClick={() => void signOut()}>{isNew ? 'Use another account' : 'Sign out'}</Btn>
+      ) : <><h2 className="text-[21px] leading-tight">{t("This account can't come in.", 'החשבון הזה לא יכול להיכנס.')}</h2><p>{t(`You're signed in as ${me.name}. If that's a mistake, ask Ben or Shay.`, `נכנסת בשם ${me.name}. אם זו טעות, אפשר לפנות לבן או לשי.`)}</p></>}
+      <Btn onClick={() => void signOut()}>{isNew ? t('Use another account', 'כניסה עם חשבון אחר') : t('Sign out', 'יציאה מהחשבון')}</Btn>
     </Panel>
   );
 }
