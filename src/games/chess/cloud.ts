@@ -4,6 +4,7 @@
  */
 const V = '10.14.1';
 import { firebaseConfig } from '../../shared/firebaseConfig';
+import { t } from '../../shared/kidsMode';
 
 export interface GameDoc {
   board: string; turn: 'w' | 'b'; castle: string; ep: number; half: number;
@@ -36,7 +37,7 @@ export interface Cloud {
 const dyn = (u: string): Promise<any> => import(/* @vite-ignore */ u);
 
 export async function connect(): Promise<Cloud> {
-  if (!firebaseConfig) throw new Error('Online chess is not configured.');
+  if (!firebaseConfig) throw new Error(t('Online chess is not configured.', 'שחמט אונליין עוד לא מוגדר כאן.'));
   const [app, auth, fs] = await Promise.all([
     dyn(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
     dyn(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
@@ -55,7 +56,7 @@ export async function connect(): Promise<Cloud> {
     },
     signOut: () => auth.signOut(a),
     watch: (cb, err) => fs.onSnapshot(ref, (s: any) => cb(s.exists() ? (s.data() as GameDoc) : null),
-      (e: any) => err(e.code === 'permission-denied' ? "This Google account isn't on the access list." : String(e.message || e))),
+      (e: any) => err(e.code === 'permission-denied' ? t("This Google account isn't on the access list.", 'חשבון ה־Google הזה לא ברשימת המורשים.') : String(e.message || e))),
     announce: (patch) => fs.setDoc(fs.doc(db, 'items', 'chess-events'), { type: 'chessevents', text: 'Chess events', ...patch }, { merge: true }),
     ping: (by, seq) => fs.updateDoc(ref, { ping: { by, at: Date.now(), seq } }),
     watchPrefs: (email, cb) => fs.onSnapshot(fs.doc(db, 'items', prefsId(email)), (s: any) => cb(s.exists() ? { ...DEFAULT_PREFS, ...s.data() } : DEFAULT_PREFS), () => {}),

@@ -3,6 +3,7 @@ import { INK, P, Urn } from './art';
 import { PlugCord } from './PlugCord';
 import { BOIL_SECONDS } from './logic/levels';
 import { sfx } from './sfx';
+import { t as tr } from '../../shared/kidsMode';
 
 export interface UrnState {
   plugged: boolean;
@@ -21,9 +22,12 @@ export function boilProgress(u: UrnState, t: number) {
 }
 
 export function urnStatus(u: UrnState, t: number): string {
-  if (u.boiled) return 'Hot water ready';
-  if (u.on) return `Boiling ${Math.ceil(BOIL_SECONDS * (1 - boilProgress(u, t)))}s`;
-  return u.plugged ? 'Flip it ON' : 'Plug it in';
+  if (u.boiled) return tr('Hot water ready', 'יש מים חמים');
+  if (u.on) {
+    const s = Math.ceil(BOIL_SECONDS * (1 - boilProgress(u, t)));
+    return tr(`Boiling ${s}s`, `עוד ${s} שנ׳`);
+  }
+  return u.plugged ? tr('Flip it ON', 'להדליק') : tr('Plug it in', 'לחבר');
 }
 
 /** Compact urn station: drag the plug into the socket, tap the big switch, wait 10 s. */
@@ -64,7 +68,7 @@ export function UrnTask({ urn, t, onChange, showHint }: { urn: UrnState; t: numb
         <circle r={R} fill="none" stroke="#e5dccb" strokeWidth={7} />
         <circle r={R} fill="none" stroke={urn.boiled ? P.green : '#ff7a4a'} strokeWidth={7} strokeDasharray={`${C * prog} ${C}`} transform="rotate(-90)" strokeLinecap="round" />
         <text y={5} textAnchor="middle" className="sh-tiny" style={{ fontSize: 13 }} fill={INK}>
-          {urn.boiled ? '✓' : urn.on ? `${left}s` : '100°'}
+          {urn.boiled ? '✓' : urn.on ? tr(`${left}s`, `${left}`) : '100°'}
         </text>
       </g>
       {/* big rocker switch on the counter front */}
@@ -72,7 +76,7 @@ export function UrnTask({ urn, t, onChange, showHint }: { urn: UrnState; t: numb
         <rect x={64} y={284} width={76} height={34} rx={8} fill={P.black} stroke={INK} strokeWidth={2.5} />
         <rect x={urn.on ? 102 : 68} y={288} width={34} height={26} rx={5} fill={urn.on ? '#ff5a3c' : '#8b8494'} stroke={INK} strokeWidth={2} />
         <text x={urn.on ? 119 : 85} y={306} textAnchor="middle" className="sh-tiny" fill="#fff">
-          {urn.on ? 'ON' : 'OFF'}
+          {urn.on ? tr('ON', 'פועל') : tr('OFF', 'כבוי')}
         </text>
         {urn.plugged && !urn.on && <rect x={58} y={278} width={88} height={46} rx={12} fill="none" stroke="#fff" strokeWidth={3.5} strokeDasharray="6 5" className="sh-pulse" />}
         <rect x={54} y={274} width={100} height={56} fill="transparent" />

@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { load, save } from '../../shared/storage';
 import { HEBCAL_URL, estimateCandleLighting, isCurrent, parseHebcal, type CandleInfo } from './logic/hebcal';
 import { meta } from './meta';
+import { t } from '../../shared/kidsMode';
 
 export type CandleStatus = { info: CandleInfo; loading: boolean; note: string };
 
 function noteFor(info: CandleInfo): string {
-  if (info.source === 'hebcal') return 'Live from Hebcal';
-  if (info.source === 'cache') return 'Offline: using the last time we fetched from Hebcal';
-  return 'Offline: estimated from Tel Aviv sunset (18 min before)';
+  if (info.source === 'hebcal') return t('Live from Hebcal', 'ישירות מ־Hebcal');
+  if (info.source === 'cache') return t('Offline: using the last time we fetched from Hebcal', 'בלי רשת: לפי הזמן האחרון שקיבלנו מ־Hebcal');
+  return t('Offline: estimated from Tel Aviv sunset (18 min before)', 'בלי רשת: הערכה לפי השקיעה בתל אביב (18 דקות לפניה)');
 }
 
 /** This week's Tel Aviv candle-lighting time: Hebcal, else a cached copy, else an estimate. */
@@ -17,7 +18,7 @@ export function useCandle(): CandleStatus {
     const now = Date.now();
     const cached = load<CandleInfo | null>(meta.id, 'candles', null);
     const info: CandleInfo = isCurrent(cached, now) ? { ...cached, source: 'cache' } : estimateCandleLighting(now);
-    return { info, loading: true, note: 'Checking Hebcal...' };
+    return { info, loading: true, note: t('Checking Hebcal...', 'בודקים ב־Hebcal...') };
   });
 
   useEffect(() => {

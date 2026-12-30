@@ -1,13 +1,15 @@
 /** Scoped CSS for the game (everything lives under .g-shabbos). */
 export const CSS = `
-.g-shabbos { font-family: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif; color: #fdf6e7; background: #e7a339; }
-.g-shabbos .sh-title { font-family: 'Bowlby One', 'Fredoka', sans-serif; letter-spacing: 0.5px; line-height: 1.02; }
-.g-shabbos .sh-small { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 18px; }
-.g-shabbos .sh-tiny { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 12px; }
+.g-shabbos { font-family: 'Fredoka', 'Rubik', 'Trebuchet MS', system-ui, sans-serif; color: #fdf6e7; background: #e7a339; }
+.g-shabbos .sh-title { font-family: 'Bowlby One', 'Rubik', 'Fredoka', sans-serif; letter-spacing: 0.5px; line-height: 1.02; }
+/* Bowlby One has no Hebrew letters, and Rubik only looks as heavy at 800 */
+html[lang='he'] .g-shabbos :is(.sh-title, .sh-btn, .sh-answer, .sh-caller) { font-weight: 800; letter-spacing: 0; line-height: 1.15; }
+.g-shabbos .sh-small { font-family: 'Fredoka', 'Rubik', sans-serif; font-weight: 700; font-size: 18px; }
+.g-shabbos .sh-tiny { font-family: 'Fredoka', 'Rubik', sans-serif; font-weight: 600; font-size: 12px; }
 .g-shabbos .sh-hud { background: #231c2b; border-bottom: 3px solid #231c2b; }
-.g-shabbos .sh-clock { font-family: 'Bowlby One', 'Fredoka', sans-serif; font-size: 30px; line-height: 1; color: #fdf6e7; font-variant-numeric: tabular-nums; }
+.g-shabbos .sh-clock { font-family: 'Bowlby One', 'Rubik', 'Fredoka', sans-serif; font-size: 30px; line-height: 1; color: #fdf6e7; font-variant-numeric: tabular-nums; }
 .g-shabbos .sh-clock.alarm { color: #ff6b5a; animation: sh-blink 0.5s steps(2) infinite; }
-.g-shabbos .sh-btn { font-family: 'Bowlby One', 'Fredoka', sans-serif; background: #e2674f; color: #fdf6e7; border: 3px solid #231c2b;
+.g-shabbos .sh-btn { font-family: 'Bowlby One', 'Rubik', 'Fredoka', sans-serif; background: #e2674f; color: #fdf6e7; border: 3px solid #231c2b;
   border-radius: 14px; box-shadow: 0 5px 0 #231c2b; padding: 12px 26px; font-size: 20px; letter-spacing: 0.5px; }
 .g-shabbos .sh-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #231c2b; }
 .g-shabbos .sh-btn.alt { background: #6fb3ad; }
@@ -29,7 +31,7 @@ export const CSS = `
 .g-shabbos .sh-phonestrip { background: #3d2c55; color: #fdf6e7; border: 3px solid #231c2b; border-radius: 16px; box-shadow: 0 3px 0 #231c2b; min-height: 64px; }
 .g-shabbos .sh-phonestrip.ringing { background: #58b368; color: #231c2b; animation: sh-buzz 0.25s linear infinite, sh-alert 0.6s ease-in-out infinite; }
 .g-shabbos .sh-phonestrip.done { background: #2f7a3e; }
-.g-shabbos .sh-answer { font-family: 'Bowlby One', sans-serif; background: #231c2b; color: #fdf6e7; border-radius: 12px; padding: 8px 12px; font-size: 15px; }
+.g-shabbos .sh-answer { font-family: 'Bowlby One', 'Rubik', sans-serif; background: #231c2b; color: #fdf6e7; border-radius: 12px; padding: 8px 12px; font-size: 15px; }
 .g-shabbos .sh-callcard { animation: sh-slideup 0.25s ease-out; filter: drop-shadow(0 -4px 0 rgba(35,28,43,0.45)); }
 .g-shabbos .sh-callcard > div { padding: 0; }
 .g-shabbos .sh-burst { transform-box: fill-box; transform-origin: center; animation: sh-burst 0.7s ease-out forwards; }
@@ -43,12 +45,12 @@ export const CSS = `
 .g-shabbos .sh-banner { background: #58b368; color: #231c2b; border: 3px solid #231c2b; border-radius: 14px; box-shadow: 0 4px 0 #231c2b; animation: sh-wiggle 0.4s ease-in-out infinite; }
 .g-shabbos .sh-phone { background: #fdf6e7; color: #231c2b; border: 4px solid #231c2b; border-radius: 30px; width: 100%; max-width: 360px; flex: 1;
   display: flex; flex-direction: column; box-shadow: 0 6px 0 #231c2b; overflow: hidden; }
-.g-shabbos .sh-caller { font-family: 'Bowlby One', sans-serif; font-size: 20px; }
+.g-shabbos .sh-caller { font-family: 'Bowlby One', 'Rubik', sans-serif; font-size: 20px; }
 .g-shabbos .sh-bubble { border: 3px solid #231c2b; border-radius: 18px; padding: 8px 12px; font-weight: 600; font-size: 15px; line-height: 1.25; max-width: 88%; animation: sh-pop 0.18s ease-out; }
-.g-shabbos .sh-bubble-mom { background: #f7c6d0; align-self: flex-start; border-bottom-left-radius: 4px; }
-.g-shabbos .sh-bubble-me { background: #9fd6cf; align-self: flex-end; border-bottom-right-radius: 4px; }
+.g-shabbos .sh-bubble-mom { background: #f7c6d0; align-self: flex-start; border-end-start-radius: 4px; }
+.g-shabbos .sh-bubble-me { background: #9fd6cf; align-self: flex-end; border-end-end-radius: 4px; }
 .g-shabbos .sh-reply { background: #fff; border: 3px solid #231c2b; border-radius: 14px; padding: 9px 10px; font-weight: 600; font-size: 14.5px;
-  line-height: 1.2; text-align: left; box-shadow: 0 3px 0 #231c2b; color: #231c2b; }
+  line-height: 1.2; text-align: start; box-shadow: 0 3px 0 #231c2b; color: #231c2b; }
 .g-shabbos .sh-reply:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #231c2b; }
 .g-shabbos .sh-reply:disabled { opacity: 0.5; }
 @keyframes sh-alert { 0%,100% { border-color: #231c2b; box-shadow: 0 3px 0 #231c2b; } 50% { border-color: #ff5a3c; box-shadow: 0 0 0 3px #ff5a3c; } }

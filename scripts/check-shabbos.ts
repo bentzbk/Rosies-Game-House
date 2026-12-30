@@ -4,13 +4,15 @@
  *  - Challah braid rules for 3-6 strands.
  *  - Plata stacking physics: every level can be fully loaded (random search), and obvious topples topple.
  *  - Mom's calls end after the needed wrap-up replies.
+ *  - In Hebrew (GH_LANG=he) nothing Mom or the braid says is left in English.
  */
 import { readFileSync } from 'node:fs';
 import { parseHebcal, estimateCandleLighting, isCurrent, hhmm, dateLabel } from '../src/games/shabbos/logic/hebcal';
-import { newBraid, tryMove, legalMoves, isComplete, braidRows, span, resolveDrop } from '../src/games/shabbos/logic/challah';
+import { newBraid, tryMove, legalMoves, isComplete, braidRows, span, resolveDrop, ruleText } from '../src/games/shabbos/logic/challah';
 import { ITEMS, drop, isLoaded, type Placed, checkStability } from '../src/games/shabbos/logic/plata';
 import { LINES, newCall, answer, isOver, currentLine, rng } from '../src/games/shabbos/logic/calls';
 import { levelParams, LEVEL_SECONDS } from '../src/games/shabbos/logic/levels';
+import { isHebrew } from '../src/shared/kidsMode';
 import { attention, CRUNCH_SECONDS } from '../src/games/shabbos/logic/attention';
 
 let failures = 0;
@@ -32,7 +34,8 @@ if (info) {
   ok(info.at === Date.parse('2026-11-20T14:18:00Z'), 'absolute instant');
   ok(info.parasha === 'Parashat Vayetzei', `parasha ${info.parasha}`);
   ok(info.source === 'hebcal', 'source');
-  ok(dateLabel(info.date) === 'Fri 20 Nov', dateLabel(info.date));
+  ok(info.parashaHe === 'פרשת ויצא', `parasha in Hebrew ${info.parashaHe}`);
+  ok(dateLabel(info.date) === (isHebrew() ? 'יום שישי, 20 בנובמבר' : 'Fri 20 Nov'), dateLabel(info.date));
   ok(isCurrent(info, Date.parse('2026-11-18T10:00:00Z')), 'current before Shabbat');
   ok(!isCurrent(info, Date.parse('2026-11-22T10:00:00Z')), 'stale after Shabbat');
 }
@@ -186,6 +189,9 @@ ok(totalW > levelParams(1).plateW, 'stacking required');
 // ---------- Calls ----------
 {
   const r = rng(7);
+  const said = [...LINES.flatMap((l) => [l.mom, ...l.replies.map((x) => x.text)]), ...ITEMS.map((i) => i.label), ...[3, 4, 5, 6].map(ruleText)];
+  const other = isHebrew() ? /[a-z]/i : /[\u05d0-\u05ea]/;
+  for (const line of said) ok(line && !other.test(line), `in the wrong language: ${line}`);
   ok(LINES.every((l) => l.replies.filter((x) => x.wrap).length === 1 && l.replies.length === 3), 'one wrap-up reply per line');
   let c = newCall(3, r);
   let steps = 0;

@@ -4,6 +4,8 @@
  * another question). A call ends after `needed` wrap-up replies.
  */
 
+import { t } from '../../../shared/kidsMode';
+
 export interface Reply {
   text: string;
   wrap: boolean;
@@ -16,115 +18,115 @@ export interface Line {
 
 export const LINES: Line[] = [
   {
-    mom: 'Hi sweetie! Did you remember to buy flowers for the table?',
+    mom: t('Hi sweetie! Did you remember to buy flowers for the table?', 'היי מתוק! זכרת לקנות פרחים לשולחן?'),
     replies: [
-      { text: 'Yes, they are in a vase already. Love you!', wrap: true },
-      { text: 'Which ones did you like last time? Roses? Tulips?', wrap: false },
-      { text: 'Funny story, the florist told me about his cousin...', wrap: false },
+      { text: t('Yes, they are in a vase already. Love you!', 'כן, הם כבר באגרטל. אוהב אותך!'), wrap: true },
+      { text: t('Which ones did you like last time? Roses? Tulips?', 'אילו פרחים אהבת בפעם שעברה? ורדים? צבעונים?'), wrap: false },
+      { text: t('Funny story, the florist told me about his cousin...', 'סיפור מצחיק, מוכר הפרחים סיפר לי על בן הדוד שלו...'), wrap: false },
     ],
   },
   {
-    mom: 'Is Shai eating enough? He looked thin at Rosh Hashana.',
+    mom: t('Is Shai eating enough? He looked thin at Rosh Hashana.', 'שי אוכל מספיק? בראש השנה הוא נראה לי רזה.'),
     replies: [
-      { text: 'He is eating great, I promise. Shabbat shalom!', wrap: true },
-      { text: 'Well, he started this new diet, let me explain it...', wrap: false },
-      { text: 'Thin? What do you mean by thin exactly?', wrap: false },
+      { text: t('He is eating great, I promise. Shabbat shalom!', 'אוכל נהדר, מבטיח. שבת שלום!'), wrap: true },
+      { text: t('Well, he started this new diet, let me explain it...', 'אז ככה, הוא התחיל דיאטה חדשה, תני לי להסביר...'), wrap: false },
+      { text: t('Thin? What do you mean by thin exactly?', 'רזה? מה זה בעצם רזה?'), wrap: false },
     ],
   },
   {
-    mom: 'Your father wants to know if the urn is on yet.',
+    mom: t('Your father wants to know if the urn is on yet.', 'אבא שואל אם המיחם כבר דולק.'),
     replies: [
-      { text: 'All under control, tell him not to worry.', wrap: true },
-      { text: 'Put him on, I want to ask about his knee.', wrap: false },
-      { text: 'Which urn, the big one or the small one?', wrap: false },
+      { text: t('All under control, tell him not to worry.', 'הכול בשליטה, תגידי לו שלא ידאג.'), wrap: true },
+      { text: t('Put him on, I want to ask about his knee.', 'תני לי אותו רגע, רציתי לשאול מה שלום הברך.'), wrap: false },
+      { text: t('Which urn, the big one or the small one?', 'איזה מיחם, הגדול או הקטן?'), wrap: false },
     ],
   },
   {
-    mom: 'Did you see the photo I sent to the family group?',
+    mom: t('Did you see the photo I sent to the family group?', 'ראית את התמונה ששלחתי בקבוצה המשפחתית?'),
     replies: [
-      { text: 'Gorgeous! I will reply after Shabbat.', wrap: true },
-      { text: 'Which one? There were forty-two photos.', wrap: false },
-      { text: 'Who was the man in the blue hat?', wrap: false },
+      { text: t('Gorgeous! I will reply after Shabbat.', 'מהממת! אענה אחרי שבת.'), wrap: true },
+      { text: t('Which one? There were forty-two photos.', 'איזו מהן? היו שם ארבעים ושתיים.'), wrap: false },
+      { text: t('Who was the man in the blue hat?', 'מי היה האיש עם הכובע הכחול?'), wrap: false },
     ],
   },
   {
-    mom: 'How is Rosie? Is she being a good girl?',
+    mom: t('How is Rosie? Is she being a good girl?', 'מה שלום רוזי? היא ילדה טובה?'),
     replies: [
-      { text: 'She is perfect. Sends kisses. Bye Mom!', wrap: true },
-      { text: 'She ate a whole kugel last week, let me tell you...', wrap: false },
-      { text: 'Want me to put her on the phone?', wrap: false },
+      { text: t('She is perfect. Sends kisses. Bye Mom!', 'היא מושלמת. שולחת נשיקות. ביי אמא!'), wrap: true },
+      { text: t('She ate a whole kugel last week, let me tell you...', 'בשבוע שעבר היא אכלה קוגל שלם, תשמעי סיפור...'), wrap: false },
+      { text: t('Want me to put her on the phone?', 'להביא אותה לטלפון?'), wrap: false },
     ],
   },
   {
-    mom: 'Are you coming for lunch tomorrow or not?',
+    mom: t('Are you coming for lunch tomorrow or not?', 'אתם באים מחר לצהריים או לא?'),
     replies: [
-      { text: 'Yes, we will be there at one. Shabbat shalom!', wrap: true },
-      { text: 'Depends, what are you making?', wrap: false },
-      { text: 'Maybe? Who else is coming?', wrap: false },
+      { text: t('Yes, we will be there at one. Shabbat shalom!', 'כן, נהיה אצלכם באחת. שבת שלום!'), wrap: true },
+      { text: t('Depends, what are you making?', 'תלוי, מה את מבשלת?'), wrap: false },
+      { text: t('Maybe? Who else is coming?', 'אולי? מי עוד בא?'), wrap: false },
     ],
   },
   {
-    mom: 'Your cousin Noa got engaged! Did you hear?',
+    mom: t('Your cousin Noa got engaged! Did you hear?', 'נועה, בת הדודה שלך, התארסה! שמעת?'),
     replies: [
-      { text: 'Mazal tov! I will call her after Shabbat.', wrap: true },
-      { text: 'To who? Tell me everything.', wrap: false },
-      { text: 'Wait, wasn\'t she with that guy from Haifa?', wrap: false },
+      { text: t('Mazal tov! I will call her after Shabbat.', 'מזל טוב! אתקשר אליה אחרי שבת.'), wrap: true },
+      { text: t('To who? Tell me everything.', 'עם מי? ספרי לי הכול.'), wrap: false },
+      { text: t('Wait, wasn\'t she with that guy from Haifa?', 'רגע, היא לא הייתה עם ההוא מחיפה?'), wrap: false },
     ],
   },
   {
-    mom: 'It\'s very windy here. Is it windy where you are?',
+    mom: t('It\'s very windy here. Is it windy where you are?', 'איזו רוח יש פה! גם אצלכם?'),
     replies: [
-      { text: 'A little. Stay warm! Love you, bye!', wrap: true },
-      { text: 'How windy? Like, chairs-flying windy?', wrap: false },
-      { text: 'Did you close the balcony door?', wrap: false },
+      { text: t('A little. Stay warm! Love you, bye!', 'קצת. תתלבשי חם! אוהב אותך, ביי!'), wrap: true },
+      { text: t('How windy? Like, chairs-flying windy?', 'כמה רוח? כזאת שמעיפה כיסאות?'), wrap: false },
+      { text: t('Did you close the balcony door?', 'סגרת את הדלת של המרפסת?'), wrap: false },
     ],
   },
   {
-    mom: 'Did you make the challah yourself this week?',
+    mom: t('Did you make the challah yourself this week?', 'השבוע הכנת את החלה בעצמך?'),
     replies: [
-      { text: 'Braiding it right now, actually!', wrap: true },
-      { text: 'Can you send me your recipe again?', wrap: false },
-      { text: 'Should I use more honey this time?', wrap: false },
+      { text: t('Braiding it right now, actually!', 'בדיוק באמצע הקליעה!'), wrap: true },
+      { text: t('Can you send me your recipe again?', 'תשלחי לי שוב את המתכון?'), wrap: false },
+      { text: t('Should I use more honey this time?', 'לשים הפעם יותר דבש?'), wrap: false },
     ],
   },
   {
-    mom: 'Your father found a new doctor. Very nice man.',
+    mom: t('Your father found a new doctor. Very nice man.', 'אבא מצא רופא חדש. איש מקסים.'),
     replies: [
-      { text: 'Great news. Give him a hug for me!', wrap: true },
-      { text: 'What kind of doctor? Is something wrong?', wrap: false },
-      { text: 'Is he single? Asking for a friend.', wrap: false },
+      { text: t('Great news. Give him a hug for me!', 'איזה יופי. חיבוק לאבא!'), wrap: true },
+      { text: t('What kind of doctor? Is something wrong?', 'איזה רופא? קרה משהו?'), wrap: false },
+      { text: t('Is he single? Asking for a friend.', 'הוא רווק? שואל בשביל חבר.'), wrap: false },
     ],
   },
   {
-    mom: 'I saw a sale on towels. Do you need towels?',
+    mom: t('I saw a sale on towels. Do you need towels?', 'ראיתי מבצע על מגבות. אתם צריכים מגבות?'),
     replies: [
-      { text: 'We are fine on towels, thanks Mom!', wrap: true },
-      { text: 'What colours do they have?', wrap: false },
-      { text: 'How big? Bath towels or hand towels?', wrap: false },
+      { text: t('We are fine on towels, thanks Mom!', 'יש לנו מספיק מגבות, תודה אמא!'), wrap: true },
+      { text: t('What colours do they have?', 'באילו צבעים יש?'), wrap: false },
+      { text: t('How big? Bath towels or hand towels?', 'באיזה גודל? לגוף או לידיים?'), wrap: false },
     ],
   },
   {
-    mom: 'Are you wearing a sweater? It gets cold at night.',
+    mom: t('Are you wearing a sweater? It gets cold at night.', 'יש עליך סוודר? בלילה נהיה קר.'),
     replies: [
-      { text: 'Yes, I have one on. Shabbat shalom!', wrap: true },
-      { text: 'It is actually pretty warm today.', wrap: false },
-      { text: 'Which sweater do you mean?', wrap: false },
+      { text: t('Yes, I have one on. Shabbat shalom!', 'כן, יש עליי. שבת שלום!'), wrap: true },
+      { text: t('It is actually pretty warm today.', 'האמת שדי חם היום.'), wrap: false },
+      { text: t('Which sweater do you mean?', 'על איזה סוודר את מדברת?'), wrap: false },
     ],
   },
   {
-    mom: 'Did you call your grandmother this week?',
+    mom: t('Did you call your grandmother this week?', 'התקשרת לסבתא השבוע?'),
     replies: [
-      { text: 'Yesterday! She sounded great.', wrap: true },
-      { text: 'No... is she upset with me?', wrap: false },
-      { text: 'What is her new number again?', wrap: false },
+      { text: t('Yesterday! She sounded great.', 'אתמול! היא נשמעה מצוין.'), wrap: true },
+      { text: t('No... is she upset with me?', 'לא... היא כועסת עליי?'), wrap: false },
+      { text: t('What is her new number again?', 'מה המספר החדש שלה, תזכירי לי?'), wrap: false },
     ],
   },
   {
-    mom: 'I made too much soup. I\'ll send some with Dad.',
+    mom: t('I made too much soup. I\'ll send some with Dad.', 'יצא לי יותר מדי מרק. אשלח לכם קצת עם אבא.'),
     replies: [
-      { text: 'Thank you! We have soup on the plata already.', wrap: true },
-      { text: 'Which soup? The one with kneidlach?', wrap: false },
-      { text: 'When is he coming? Should we wait?', wrap: false },
+      { text: t('Thank you! We have soup on the plata already.', 'תודה! כבר יש לנו מרק על הפלטה.'), wrap: true },
+      { text: t('Which soup? The one with kneidlach?', 'איזה מרק? זה עם הקניידלך?'), wrap: false },
+      { text: t('When is he coming? Should we wait?', 'מתי הוא מגיע? לחכות לו?'), wrap: false },
     ],
   },
 ];
