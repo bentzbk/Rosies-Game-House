@@ -272,7 +272,7 @@ export default function TurtleCrossing({ onExit }: GameProps) {
               <div className="tc-row">
                 <button className="tc-btn small" disabled={busy || (!g.trips && !g.aboard.length)} onClick={act(() => g.undo())}>{t('Undo', 'ביטול')}</button>
                 <button className="tc-btn small" disabled={busy} onClick={act(() => g.help())}>{t('Hint', 'רמז')}</button>
-                <button className="tc-btn small" disabled={busy || !g.trips} onClick={act(() => g.restart())}>{t('Start again', 'מההתחלה')}</button>
+                <button className="tc-btn small" disabled={busy || (!g.trips && !g.hinted)} onClick={act(() => g.restart())}>{t('Start again', 'מההתחלה')}</button>
               </div>
             </>
           )}
