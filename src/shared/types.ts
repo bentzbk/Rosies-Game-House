@@ -17,7 +17,8 @@ export type SpotId =
   | 'kitchen-counter'
   | 'bathroom-floor'
   | 'bathroom-drain'
-  | 'turtle-pool';
+  | 'turtle-pool'
+  | 'pool-float';
 
 export interface GameProps {
   /** Return to the house map. Every game must show a visible way to call this (use <ExitButton>). */

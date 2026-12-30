@@ -137,7 +137,8 @@ export const SPOTS: Record<SpotId, Spot> = {
   'kitchen-counter': { trigger: P(34, 5), objects: tiles(R(31, 6, 6, 1)), face: 'down', label: 'Counter' },
   'bathroom-floor': { trigger: P(45, 4), objects: [P(46, 4), P(45, 5), P(46, 5)], face: 'down', label: 'Floor' },
   'bathroom-drain': { trigger: P(47, 2), objects: tiles(R(48, 1, 3, 3)), face: 'right', label: 'Shower drain' },
-  'turtle-pool': { trigger: P(6, 30), objects: tiles(R(1, 29, 5, 4)), face: 'left', label: 'Turtle pool' },
+  'turtle-pool': { trigger: P(6, 30), objects: tiles(R(1, 30, 5, 3)), face: 'left', label: 'Turtle pool' },
+  'pool-float': { trigger: P(3, 28), objects: tiles(R(1, 29, 5, 1)), face: 'down', label: 'Float on the pool' },
 };
 
 export const START: Pt & { dir: Dir } = { ...P(14, 14), dir: 'down' };
