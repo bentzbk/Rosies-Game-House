@@ -8,6 +8,8 @@
  * The first cross may start from either side; after that sides must alternate.
  */
 
+import { t } from '../../../shared/kidsMode';
+
 export type Side = 'L' | 'R';
 
 export interface Cross {
@@ -103,12 +105,15 @@ export function braidRows(s: BraidState): number[][] {
   return rows;
 }
 
+/** What an outside strand crosses, in Hebrew. */
+export const strandsHe = (k: number) => (k === 1 ? 'הרצועה האמצעית' : k === 2 ? 'שתי רצועות' : k === 3 ? 'שלוש רצועות' : `${k} רצועות`);
+
 /** Plain-language rule for the on-screen hint. */
 export function ruleText(n: number): string {
   const k = span(n);
   return k === 1
-    ? 'Outside strand over the middle one. Alternate sides.'
-    : `Outside strand over ${k} strands toward the middle. Alternate sides.`;
+    ? t('Outside strand over the middle one. Alternate sides.', 'רצועה חיצונית עוברת מעל האמצעית. פעם מכל צד.')
+    : t(`Outside strand over ${k} strands toward the middle. Alternate sides.`, `רצועה חיצונית עוברת מעל ${strandsHe(k)}, לאמצע. פעם מכל צד.`);
 }
 
 /**

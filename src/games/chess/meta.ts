@@ -1,10 +1,11 @@
 import type { GameMeta } from '../../shared/types';
+import { t } from '../../shared/kidsMode';
 
 export const meta: GameMeta = {
   id: 'chess',
-  title: 'Coffee Table Chess',
+  title: t('Coffee Table Chess', 'שחמט על שולחן הסלון'),
   room: 'living-room',
   spot: 'living-coffee',
-  blurb: 'Play a friend: on this phone, or online from yours, live or a move at a time.',
+  blurb: t('Play a friend: on this phone, or online from yours, live or a move at a time.', 'משחקים עם חברים: על הטלפון הזה, או אונליין מהטלפון שלכם, בזמן אמת או מהלך בכל פעם.'),
   status: 'ready',
 };

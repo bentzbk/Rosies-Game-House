@@ -3,6 +3,7 @@ import { INK, P, PlataItem, PlataSurface } from './art';
 import { PlugCord, svgPoint } from './PlugCord';
 import { ITEMS, drop, itemById, landingY, supportsOf, type Placed } from './logic/plata';
 import { sfx } from './sfx';
+import { t as tr } from '../../shared/kidsMode';
 
 export interface PlataState {
   plugged: boolean;
@@ -46,7 +47,7 @@ export function PlataTask({ plata, plateW, margin, onChange, showHint, onTopple 
     if (!svgRef.current || drag) return;
     if (!plata.plugged) {
       sfx.wrong();
-      setMsg('Plug the plata in first!');
+      setMsg(tr('Plug the plata in first!', 'קודם מחברים את הפלטה לשקע!'));
       return;
     }
     (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -57,7 +58,7 @@ export function PlataTask({ plata, plateW, margin, onChange, showHint, onTopple 
       const carrying = plata.placed.some((q) => supportsOf(plata.placed, q).some((s) => s.id === id));
       if (carrying) {
         sfx.wrong();
-        setMsg('Take off what is on top first.');
+        setMsg(tr('Take off what is on top first.', 'קודם מורידים את מה שלמעלה.'));
         return;
       }
       onChange({ ...plata, placed: plata.placed.filter((q) => q.id !== id) });
@@ -88,11 +89,11 @@ export function PlataTask({ plata, plateW, margin, onChange, showHint, onTopple 
           return { id, x: p.x, y: p.y, dir: p.x >= 0 ? 1 : -1, key: ++fallKey.current };
         }),
       );
-      setMsg(r.reason === 'dome' ? 'Nothing stays on a round top!' : r.reason === 'off-plate' ? 'That hangs off the plata!' : 'Too wobbly, it toppled!');
+      setMsg(r.reason === 'dome' ? tr('Nothing stays on a round top!', 'על משהו עגול שום דבר לא עומד!') : r.reason === 'off-plate' ? tr('That hangs off the plata!', 'זה כבר מחוץ לפלטה!') : tr('Too wobbly, it toppled!', 'התנדנד, התנדנד ונפל!'));
     } else {
       sfx.thud();
       const left = ITEMS.length - r.placed.length;
-      setMsg(left === 0 ? 'All loaded!' : '');
+      setMsg(left === 0 ? tr('All loaded!', 'הכול על הפלטה!') : '');
       if (left === 0) sfx.done();
     }
     onChange({ ...plata, placed: r.placed });
@@ -102,7 +103,7 @@ export function PlataTask({ plata, plateW, margin, onChange, showHint, onTopple 
   const ghostY = drag ? landingY(plata.placed, drag.id, ghostX) : 0;
   const ghostOver = drag && drag.y <= COUNTER_Y + 22;
 
-  const status = loaded ? 'All loaded!' : msg || (plata.plugged ? (plata.placed.length === 0 ? 'Drag the food up onto the plata' : '') : 'Plug it in first');
+  const status = loaded ? tr('All loaded!', 'הכול על הפלטה!') : msg || (plata.plugged ? (plata.placed.length === 0 ? tr('Drag the food up onto the plata', 'גוררים את האוכל למעלה, אל הפלטה') : '') : tr('Plug it in first', 'קודם מחברים לשקע'));
 
   const shelfX = (i: number, n: number) => 14 + (i + 0.5) * ((W - 28) / Math.max(n, 1));
 
