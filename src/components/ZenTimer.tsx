@@ -1,5 +1,6 @@
 import React from 'react';
 import { Timer, Zap, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { t } from '../shared/kidsMode';
 
 interface ZenTimerProps {
   seconds: number;
@@ -35,21 +36,21 @@ export function ZenTimer({
 
         {/* Live Total Score */}
         <div className="flex items-center gap-1 font-mono font-black text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-lg border border-amber-300">
-          <span className="text-[10px] text-amber-800 font-bold">SCORE</span>
+          <span className="text-[10px] text-amber-800 font-bold">{t('SCORE', 'ניקוד')}</span>
           <span>{currentScore.toLocaleString()}</span>
         </div>
 
         {isEnabled && (
           <div className="hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-200/70 text-[10px] font-bold text-amber-900 border border-amber-300/60">
             <Zap className="w-3 h-3 text-amber-600 fill-amber-500" />
-            <span>+{speedBonus}</span>
+            <span dir="ltr">+{speedBonus}</span>
           </div>
         )}
 
         {penaltyPoints > 0 && (
           <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-rose-200/80 text-[10px] font-bold text-rose-900 border border-rose-300 animate-soft-pulse">
             <AlertCircle className="w-3 h-3 text-rose-600" />
-            <span>-{penaltyPoints}</span>
+            <span dir="ltr">-{penaltyPoints}</span>
           </div>
         )}
       </div>
@@ -58,17 +59,17 @@ export function ZenTimer({
       <button
         onClick={onToggleEnabled}
         className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white/80 dark:bg-stone-700 hover:bg-white text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-stone-600 shadow-2xs transition-all active:scale-95"
-        title={isEnabled ? 'Hide Zen Timer' : 'Show Zen Timer'}
+        title={isEnabled ? t('Hide Zen Timer', 'להסתיר את השעון') : t('Show Zen Timer', 'להראות את השעון')}
       >
         {isEnabled ? (
           <>
             <EyeOff className="w-3 h-3 text-amber-700 dark:text-stone-300" />
-            <span>Timer On</span>
+            <span>{t('Timer On', 'השעון פועל')}</span>
           </>
         ) : (
           <>
             <Eye className="w-3 h-3 text-amber-700 dark:text-stone-300" />
-            <span>Hidden</span>
+            <span>{t('Hidden', 'מוסתר')}</span>
           </>
         )}
       </button>

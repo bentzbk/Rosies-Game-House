@@ -1,8 +1,10 @@
 import React, { useRef } from 'react';
 import { AvatarProfiles } from '../types';
 import { AvatarDisplay } from './AvatarDisplay';
-import { Camera, Trash2, X, Sparkles, Check } from 'lucide-react';
+import { Camera, X, Sparkles, Check } from 'lucide-react';
 import { sound } from '../utils/audio';
+import { t } from '../shared/kidsMode';
+import { presets } from './people';
 
 interface AvatarCustomizerProps {
   isOpen: boolean;
@@ -10,35 +12,6 @@ interface AvatarCustomizerProps {
   onUpdateProfiles: (updated: AvatarProfiles) => void;
   onClose: () => void;
 }
-
-const BENTZI_PRESETS = [
-  'assets/avatars/bentzi.jpg',
-  'assets/aistudio/bentzi1_dd19b061.jpeg',
-  'assets/aistudio/bentzi2_74e05a54.jpeg',
-  'assets/aistudio/bentzi3_e15690db.jpeg',
-  'assets/aistudio/bentzi4_fbcf5e57.jpeg',
-];
-
-const SHAI_PRESETS = [
-  'assets/avatars/shai.jpg',
-  'assets/aistudio/5_34cfa7c7.jpeg',
-  'assets/aistudio/Shai1_739f9343.jpeg',
-  'assets/aistudio/Shai2_ba5ddb92.jpeg',
-  'assets/aistudio/Shai3_16ce9520.jpeg',
-  'assets/aistudio/Shai4_9aff787a.jpeg',
-];
-
-const ROSIE_PRESETS = [
-  'assets/avatars/rosie.jpg',
-  'assets/aistudio/Rosie1_686fbf46.jpeg',
-  'assets/aistudio/Rosie2_739f9343.jpeg',
-  'assets/aistudio/Rosie3_5475fca3.jpeg',
-  'assets/aistudio/Rosie4_0167efc7.jpeg',
-  'assets/aistudio/Rosie5_dde648c3.jpeg',
-  'assets/aistudio/Rosie6_739f9343.jpeg',
-  'assets/aistudio/Rosie7_28a8417a.jpeg',
-  'assets/aistudio/Rosie8_28a8417a.jpeg',
-];
 
 export function AvatarCustomizer({
   isOpen,
@@ -73,14 +46,6 @@ export function AvatarCustomizer({
     reader.readAsDataURL(file);
   };
 
-  const clearPhoto = (field: 'boyfriendPhoto' | 'girlfriendPhoto' | 'dogPhoto') => {
-    onUpdateProfiles({
-      ...profiles,
-      [field]: null,
-    });
-    sound.playPop();
-  };
-
   const selectPreset = (
     field: 'boyfriendPhoto' | 'girlfriendPhoto' | 'dogPhoto',
     url: string
@@ -98,7 +63,8 @@ export function AvatarCustomizer({
         {/* Close button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-full bg-amber-200 hover:bg-amber-300 text-amber-900 transition-all active:scale-95 cursor-pointer"
+          aria-label={t('Close', 'סגירה')}
+          className="absolute top-4 end-4 p-1.5 rounded-full bg-amber-200 hover:bg-amber-300 text-amber-900 transition-all active:scale-95 cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -107,11 +73,11 @@ export function AvatarCustomizer({
         <div className="text-center mb-4">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-200 text-amber-900 font-bold text-xs mb-1">
             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            <span>2 Men & 1 Dog on the Bed</span>
+            <span>{t('2 Sleepyheads & 1 Dog', 'שני ישנונים וכלבה אחת')}</span>
           </div>
-          <h3 className="text-xl font-black text-amber-950">Player Characters</h3>
+          <h3 className="text-xl font-black text-amber-950">{t('Player Characters', 'הדמויות במשחק')}</h3>
           <p className="text-xs text-amber-800/80">
-            Select photos for Bentzi, Shai, and Rosie to appear directly in bed!
+            {t('Select photos for Bentzi, Shai, and Rosie to appear directly in bed!', 'בוחרים תמונות לבנצי, לשי ולרוזי!')}
           </p>
         </div>
 
@@ -126,7 +92,7 @@ export function AvatarCustomizer({
               happy={true}
             />
             <span className="text-[11px] font-bold text-sky-900 mt-1">
-              {profiles.boyfriendName} (Man 1)
+              {profiles.boyfriendName} {t('(Man 1)', '(ישנוני 1)')}
             </span>
           </div>
 
@@ -139,7 +105,7 @@ export function AvatarCustomizer({
               happy={true}
             />
             <span className="text-[11px] font-bold text-amber-900 mt-1">
-              {profiles.dogName} (Dog)
+              {profiles.dogName} {t('(Dog)', '(הכלבה)')}
             </span>
           </div>
 
@@ -152,7 +118,7 @@ export function AvatarCustomizer({
               happy={true}
             />
             <span className="text-[11px] font-bold text-teal-900 mt-1">
-              {profiles.girlfriendName} (Man 2)
+              {profiles.girlfriendName} {t('(Man 2)', '(ישנוני 2)')}
             </span>
           </div>
         </div>
@@ -171,7 +137,7 @@ export function AvatarCustomizer({
                 />
                 <div>
                   <span className="text-[10px] font-bold text-sky-600 uppercase tracking-wide">
-                    Bentzi (Man 1)
+                    {t('Bentzi (Man 1)', 'בנצי (ישנוני 1)')}
                   </span>
                   <input
                     type="text"
@@ -180,7 +146,8 @@ export function AvatarCustomizer({
                       onUpdateProfiles({ ...profiles, boyfriendName: e.target.value })
                     }
                     className="block w-28 text-xs font-bold text-sky-950 bg-white px-2 py-1 rounded-lg border border-sky-300 focus:outline-none focus:ring-1 focus:ring-sky-500"
-                    placeholder="Bentzi"
+                    placeholder={t('Bentzi', 'בנצי')}
+                    aria-label={t('Name for Bentzi', 'השם של בנצי')}
                   />
                 </div>
               </div>
@@ -196,17 +163,17 @@ export function AvatarCustomizer({
                 <button
                   onClick={() => boyfriendInputRef.current?.click()}
                   className="p-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white shadow-2xs text-[11px] font-bold flex items-center gap-1 active:scale-95 cursor-pointer"
-                  title="Upload New Photo"
+                  title={t('Upload New Photo', 'העלאת תמונה חדשה')}
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  <span>Upload</span>
+                  <span>{t('Upload', 'העלאה')}</span>
                 </button>
               </div>
             </div>
 
             {/* Bentzi Photo Preset Thumbnails */}
             <div className="flex items-center gap-1.5 overflow-x-auto py-1">
-              {BENTZI_PRESETS.map((src, i) => {
+              {presets('boyfriendPhoto').map((src, i) => {
                 const isSelected = profiles.boyfriendPhoto === src;
                 return (
                   <button
@@ -220,7 +187,7 @@ export function AvatarCustomizer({
                   >
                     <img
                       src={src}
-                      alt={`Bentzi ${i + 1}`}
+                      alt={t(`Bentzi ${i + 1}`, `בנצי ${i + 1}`)}
                       className="w-full h-full object-cover object-center"
                     />
                     {isSelected && (
@@ -246,7 +213,7 @@ export function AvatarCustomizer({
                 />
                 <div>
                   <span className="text-[10px] font-bold text-teal-600 uppercase tracking-wide">
-                    Shai (Man 2)
+                    {t('Shai (Man 2)', 'שי (ישנוני 2)')}
                   </span>
                   <input
                     type="text"
@@ -255,7 +222,8 @@ export function AvatarCustomizer({
                       onUpdateProfiles({ ...profiles, girlfriendName: e.target.value })
                     }
                     className="block w-28 text-xs font-bold text-teal-950 bg-white px-2 py-1 rounded-lg border border-teal-300 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                    placeholder="Shai"
+                    placeholder={t('Shai', 'שי')}
+                    aria-label={t('Name for Shai', 'השם של שי')}
                   />
                 </div>
               </div>
@@ -271,17 +239,17 @@ export function AvatarCustomizer({
                 <button
                   onClick={() => girlfriendInputRef.current?.click()}
                   className="p-1.5 rounded-xl bg-teal-500 hover:bg-teal-600 text-white shadow-2xs text-[11px] font-bold flex items-center gap-1 active:scale-95 cursor-pointer"
-                  title="Upload New Photo"
+                  title={t('Upload New Photo', 'העלאת תמונה חדשה')}
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  <span>Upload</span>
+                  <span>{t('Upload', 'העלאה')}</span>
                 </button>
               </div>
             </div>
 
             {/* Shai Photo Preset Thumbnails */}
             <div className="flex items-center gap-1.5 overflow-x-auto py-1">
-              {SHAI_PRESETS.map((src, i) => {
+              {presets('girlfriendPhoto').map((src, i) => {
                 const isSelected = profiles.girlfriendPhoto === src;
                 return (
                   <button
@@ -295,7 +263,7 @@ export function AvatarCustomizer({
                   >
                     <img
                       src={src}
-                      alt={`Shai ${i + 1}`}
+                      alt={t(`Shai ${i + 1}`, `שי ${i + 1}`)}
                       className="w-full h-full object-cover object-center"
                     />
                     {isSelected && (
@@ -321,7 +289,7 @@ export function AvatarCustomizer({
                 />
                 <div>
                   <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wide">
-                    Rosie (Our Dog)
+                    {t('Rosie (Our Dog)', 'רוזי (הכלבה שלנו)')}
                   </span>
                   <input
                     type="text"
@@ -330,7 +298,8 @@ export function AvatarCustomizer({
                       onUpdateProfiles({ ...profiles, dogName: e.target.value })
                     }
                     className="block w-28 text-xs font-bold text-amber-950 bg-white px-2 py-1 rounded-lg border border-amber-300 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                    placeholder="Rosie"
+                    placeholder={t('Rosie', 'רוזי')}
+                    aria-label={t('Name for Rosie', 'השם של רוזי')}
                   />
                 </div>
               </div>
@@ -346,17 +315,17 @@ export function AvatarCustomizer({
                 <button
                   onClick={() => dogInputRef.current?.click()}
                   className="p-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-2xs text-[11px] font-bold flex items-center gap-1 active:scale-95 cursor-pointer"
-                  title="Upload Dog Photo"
+                  title={t('Upload Dog Photo', 'העלאת תמונה של הכלבה')}
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  <span>Upload</span>
+                  <span>{t('Upload', 'העלאה')}</span>
                 </button>
               </div>
             </div>
 
             {/* Rosie Photo Preset Thumbnails */}
             <div className="flex items-center gap-1.5 overflow-x-auto py-1">
-              {ROSIE_PRESETS.map((src, i) => {
+              {presets('dogPhoto').map((src, i) => {
                 const isSelected = profiles.dogPhoto === src;
                 return (
                   <button
@@ -370,7 +339,7 @@ export function AvatarCustomizer({
                   >
                     <img
                       src={src}
-                      alt={`Rosie ${i + 1}`}
+                      alt={t(`Rosie ${i + 1}`, `רוזי ${i + 1}`)}
                       className="w-full h-full object-cover object-center"
                     />
                     {isSelected && (
@@ -390,7 +359,7 @@ export function AvatarCustomizer({
           onClick={onClose}
           className="w-full mt-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 text-amber-950 font-black text-sm shadow-md border-2 border-amber-400 active:scale-98 transition-all cursor-pointer"
         >
-          Save & Return to Bed 🛌
+          {t('Save & Return to Bed 🛌', 'שמירה וחזרה למיטה 🛌')}
         </button>
       </div>
     </div>
