@@ -134,7 +134,7 @@ export function shapesOf(p: Piece): Shape[] {
 export const MAPS: BattleMap[] = [
   {
     id: 'bathroom', name: t('Bathroom', 'אמבטיה'), liquid: 'suds', level: 836,
-    line: t('Somebody left the shower on again.', 'מישהו שוב שכח את המקלחת פתוחה.'),
+    line: t('Somebody left the shower on again.', 'מישהו שוב השאיר את המקלחת פתוחה.'),
     pieces: [
       { k: 'toilet', x: 90, y: 450 }, { k: 'towels', x: 410, y: 654 }, { k: 'rail', x: 380, y: 330 },
       { k: 'rolls', x: 640, y: 716 }, { k: 'vanity', x: 800, y: 490 }, { k: 'cup', x: 824, y: 490 }, { k: 'cactus', x: 1174, y: 490 },

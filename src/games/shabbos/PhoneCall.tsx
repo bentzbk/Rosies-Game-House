@@ -2,9 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { INK, MomFace } from './art';
 import { answer, currentLine, isOver, type CallState } from './logic/calls';
 import { sfx } from './sfx';
+import { t as tr } from '../../shared/kidsMode';
 
-const WRAP_REACTIONS = ['Okay, okay.', 'Good, good.', 'Wonderful.', 'Lovely!'];
-const CHAT_REACTIONS = ['Ooh! That reminds me...', 'Really? Tell me more! Oh, and...', 'Hmm. Speaking of which...', 'Oh! And another thing...'];
+const WRAP_REACTIONS = [tr('Okay, okay.', 'טוב, טוב.'), tr('Good, good.', 'יופי, יופי.'), tr('Wonderful.', 'נהדר.'), tr('Lovely!', 'איזה כיף!')];
+const CHAT_REACTIONS = [
+  tr('Ooh! That reminds me...', 'אה! זה מזכיר לי...'),
+  tr('Really? Tell me more! Oh, and...', 'באמת? ספר לי עוד! אה, ו...'),
+  tr('Hmm. Speaking of which...', 'הממ. אם כבר מדברים...'),
+  tr('Oh! And another thing...', 'רגע! ועוד משהו...'),
+];
 
 export function PhoneCall({
   call,
@@ -36,7 +42,7 @@ export function PhoneCall({
     const r = answer(call, slot, rand);
     const done = isOver(r.state);
     const mom = done
-      ? 'Shabbat shalom, sweetie! Kisses to Shai and Rosie. Bye!'
+      ? tr('Shabbat shalom, sweetie! Kisses to Shai and Rosie. Bye!', 'שבת שלום, מתוק! נשיקות לשי ולרוזי. ביי!')
       : r.wrap
         ? WRAP_REACTIONS[Math.floor(rand() * WRAP_REACTIONS.length)]
         : CHAT_REACTIONS[Math.floor(rand() * CHAT_REACTIONS.length)];
@@ -62,12 +68,12 @@ export function PhoneCall({
             <MomFace s={0.95} />
           </svg>
           <div className="flex-1">
-            <div className="sh-caller">Mom ❤</div>
+            <div className="sh-caller">{tr('Mom ❤', 'אמא ❤')}</div>
             <div className="sh-tiny opacity-80">
-              Call {index + 1} of {total} · {'●'.repeat(call.wraps)}
+              {tr(`Call ${index + 1} of ${total}`, `שיחה ${index + 1} מתוך ${total}`)} · {'●'.repeat(call.wraps)}
               {'○'.repeat(Math.max(0, call.needed - call.wraps))}
             </div>
-            <div className="sh-tiny opacity-70">Pick the reply that wraps it up!</div>
+            <div className="sh-tiny opacity-70">{tr('Pick the reply that wraps it up!', 'בוחרים תשובה שסוגרת יפה את השיחה!')}</div>
           </div>
         </div>
         <div className="flex-1 flex flex-col gap-2 px-3 py-3 overflow-hidden">

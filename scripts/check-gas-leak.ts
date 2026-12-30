@@ -5,7 +5,7 @@
  *  - doing nothing LOSES (no free levels);
  *  - the level map is sane (Bentzi on a sofa and/or Shai on his mat with his candle beside him, every
  *    flame reachable so it really needs protecting, gas source not blocked, ceiling fans on the floor).
- *  Every winning run is checked by the simulation itself: gas next to ANY flame (Bentzi's joint or
+ *  Every winning run is checked by the simulation itself: gas next to ANY flame (Bentzi's birthday candle or
  *  Shai's candle) is an immediate BOOM, so a win means every danger point stayed protected.
  *  - REAL TIME: the leak starts on its own, so a player must be able to build the solution in time.
  *    Fans go down in the order the gas needs them, one every REACT_S seconds counted from the start of

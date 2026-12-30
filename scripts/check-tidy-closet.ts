@@ -2,7 +2,7 @@
 // The "sharp" bot aims perfectly and may swap; the "sloppy" bot misses by up to 4 degrees and never swaps,
 // roughly a person on a phone. Win-rate floors are checked against the sloppy bot.
 import {
-  COLS, THONG, MIN_ANGLE, EMPTY, cellX, cellY, rowLen, neighbors, newLevel, shoot, swap, trace, resolve, copyGrid,
+  COLS, BONUS, MIN_ANGLE, EMPTY, cellX, cellY, rowLen, neighbors, newLevel, shoot, swap, trace, resolve, copyGrid,
   lowestRow, countItems, par, mulberry32, type State,
 } from '../src/games/tidy-closet/sim';
 
@@ -25,7 +25,7 @@ for (let a = MIN_ANGLE; a <= Math.PI - MIN_ANGLE + 1e-9; a += Math.PI / 80) ANGL
 function evaluate(st: State, type: number, angle: number): number {
   const g = copyGrid(st.grid);
   const tr = trace(g, st.drop, angle);
-  if (!tr.cell && type !== THONG) return -1e9;
+  if (!tr.cell && type !== BONUS) return -1e9;
   const imp = resolve(g, st.drop, tr, type);
   const removed = imp.popped.length + imp.dropped.length;
   if (countItems(g) === 0) return 1e6;
@@ -57,7 +57,7 @@ for (let lv = 0; lv < 8; lv++) {
   const parts: string[] = [];
   let items = 0, p = 0;
   for (const noise of [0, NOISE]) {
-    let wins = 0, throws = 0, thongs = 0, threeStars = 0;
+    let wins = 0, throws = 0, bonuses = 0, threeStars = 0;
     items = 0;
     p = 0;
     const rnd = mulberry32(lv + 77);
@@ -67,7 +67,7 @@ for (let lv = 0; lv < 8; lv++) {
       p += par(st);
       let n = 0;
       while (st.status === 'play' && n++ < 400) {
-        if (st.current === THONG) thongs++;
+        if (st.current === BONUS) bonuses++;
         const before = countItems(st.grid);
         botMove(st, noise, rnd);
         if (countItems(st.grid) > before + 1) bad(`level ${lv + 1} seed ${s}: a throw added more than one item`);
@@ -83,7 +83,7 @@ for (let lv = 0; lv < 8; lv++) {
     const rate = wins / (noise ? SEEDS : 3);
     parts.push(
       `${noise ? 'sloppy' : 'sharp'} wins ${(rate * 100).toFixed(0).padStart(3)}% throws ${(throws / Math.max(1, wins)).toFixed(1).padStart(4)}` +
-        ` 3star ${String(threeStars).padStart(2)} thongs ${String(thongs).padStart(2)}`,
+        ` 3star ${String(threeStars).padStart(2)} bonuses ${String(bonuses).padStart(2)}`,
     );
     if (noise && rate < minWin(lv)) bad(`level ${lv + 1}: sloppy bot win rate ${(rate * 100).toFixed(0)}% < ${minWin(lv) * 100}%`);
   }

@@ -124,4 +124,5 @@ export function makeGrain(size = 160): HTMLCanvasElement {
   return c;
 }
 
-export const FONT = '"Rye", "Pixelify Sans", Georgia, serif';
+/** Rye has no Hebrew letters; Rubik draws those. */
+export const FONT = '"Rye", Rubik, "Pixelify Sans", Georgia, serif';

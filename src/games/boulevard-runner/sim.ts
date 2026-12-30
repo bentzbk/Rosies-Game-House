@@ -17,7 +17,7 @@ const CLIMB_V = 16;
 export type RunEvent = 'jump' | 'lane' | 'crash' | 'tramWarn' | 'bike' | 'land' | 'mount' | 'treat' | 'power' | 'shield' | 'powerEnd' | 'park' | 'lap';
 /** Bonus for reaching Charles Clore Park on each lap. */
 export const PARK_BONUS = 500;
-/** Bonus for nipping a football fan by Bloomfield Stadium (tap them as Rosie passes). */
+/** Bonus for grabbing a football fan's scarf by Bloomfield Stadium (tap them as Rosie passes). */
 export const CHOMP_POINTS = 200;
 export interface Power { kind: PowerKind; until: number; total: number }
 
@@ -55,7 +55,7 @@ export class Run {
   /** Laps completed and parks reached (milestones). */
   lap = 0;
   parks = 0;
-  /** Fans nipped this run (id -> run time) and the last lunge (for the animation). */
+  /** Fans whose scarf Rosie took this run (id -> run time) and the last lunge (for the animation). */
   bitten = new Map<number, number>();
   lungeAt = -10;
   lungeSide = 1;
@@ -285,7 +285,7 @@ export class Run {
   }
 
   /**
-   * Tap on a fan: Rosie lunges and gives their trouser leg a quick cartoon nip (no harm done), for bonus points.
+   * Tap on a fan: Rosie leaps up and runs off with their scarf, for bonus points.
    * Only counts for a fan right beside Rosie or just ahead.
    */
   bite(fanId: number): boolean {

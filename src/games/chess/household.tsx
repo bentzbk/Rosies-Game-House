@@ -9,10 +9,15 @@ const BUILD_ID = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
 import { connect, DEFAULT_PREFS, type Cloud, type GameDoc, type NotifyMode, type Prefs } from './cloud';
 import { chessPlayers, firebaseConfig } from '../../shared/firebaseConfig';
 import { SocialPostButton } from '../../shared/socialPost';
+import { isHebrew, t } from '../../shared/kidsMode';
+import { meta } from './meta';
 
 const [BEN, SHAY] = chessPlayers ?? ['player-one', 'player-two'];
 const NAMES: Record<string, string> = { [BEN]: 'Player One', [SHAY]: 'Player Two' };
-const nameOf = (e: string) => NAMES[e] || e.split('@')[0] || '?';
+/** As it goes into the shared game and its events: the same in every language. */
+const savedName = (e: string) => NAMES[e] || e.split('@')[0] || '?';
+/** As it shows here. */
+const nameOf = (e: string) => (e === BEN ? t('Player One', 'שחקן 1') : e === SHAY ? t('Player Two', 'שחקן 2') : savedName(e));
 const whoOf = (e: string): Who => (e === SHAY ? 'shai' : 'bentzi');
 
 const freshDoc = (white: string, black: string, prev?: GameDoc | null): GameDoc => ({
@@ -20,9 +25,13 @@ const freshDoc = (white: string, black: string, prev?: GameDoc | null): GameDoc 
   endedAt: 0, wins: prev?.wins ?? {}, games: (prev?.games ?? 0) + (prev ? 1 : 0), at: Date.now(), ping: prev?.ping,
 });
 const lobbyDoc = (prev?: GameDoc | null): GameDoc => ({ ...freshDoc('', '', prev), over: true, lobby: true, games: prev?.games ?? 0 });
-const firstName = (e: string) => nameOf(e);
+const firstName = (e: string) => savedName(e);
+/** The saved result is in English for both players, so in Hebrew it is worded again here. */
+const resultText = (d: GameDoc) => t(d.result, d.winner ? `מט! ניצחון ל${nameOf(d.winner)}` : /stalemate/.test(d.result) ? 'פט. תיקו.' : 'תיקו');
 const evt = (type: string, by: string, to: string, n: number, game: number, extra: Record<string, unknown> = {}) =>
   ({ last: { type, by: firstName(by), to: firstName(to), at: Date.now(), n, game, ...extra } });
+const delayText = (m: number) => t(m >= 60 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`,
+  m < 60 ? `${m} דקות` : m === 60 ? 'שעה' : m === 120 ? 'שעתיים' : m === 1440 ? 'יממה' : `${m / 60} שעות`);
 const posOf = (d: GameDoc): Pos => ({ board: d.board, turn: d.turn, castle: d.castle, ep: d.ep, half: d.half });
 
 
@@ -57,7 +66,7 @@ export default function HouseholdChess({ onExit }: GameProps) {
         off();
         if (email) off = c.watch((d) => setDoc(d), (m) => { setMsg(m); setDoc(null); });
       });
-    }).catch(() => setMsg("Couldn't reach the sign-in service. Check your connection."));
+    }).catch(() => setMsg(t("Couldn't reach the sign-in service. Check your connection.", 'לא הצלחנו להגיע לשירות ההתחברות. כדאי לבדוק את החיבור לרשת.')));
     return () => { dead = true; off(); };
   }, [demo]);
 
@@ -67,7 +76,7 @@ export default function HouseholdChess({ onExit }: GameProps) {
   }, [cloud, me, demo]);
   const changePrefs = (p: Prefs) => { setPrefs(p); if (demo) return; void cloud?.savePrefs(me!, p).then(() => cloud.announce({ prefs: { [firstName(me!)]: p } })).catch((e) => setMsg(String(e.message || e))); };
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(t); }, []);
+  useEffect(() => { const x = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(x); }, []);
 
   // The first person in creates an empty table; whoever starts a game picks their color.
   useEffect(() => {
@@ -85,7 +94,7 @@ export default function HouseholdChess({ onExit }: GameProps) {
     const d = docRef.current;
     if (!d) return;
     const p = posOf(d), s = san(p, m), np = apply(p, m), st = status(np);
-    const mover = nameOf(d.turn === 'w' ? d.white : d.black);
+    const mover = savedName(d.turn === 'w' ? d.white : d.black);
     const next: GameDoc = { ...d, ...np, from: m.from, to: m.to, n: d.n + 1, at: Date.now(), moves: [...d.moves, s].slice(-60) };
     if (st !== 'play') {
       next.over = true;
@@ -120,7 +129,7 @@ export default function HouseholdChess({ onExit }: GameProps) {
   const resetToStart = () => {
     const d = docRef.current;
     if (!d || !me) return;
-    if (d.n > 0 && !d.over && !window.confirm('Abandon this game and pick colors again?')) return;
+    if (d.n > 0 && !d.over && !window.confirm(t('Abandon this game and pick colors again?', 'לעזוב את המשחק הזה ולבחור צבעים מחדש?'))) return;
     const next = lobbyDoc(d);
     setSel(-1); setPromo(null); setFlip(null);
     if (demo) setDoc(next);
@@ -142,15 +151,15 @@ export default function HouseholdChess({ onExit }: GameProps) {
 
   const settings = (
     <div className="p-3 rounded-lg text-sm" style={{ background: '#2a2520' }} data-testid="prefs">
-      <div className="font-semibold mb-2">Notification preference:</div>
+      <div className="font-semibold mb-2">{t('Notification preference:', 'מתי לשלוח התראה:')}</div>
       <select className="w-full p-2 rounded" style={{ background: '#f3ead8', color: '#2a2118' }} value={prefs.mode} onChange={(e) => changePrefs({ ...prefs, mode: e.target.value as NotifyMode })}>
-        <option value="start">Only when a game starts</option>
-        <option value="move">Every move</option>
-        <option value="delay">My turn and I have not moved yet</option>
+        <option value="start">{t('Only when a game starts', 'רק כשמתחיל משחק')}</option>
+        <option value="move">{t('Every move', 'בכל מהלך')}</option>
+        <option value="delay">{t('My turn and I have not moved yet', 'כשהתור שלי ועוד לא שיחקתי')}</option>
       </select>
       {prefs.mode === 'delay' && (
-        <label className="block mt-2">Delay: <select className="p-1 rounded" style={{ background: '#f3ead8', color: '#2a2118' }} value={prefs.delayMin} onChange={(e) => changePrefs({ ...prefs, delayMin: Number(e.target.value) })}>
-          {[15, 30, 60, 120, 240, 480, 1440].map((m) => <option key={m} value={m}>{m >= 60 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`}</option>)}
+        <label className="block mt-2">{t('Delay:', 'אחרי:')} <select className="p-1 rounded" style={{ background: '#f3ead8', color: '#2a2118' }} value={prefs.delayMin} onChange={(e) => changePrefs({ ...prefs, delayMin: Number(e.target.value) })}>
+          {[15, 30, 60, 120, 240, 480, 1440].map((m) => <option key={m} value={m}>{delayText(m)}</option>)}
         </select></label>
       )}
     </div>
@@ -161,57 +170,57 @@ export default function HouseholdChess({ onExit }: GameProps) {
     <div className="fixed inset-0 z-50 flex items-end justify-center" style={{ background: 'rgba(0,0,0,.55)' }} onClick={() => setMenu(false)} data-testid="menu">
       <div className="w-full max-w-[480px] p-4 rounded-t-2xl" style={{ background: '#1d1a17', borderTop: '2px solid #5a3c22' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
-          <div className="font-bold text-lg">Menu</div>
-          <button className="cx-btn" style={{ padding: '4px 12px' }} onClick={() => setMenu(false)}>Close</button>
+          <div className="font-bold text-lg">{t('Menu', 'תפריט')}</div>
+          <button className="cx-btn" style={{ padding: '4px 12px' }} onClick={() => setMenu(false)}>{t('Close', 'סגירה')}</button>
         </div>
         {me ? settings : null}
         {doc && !doc.lobby && (
           <div className="flex gap-2 mt-3 flex-wrap">
-            <button className="cx-btn" onClick={() => { setFlip(!view); setMenu(false); }}>Flip board</button>
-            {inGame && <button className="cx-btn" onClick={() => { setMenu(false); resetToStart(); }}>{doc!.n === 0 ? 'Change colors' : 'New game'}</button>}
+            <button className="cx-btn" onClick={() => { setFlip(!view); setMenu(false); }}>{t('Flip board', 'לסובב את הלוח')}</button>
+            {inGame && <button className="cx-btn" onClick={() => { setMenu(false); resetToStart(); }}>{doc!.n === 0 ? t('Change colors', 'להחליף צבעים') : t('New game', 'משחק חדש')}</button>}
           </div>
         )}
         <div className="mt-4 text-xs opacity-70 flex justify-between items-center">
-          <span>{me ? `Signed in as ${nameOf(me)}` : ''} {me ? <button className="underline ml-1" onClick={() => void cloud?.signOut()}>sign out</button> : null}</span>
-          <span data-testid="build">build {BUILD_ID}</span>
+          <span>{me ? t(`Signed in as ${nameOf(me)}`, `מחוברים בתור ${nameOf(me)}`) : ''} {me ? <button className="underline ms-1" onClick={() => void cloud?.signOut()}>{t('sign out', 'להתנתק')}</button> : null}</span>
+          <span data-testid="build">{t('build', 'גרסה')} <bdi>{BUILD_ID}</bdi></span>
         </div>
       </div>
     </div>
   );
 
   const body = () => {
-    if (me === undefined) return <p className="mt-10 text-center opacity-70">{msg || 'Loading…'}</p>;
+    if (me === undefined) return <p className="mt-10 text-center opacity-70">{msg || t('Loading…', 'טוען…')}</p>;
     if (me === null && (!firebaseConfig || !chessPlayers))
       return (
         <div className="mt-10 text-center px-6">
-          <p className="opacity-80">The shared online board lives on the household site.</p>
-          <a href="https://home-dashboard-bs.web.app/#/play/chess" className="cx-btn inline-flex min-h-11 items-center mt-4 no-underline">Open online chess</a>
-          <p className="mt-4 text-sm opacity-80">Use your usual Google account to open the shared game.</p>
-          <a href="?chess-demo#/play/chess" className="inline-flex min-h-11 items-center mt-2 px-3 underline">Try the local demo</a>
+          <p className="opacity-80">{t('The shared online board lives on the household site.', 'הלוח המשותף נמצא באתר של הבית.')}</p>
+          <a href="https://home-dashboard-bs.web.app/#/play/chess" className="cx-btn inline-flex min-h-11 items-center mt-4 no-underline">{t('Open online chess', 'לשחמט אונליין')}</a>
+          <p className="mt-4 text-sm opacity-80">{t('Use your usual Google account to open the shared game.', 'נכנסים למשחק המשותף עם חשבון ה־Google הרגיל.')}</p>
+          <a href="?chess-demo#/play/chess" className="inline-flex min-h-11 items-center mt-2 px-3 underline">{t('Try the local demo', 'לנסות את ההדגמה')}</a>
         </div>
       );
     if (me === null)
       return (
         <div className="mt-10 text-center px-6">
-          <p className="mb-4 opacity-80">Sign in with your approved Google account to play.</p>
-          <button className="cx-btn" onClick={() => void cloud?.signIn().catch((e) => setMsg(String(e.message || e)))}>Sign in with Google</button>
+          <p className="mb-4 opacity-80">{t('Sign in with your approved Google account to play.', 'כדי לשחק, מתחברים עם חשבון ה־Google שאושר.')}</p>
+          <button className="cx-btn" onClick={() => void cloud?.signIn().catch((e) => setMsg(String(e.message || e)))}>{t('Sign in with Google', 'התחברות עם Google')}</button>
           <p className="mt-3 text-sm text-red-300">{msg}</p>
         </div>
       );
-    if (doc === undefined) return <p className="mt-10 text-center opacity-70">{msg || 'Loading…'}</p>;
-    if (!doc || !pos) return <p className="mt-10 px-6 text-center text-red-300">{msg || 'Setting up the board…'}</p>;
+    if (doc === undefined) return <p className="mt-10 text-center opacity-70">{msg || t('Loading…', 'טוען…')}</p>;
+    if (!doc || !pos) return <p className="mt-10 px-6 text-center text-red-300">{msg || t('Setting up the board…', 'מסדרים את הלוח…')}</p>;
     const startPanel = (
       <div className="mt-4 text-center" data-testid="start">
         {opp ? (
           <>
-            <p className="mb-3 opacity-90">{doc.lobby ? `Start a game with ${nameOf(opp)}. Pick your color:` : `Play again with ${nameOf(opp)}. Pick your color:`}</p>
+            <p className="mb-3 opacity-90">{doc.lobby ? t(`Start a game with ${nameOf(opp)}. Pick your color:`, `משחק נגד ${nameOf(opp)}. בחרו צבע:`) : t(`Play again with ${nameOf(opp)}. Pick your color:`, `עוד משחק נגד ${nameOf(opp)}. בחרו צבע:`)}</p>
             <div className="flex justify-center gap-2 flex-wrap">
-              <button className="cx-btn" onClick={() => startGame('w')}>♔ White</button>
-              <button className="cx-btn" onClick={() => startGame('b')}>♚ Black</button>
-              <button className="cx-btn" onClick={() => startGame('random')}>Random</button>
+              <button className="cx-btn" onClick={() => startGame('w')}>♔ {t('White', 'לבן')}</button>
+              <button className="cx-btn" onClick={() => startGame('b')}>♚ {t('Black', 'שחור')}</button>
+              <button className="cx-btn" onClick={() => startGame('random')}>{t('Random', 'שהמזל יחליט')}</button>
             </div>
           </>
-        ) : <p className="opacity-70">Only the configured players can start a game.</p>}
+        ) : <p className="opacity-70">{t('Only the configured players can start a game.', 'רק השחקנים שהוגדרו יכולים להתחיל משחק.')}</p>}
       </div>
     );
     if (doc.lobby) {
@@ -219,10 +228,10 @@ export default function HouseholdChess({ onExit }: GameProps) {
       return (
         <div className="w-full max-w-[480px] mx-auto px-4 mt-8">
           <div className="text-6xl text-center">♞</div>
-          <p className="text-center mt-2 opacity-80">One long game, a move whenever you each have a minute.</p>
-          {tally && <p className="text-center text-sm mt-2 opacity-70">Wins: {tally}</p>}
+          <p className="text-center mt-2 opacity-80">{t('One long game, a move whenever you each have a minute.', 'משחק אחד ארוך, מהלך בכל פעם שיש דקה פנויה.')}</p>
+          {tally && <p className="text-center text-sm mt-2 opacity-70">{t('Wins:', 'ניצחונות:')} {tally}</p>}
           {startPanel}
-          <p className="text-center text-xs opacity-60 mt-6">Signed in as {nameOf(me)}</p>
+          <p className="text-center text-xs opacity-60 mt-6">{t(`Signed in as ${nameOf(me)}`, `מחוברים בתור ${nameOf(me)}`)}</p>
           {msg && <p className="mt-2 text-sm text-red-300 text-center">{msg}</p>}
         </div>
       );
@@ -232,14 +241,14 @@ export default function HouseholdChess({ onExit }: GameProps) {
     const targets = new Map(legal.filter((m) => m.from === sel).map((m) => [m.to, pos.board[m.to] !== '.' || m.to === pos.ep]));
     const turnEmail = doc.turn === 'w' ? doc.white : doc.black;
     const turnName = nameOf(turnEmail);
-    const banner = doc.over ? doc.result
-      : myTurn ? (inCheck(pos) ? 'Your move (you are in check)' : 'Your move')
-      : myColor ? `Waiting for ${turnName}` : `${turnName} to move (you are watching)`;
+    const banner = doc.over ? resultText(doc)
+      : myTurn ? (inCheck(pos) ? t('Your move (you are in check)', 'התור שלכם. שח!') : t('Your move', 'התור שלכם'))
+      : myColor ? t(`Waiting for ${turnName}`, `מחכים ל${turnName}`) : t(`${turnName} to move (you are watching)`, `התור של ${turnName} (אתם צופים)`);
     return (
       <div className="w-full max-w-[480px] mx-auto px-2">
         <div className="flex justify-between text-sm opacity-80 mt-1">
-          <span>⚪ {nameOf(doc.white)}{doc.wins[doc.white] ? ` · ${doc.wins[doc.white]} wins` : ''}</span>
-          <span>⚫ {nameOf(doc.black)}{doc.wins[doc.black] ? ` · ${doc.wins[doc.black]} wins` : ''}</span>
+          <span>⚪ {nameOf(doc.white)}{doc.wins[doc.white] ? ` · ${t(`${doc.wins[doc.white]} wins`, `ניצחונות: ${doc.wins[doc.white]}`)}` : ''}</span>
+          <span>⚫ {nameOf(doc.black)}{doc.wins[doc.black] ? ` · ${t(`${doc.wins[doc.black]} wins`, `ניצחונות: ${doc.wins[doc.black]}`)}` : ''}</span>
         </div>
         <div data-testid="banner" className="text-center font-semibold my-2" style={{ color: myTurn ? '#ffd966' : '#f3ead8' }}>{banner}</div>
         {doc.over && !doc.lobby && !!doc.winner && (
@@ -247,7 +256,7 @@ export default function HouseholdChess({ onExit }: GameProps) {
             <SocialPostButton className="cx-btn" />
           </div>
         )}
-        <div className="grid grid-cols-8 border-4 border-[#5a3c22] rounded-md overflow-hidden" data-testid="board">
+        <div className="grid grid-cols-8 border-4 border-[#5a3c22] rounded-md overflow-hidden" dir="ltr" data-testid="board">
           {cells.map((i) => {
             const ch = pos.board[i], dark = (i >> 3) % 2 !== (i & 7) % 2;
             const cls = ['cx-sq', dark ? 'cx-d' : 'cx-l'];
@@ -269,9 +278,9 @@ export default function HouseholdChess({ onExit }: GameProps) {
           return (
             <div className="mt-3 text-center">
               <button className="cx-btn" disabled={wait > 0} style={wait > 0 ? { opacity: 0.5 } : undefined} onClick={() => void cloud?.ping(me!, (doc.ping?.seq ?? 0) + 1).then(() => cloud.announce(evt('ping', me!, turnEmail, doc.n, doc.games))).catch((e) => setMsg(String(e.message || e)))}>
-                Ping {nameOf(turnEmail)}
+                {t(`Ping ${nameOf(turnEmail)}`, `תזכורת ל${nameOf(turnEmail)}`)}
               </button>
-              <div className="text-xs opacity-70 mt-1">{wait > 0 ? `Pinged. You can ping again in ${wait} min.` : "Nudge them: \"I'm waiting for you\""}</div>
+              <div className="text-xs opacity-70 mt-1">{wait > 0 ? t(`Pinged. You can ping again in ${wait} min.`, `נשלחה תזכורת. אפשר לשלוח שוב בעוד ${wait} דק׳.`) : t("Nudge them: \"I'm waiting for you\"", 'שולחים תזכורת קטנה: "מחכה לך"')}</div>
             </div>
           );
         })()}
@@ -279,13 +288,13 @@ export default function HouseholdChess({ onExit }: GameProps) {
           <div className="flex justify-center gap-2 mt-3">
             {['q', 'r', 'b', 'n'].map((q) => (
               <button key={q} className="cx-btn" style={{ padding: 6 }} onClick={() => commit({ ...promo, promo: q })}>
-                <span style={{ display: 'inline-block', width: 44 }}><Piece ch={doc.turn === 'w' ? q.toUpperCase() : q} who={whoOf(doc.turn === 'w' ? doc.white : doc.black)} /></span>
+                <span style={{ display: 'inline-block', width: 44, height: 44 }}><Piece ch={doc.turn === 'w' ? q.toUpperCase() : q} who={whoOf(doc.turn === 'w' ? doc.white : doc.black)} /></span>
               </button>
             ))}
           </div>
         )}
-        <div className="mt-3 text-xs opacity-70 leading-5" data-testid="moves">
-          {doc.moves.length ? doc.moves.map((m, k) => `${((doc.n - doc.moves.length + k) >> 1) + 1}${(doc.n - doc.moves.length + k) % 2 ? '…' : '.'} ${m}`).join('  ') : 'No moves yet. White starts.'}
+        <div className="mt-3 text-xs opacity-70 leading-5" dir={doc.moves.length || !isHebrew() ? 'ltr' : 'rtl'} data-testid="moves">
+          {doc.moves.length ? doc.moves.map((m, k) => `${((doc.n - doc.moves.length + k) >> 1) + 1}${(doc.n - doc.moves.length + k) % 2 ? '…' : '.'} ${m}`).join('  ') : t('No moves yet. White starts.', 'עוד אין מהלכים. הלבן מתחיל.')}
         </div>
         {msg && <p className="mt-2 text-sm text-red-300">{msg}</p>}
       </div>
@@ -297,8 +306,8 @@ export default function HouseholdChess({ onExit }: GameProps) {
       <style>{CSS}</style>
       <div className="flex items-center gap-3 p-2">
         <ExitButton onExit={onExit} />
-        <h1 className="text-lg font-bold">Coffee Table Chess</h1>
-        <button aria-label="Menu" className="cx-btn ml-auto" style={{ padding: '4px 12px', fontSize: 20 }} onClick={() => setMenu(true)} data-testid="gear">⚙</button>
+        <h1 className="text-lg font-bold">{meta.title}</h1>
+        <button aria-label={t('Menu', 'תפריט')} className="cx-btn ms-auto" style={{ padding: '4px 12px', fontSize: 20 }} onClick={() => setMenu(true)} data-testid="gear">⚙</button>
       </div>
       {menuPanel}
       {body()}

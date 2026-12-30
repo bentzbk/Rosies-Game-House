@@ -242,7 +242,7 @@ export default function Game({ onExit }: GameProps) {
                   {Math.floor(hud.clock / 60)}:{String(Math.floor(hud.clock % 60)).padStart(2, '0')}
                 </div>
               )}
-              <div className="rw-chip !px-2" aria-label={t(`${hud.paws} paws left`, `נשארו ${hud.paws} כפות`)}>{[0, 1, 2].map((i) => <Paw key={i} on={i < hud.paws} />)}</div>
+              <div className="rw-chip !px-2" aria-label={t(`${hud.paws} paws left`, hud.paws === 1 ? 'נשארה כפה אחת' : `נשארו ${hud.paws} כפות`)}>{[0, 1, 2].map((i) => <Paw key={i} on={i < hud.paws} />)}</div>
             </div>
             {!playing && !hud.moment && (
               <div className="mr-[104px] mt-2">
@@ -267,8 +267,8 @@ export default function Game({ onExit }: GameProps) {
             {screen === 'place' && (
               <div className="pointer-events-auto absolute inset-0 bg-[#1f2f46]/55">
                 <div className="rw-card mx-auto mt-[140px] w-[270px] px-5 py-4 text-center">
-                  <div className="rw-h text-[21px] leading-tight">{t('Drag the joystick and A', 'גוררים את הג׳ויסטיק ואת A')}</div>
-                  <p className="mt-1 text-[15px]">{t('Put them where your thumb likes them.', 'שמים אותם איפה שנוח לאגודל.')}</p>
+                  <div className="rw-h text-[21px] leading-tight">{t('Drag the joystick and A', 'גוררים את הג׳ויסטיק ואת הכפתור A')}</div>
+                  <p className="mt-1 text-[15px]">{t('Put them where your thumb likes them.', 'שמים אותם איפה שהכי נוח לאגודל.')}</p>
                   <Big onClick={() => { save(meta.id, 'spots', spots); engRef.current!.resume(); go('play'); }}>{t('DONE', 'סיימנו')}</Big>
                   <Small wide onClick={() => setSpots(SPOTS)}>{t('PUT THEM BACK', 'להחזיר למקום')}</Small>
                 </div>
@@ -292,11 +292,11 @@ export default function Game({ onExit }: GameProps) {
 
         {screen === 'start' && (
           <Overlay low>
-            <div className="text-[13px] font-semibold text-[#c2553a]">{t('Out of the yard, into Yafo', 'יוצאים מהחצר, ליפו')}</div>
+            <div className="text-[13px] font-semibold text-[#c2553a]">{t('Out of the yard, into Yafo', 'מהחצר ישר ליפו')}</div>
             <h1 className="rw-h mt-0.5 text-[36px] leading-[1]">{t("Rosie's Big Walk", 'הטיול הגדול של רוזי')}</h1>
-            <p className="mt-2 text-[16px] leading-snug">{t('Walk with the joystick and follow the biscuits from stop to stop. Find treasure, see friends, race dogs for bones. Keep Rosie off garbage and kids!', 'מטיילים עם הג׳ויסטיק ועוקבים אחרי הביסקוויטים מתחנה לתחנה. מוצאים אוצר, פוגשים חברים ומתחרים עם כלבים על עצמות. שומרים את רוזי רחוק מזבל ומילדים!')}</p>
-            <div className="mt-2 text-[14px]">{t('Best score', 'הניקוד הכי טוב')} <b>{best}</b></div>
-            <div className="text-[11px] opacity-60">{t('Streets after © OpenStreetMap contributors', 'הרחובות לפי © OpenStreetMap')}</div>
+            <p className="mt-2 text-[16px] leading-snug">{t('Walk with the joystick and follow the biscuits from stop to stop. Find treasure, see friends, race dogs for bones. Keep Rosie off garbage and kids!', 'מטיילים עם הג׳ויסטיק ועוקבים אחרי הביסקוויטים מתחנה לתחנה. מוצאים אוצרות, פוגשים חברים ומתחרים בכלבים אחרים על עצמות. ושומרים שרוזי לא תתקרב לזבל ולילדים!')}</p>
+            <div className="mt-2 text-[14px]">{t('Best score', 'שיא')} <b>{best}</b></div>
+            <div className="text-[11px] opacity-60">{t('Streets after © OpenStreetMap contributors', 'הרחובות לפי \u2066© OpenStreetMap\u2069')}</div>
             <Big onClick={continueRun}>{resume || unlocked ? t(`CONTINUE: WALK ${(resume?.level ?? unlocked) + 1}`, `ממשיכים: טיול ${(resume?.level ?? unlocked) + 1}`) : t('GO FOR A WALK', 'יוצאים לטיול')}</Big>
             {oldRun && <Small wide onClick={() => switchWalk(true)}>{t('CONTINUE PREVIOUS MAP', 'ממשיכים במפה הקודמת')}</Small>}
             {previousWalk && <Small wide onClick={() => switchWalk(false)}>{t('RETURN TO YAFO MAP', 'חוזרים למפת יפו')}</Small>}
@@ -313,7 +313,7 @@ export default function Game({ onExit }: GameProps) {
             <h2 className="rw-h text-[26px] leading-none">{t('Choose a walk', 'בוחרים טיול')}</h2>
             <div className="mt-3 space-y-2 overflow-y-auto" style={{ maxHeight: '58dvh', touchAction: 'pan-y' }}>
               {DISTRICTS.map((d, k) => (
-                <div key={d.name} className="flex items-center gap-2 text-left">
+                <div key={d.name} className="flex items-center gap-2 text-start">
                   <div className="flex-1 text-[15px] font-semibold">{d.name}</div>
                   {[0, 1, 2].map((j) => {
                     const i = k * 3 + j;
@@ -353,12 +353,12 @@ export default function Game({ onExit }: GameProps) {
           <Overlay>
             <div className="text-[14px] font-semibold text-[#c2553a]">{t(`Walk ${lv + 1}`, `טיול ${lv + 1}`)}</div>
             <h2 className="rw-h text-[27px] leading-[1.05]">{def.name}</h2>
-            <ol className="mt-3 space-y-2 text-left text-[16px]">
+            <ol className="mt-3 space-y-2 text-start text-[16px]">
               {def.stops.map((k, i) => (
                 <li key={i} className="flex items-center gap-2.5"><StopPip kind={k} state={1} /><span>{stopName(k, k === 'dog' ? def.dogs[def.stops.slice(0, i).filter((q) => q === 'dog').length] : 0)}</span></li>
               ))}
             </ol>
-            <p className="mt-3 text-left text-[15px] leading-snug">{t('Follow the ', 'עוקבים אחרי ה')}<b>{t('biscuits', 'ביסקוויטים')}</b>{t(' and the ', ' וה')}<b>{t('arrow', 'חץ')}</b>{t('. Walk around the ', '. מתרחקים מה')}<b className="text-[#c2402a]">{t('red circles', 'עיגולים האדומים')}</b>{t(': inside one, Rosie goes for it.', ': בתוך עיגול כזה רוזי רצה לשם.')}</p>
+            <p className="mt-3 text-start text-[15px] leading-snug">{t('Follow the ', 'עוקבים אחרי ה')}<b>{t('biscuits', 'ביסקוויטים')}</b>{t(' and the ', ' וה')}<b>{t('arrow', 'חץ')}</b>{t('. Walk around the ', '. מתרחקים מה')}<b className="text-[#c2402a]">{t('red circles', 'עיגולים האדומים')}</b>{t(': inside one, Rosie goes for it.', ': בתוך עיגול כזה רוזי כבר לא עומדת בפיתוי.')}</p>
             <Big onClick={() => begin(lv)}>{t("LET'S GO", 'קדימה')}</Big>
             <Small wide onClick={home}>{t('BACK', 'חזרה')}</Small>
           </Overlay>
@@ -371,7 +371,7 @@ export default function Game({ onExit }: GameProps) {
               {coach === 'trash' ? <>{t('A marker slides along the bar. Press ', 'סמן זז על הפס. לוחצים ')}<b>A</b>{t(' when it is on the ', ' כשהוא על ה')}<b className="text-[#2f8a4c]">{t('green', 'ירוק')}</b>{t(' to pull her back.', ' כדי למשוך אותה בחזרה.')}</>
                 : <><b>{t('Hold A', 'מחזיקים A')}</b>{t(' to calm her. ', ' כדי להרגיע אותה. ')}<b>{t('Let go', 'משחררים')}</b>{t(' when the bar reaches the ', ' כשהפס מגיע ל')}<b className="text-[#2f8a4c]">{t('green', 'ירוק')}</b>.</>}
             </p>
-            <p className="mt-2 text-[15px] opacity-80">{coach === 'trash' ? t('If she gets there first she eats it, and you lose a paw.', 'אם היא מגיעה קודם היא אוכלת את זה, ומאבדים כפה.') : t('If she gets too excited she barks, and you lose a paw.', 'אם היא מתרגשת יותר מדי היא נובחת, ומאבדים כפה.')}</p>
+            <p className="mt-2 text-[15px] opacity-80">{coach === 'trash' ? t('If she gets there first she eats it, and you lose a paw.', 'אם היא מספיקה להגיע לזבל, היא אוכלת אותו ומאבדים כפה.') : t('If she gets too excited she barks, and you lose a paw.', 'אם היא מתרגשת יותר מדי היא נובחת, ומאבדים כפה.')}</p>
             <Big onClick={() => { engRef.current!.thaw(); go('play'); }}>{t('GOT IT', 'הבנתי')}</Big>
           </Overlay>
         )}
@@ -381,12 +381,12 @@ export default function Game({ onExit }: GameProps) {
             <DogPic dog={DOGS[dog]} h={100} />
             <h2 className="rw-h text-[29px] leading-none">{t(`${DOGS[dog].name} wants to play!`, `${DOGS[dog].name} רוצה לשחק!`)}</h2>
             <p className="mt-2 text-[16px]">{DOGS[dog].line}</p>
-            <ul className="mt-3 space-y-2 text-left text-[16px] leading-snug">
-              <Rule icon={<BonePic />}>{t('Grab bones. ', 'אוספים עצמות. ')}<b>{t(`First to ${newPlay(dog, 1).need} wins.`, `מי שמגיע ראשון ל-${newPlay(dog, 1).need} מנצח.`)}</b>{t(' Gold counts as 2.', ' עצם זהב שווה 2.')}</Rule>
-              <Rule icon={<b className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#c0386a] text-[#faf6e6]">A</b>}><b>{t('Bark', 'נובחים')}</b>{t(' when they are in your circle: they drop a bone.', ' כשהם בתוך העיגול שלכם: הם מפילים עצם.')}</Rule>
+            <ul className="mt-3 space-y-2 text-start text-[16px] leading-snug">
+              <Rule icon={<BonePic />}>{t('Grab bones. ', 'אוספים עצמות. ')}<b>{t(`First to ${newPlay(dog, 1).need} wins.`, `מנצחים כשמגיעים ראשונים ל־${newPlay(dog, 1).need}.`)}</b>{t(' Gold counts as 2.', ' עצם זהב שווה 2.')}</Rule>
+              <Rule icon={<b className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#c0386a] text-[#faf6e6]">A</b>}><b>{t('Bark', 'נובחים')}</b>{t(' when they are in your circle: they drop a bone.', ' כשהכלב השני בתוך העיגול שלכם, והוא מפיל עצם.')}</Rule>
               {GARDENS[dog].join("").includes("o") && <Rule icon={<span className="block h-[20px] w-[30px] rounded-[50%] border-[4px] border-[#8f6238] bg-[#2a1b12]" />}><b>{t('Burrow:', 'מחילה:')}</b>{t(' jump in, come out the other side.', ' קופצים פנימה ויוצאים מהצד השני.')}</Rule>}
               {GARDENS[dog].join("").includes("~") && <Rule icon={<span className="block h-[20px] w-[30px] rounded-[50%] bg-[#8a6238]" />}><b>{t('Mud', 'בוץ')}</b>{t(' slows you down.', ' מאט אתכם.')}</Rule>}
-              {DOGS[dog].loud > 0 && <Rule icon={<span className="block h-[28px] w-[28px] rounded-full border-[3px] border-[#c83c28] bg-[#c83c28]/25" />}><b className="text-[#c2402a]">{t('Red circle:', 'עיגול אדום:')}</b>{t(` ${DOGS[dog].name} will bark. Get out of it!`, ` ${DOGS[dog].name} ינבח. יוצאים מהעיגול!`)}</Rule>}
+              {DOGS[dog].loud > 0 && <Rule icon={<span className="block h-[28px] w-[28px] rounded-full border-[3px] border-[#c83c28] bg-[#c83c28]/25" />}><b className="text-[#c2402a]">{t('Red circle:', 'עיגול אדום:')}</b>{t(` ${DOGS[dog].name} will bark. Get out of it!`, ` ${DOGS[dog].name} ${DOGS[dog].girl ? 'עומדת' : 'עומד'} לנבוח. יוצאים מהעיגול!`)}</Rule>}
             </ul>
             <Big onClick={() => { engRef.current!.startPlay(); engRef.current!.ready(); go('play'); }}>{t('PLAY!', 'משחקים!')}</Big>
             <Small wide onClick={() => { engRef.current!.resumeWalk('skip'); go('play'); }}>{t('NOT NOW', 'לא עכשיו')}</Small>
@@ -396,9 +396,9 @@ export default function Game({ onExit }: GameProps) {
         {screen === 'played' && (
           <Overlay>
             <DogPic dog={DOGS[dog]} h={130} />
-            <h2 className="rw-h text-[29px] leading-none">{won ? t(`${DOGS[dog].name} is a friend!`, `${DOGS[dog].name} חבר!`) : t(`${DOGS[dog].name} got there first`, `${DOGS[dog].name} הגיע קודם`)}</h2>
+            <h2 className="rw-h text-[29px] leading-none">{won ? t(`${DOGS[dog].name} is a friend!`, `${DOGS[dog].name} ורוזי חברים!`) : t(`${DOGS[dog].name} got there first`, `${DOGS[dog].name} ${DOGS[dog].girl ? 'הגיעה' : 'הגיע'} קודם`)}</h2>
             <p className="rw-h mt-2 text-[22px]">{t(`Rosie ${hud.me} : ${hud.them} ${DOGS[dog].name}`, `רוזי ${hud.me} : ${hud.them} ${DOGS[dog].name}`)}</p>
-            <p className="mt-1 text-[16px]">{won ? t('+250 points', '+250 נקודות') : t('That costs a paw.', 'זה עולה כפה.')}</p>
+            <p className="mt-1 text-[16px]">{won ? t('+250 points', '\u200e+250 נקודות') : t('That costs a paw.', 'זה עלה לנו בכפה אחת.')}</p>
             {won && <SocialPostButton className="rw-btn mt-2 w-full bg-[#fbf3df] py-2 text-[15px]" />}
             {won || hud.paws < 2 ? <Big onClick={() => { go('play'); engRef.current!.resumeWalk(won ? 'won' : 'lost'); }}>{t('KEEP WALKING', 'ממשיכים לטייל')}</Big>
               : <><Big onClick={() => { engRef.current!.again(); go('play'); }}>{t('PLAY AGAIN', 'משחקים שוב')}</Big><Small wide onClick={() => { go('play'); engRef.current!.resumeWalk('lost'); }}>{t('KEEP WALKING', 'ממשיכים לטייל')}</Small></>}
@@ -410,8 +410,8 @@ export default function Game({ onExit }: GameProps) {
             <div className="text-[14px] font-semibold text-[#c2553a]">{t(`Walk ${lv + 1}: ${def.name}`, `טיול ${lv + 1}: ${def.name}`)}</div>
             <h2 className="rw-h text-[30px] leading-none">{screen === 'clear' ? t('What a good girl!', 'איזו כלבה טובה!') : engRef.current!.walk.why}</h2>
             {screen === 'clear' ? (
-              <ul className="mx-auto mt-3 w-fit space-y-0.5 text-left text-[17px]">
-                {[t('Finished the walk', 'סיימנו את הטיול'), t('Kept all 3 paws', 'שמרנו על כל 3 הכפות'), t('Got the biscuits', 'אספנו את הביסקוויטים')].map((s, i) => (
+              <ul className="mx-auto mt-3 w-fit space-y-0.5 text-start text-[17px]">
+                {[t('Finished the walk', 'סיימנו את הטיול'), t('Kept all 3 paws', 'שמרנו על שלוש הכפות'), t('Got the biscuits', 'אספנו את הביסקוויטים')].map((s, i) => (
                   <li key={s} className="flex items-center gap-2"><span className="text-[28px] leading-none" style={{ color: got[i] ? '#e3a83c' : '#dccfae', WebkitTextStroke: '1.2px #1f2f46' }}>★</span><span className={got[i] ? '' : 'opacity-50'}>{s}</span></li>
                 ))}
               </ul>
@@ -420,9 +420,9 @@ export default function Game({ onExit }: GameProps) {
             )}
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Stat label={t('Score', 'ניקוד')} n={hud.score} />
-              <Stat label={newBest ? t('New best!', 'שיא חדש!') : t('Best', 'הכי טוב')} n={best} />
+              <Stat label={newBest ? t('New best!', 'שיא חדש!') : t('Best', 'שיא')} n={best} />
             </div>
-            {screen === 'clear' ? <Big onClick={() => brief(lv + 1)}>{t('NEXT WALK', 'הטיול הבא')}</Big> : <Big onClick={() => begin(lv)}>{t('RETRY', 'שוב')}</Big>}
+            {screen === 'clear' ? <Big onClick={() => brief(lv + 1)}>{t('NEXT WALK', 'לטיול הבא')}</Big> : <Big onClick={() => begin(lv)}>{t('RETRY', 'שוב')}</Big>}
             {screen === 'clear' && <SocialPostButton className="rw-btn mt-2 w-full bg-[#fbf3df] py-2 text-[15px]" />}
             <div className="mt-2.5 grid grid-cols-2 gap-2">
               <Small onClick={home}>{t('MENU', 'תפריט')}</Small>
@@ -435,14 +435,14 @@ export default function Game({ onExit }: GameProps) {
   );
 }
 
-const stopName = (k: StopKind, dog: number) => (k === 'treasure' ? t('Dig up a treasure', 'חופרים אוצר') : k === 'friend' ? t('Say hi to a friend', 'אומרים שלום לחבר') : k === 'dog' ? t(`Play with ${DOGS[dog].name}`, `משחקים עם ${DOGS[dog].name}`) : previousWalk ? t('Back home', 'חוזרים הביתה') : t('Back to start', 'חוזרים להתחלה'));
+const stopName = (k: StopKind, dog: number) => (k === 'treasure' ? t('Dig up a treasure', 'חופרים ומוצאים אוצר') : k === 'friend' ? t('Say hi to a friend', 'אומרים שלום לחבר') : k === 'dog' ? t(`Play with ${DOGS[dog].name}`, `משחקים עם ${DOGS[dog].name}`) : previousWalk ? t('Back home', 'חוזרים הביתה') : t('Back to start', 'חוזרים להתחלה'));
 /** Two rows of bones filling up: whoever fills theirs first wins. */
 function BoneHud({ h, name }: { h: Hud; name: string }) {
   const row = (n: string, k: number, col: string) => (
     <div className="flex items-center gap-2">
       <span className="w-[78px] truncate text-[15px] font-bold" style={{ color: col }}>{n}</span>
       <span className="h-[14px] flex-1 overflow-hidden rounded-full border-2 border-[#1f2f46] bg-white"><span className="block h-full transition-[width] duration-150" style={{ width: `${Math.min(1, k / h.need) * 100}%`, background: col }} /></span>
-      <span className="rw-h w-[46px] text-right text-[17px] leading-none tabular-nums">{k}/{h.need}</span>
+      <span className="rw-h w-[46px] text-end text-[17px] leading-none tabular-nums">{k}/{h.need}</span>
     </div>
   );
   return (

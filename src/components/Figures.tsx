@@ -8,6 +8,7 @@
  */
 import React, { useEffect, useId, useState } from 'react';
 import { DogCellT, Pose, PoseCell } from '../utils/puzzle';
+import { t as say } from '../shared/kidsMode';
 
 export const S = 100;
 export type Who = 'boyfriend' | 'girlfriend';
@@ -551,13 +552,13 @@ export function DogFigure({ cells, grumpy, growling = false }: { cells: DogCellT
       {growling ? (
         <g>
           <rect x={H.x + 6} y={H.y - 66} width={78} height={34} rx={14} fill="#fff4e6" stroke="#d9480f" strokeWidth={3} />
-          <text x={H.x + 45} y={H.y - 42} fontSize={22} fontWeight={900} fill="#d9480f" textAnchor="middle">GRRR</text>
+          <text x={H.x + 45} y={H.y - 42} fontSize={22} fontWeight={900} fill="#d9480f" textAnchor="middle">{say('GRRR', 'גררר')}</text>
         </g>
       ) : grumpy === 0 ? (
         <Zzz at={H} up={{ x: -neck.x, y: -neck.y }} side={perp(neck)} t={t} phase={0.4} />
       ) : (
         <text x={H.x + 24} y={H.y - 30} fontSize={26} fontWeight={800} fill="#d9480f">
-          {grumpy >= 2 ? 'GRR' : '!'}
+          {grumpy >= 2 ? say('GRR', 'גרר') : '!'}
         </text>
       )}
     </g>

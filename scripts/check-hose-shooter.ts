@@ -59,7 +59,7 @@ function play(seed: number, H: number, bot: (g: GameState) => Input) {
 }
 
 const t0 = performance.now();
-// READY/STEADY/DRAW: no spraying, no clock and no characters until DRAW, then the round runs
+// READY/STEADY/SPLASH: no spraying, no clock and no characters until SPLASH, then the round runs
 {
   const g = createGame(866, 42);
   const beats: string[] = [];
@@ -74,7 +74,7 @@ const t0 = performance.now();
     for (const ev of g.events) if (ev.type === 'count') beats.push(ev.beat);
     g.events.length = 0;
   }
-  if (beats.join(',') !== 'ready,steady,draw') fail(`countdown beats were ${beats.join(',')}`);
+  if (beats.join(',') !== 'ready,steady,go') fail(`countdown beats were ${beats.join(',')}`);
   if (!g.spraying || g.time <= 0) fail('round did not start after the countdown');
 }
 const N = 60;

@@ -4,6 +4,8 @@
  * (sunset minus 18 minutes, the Tel Aviv custom Hebcal uses). Pure TS, no DOM, so it can be tested.
  */
 
+import { t } from '../../../shared/kidsMode';
+
 export const HEBCAL_URL = 'https://www.hebcal.com/shabbat?cfg=json&geonameid=293397&M=on';
 export const TEL_AVIV = { lat: 32.08088, lng: 34.78057, tz: 'Asia/Jerusalem' } as const;
 /** Tel Aviv lights candles 18 minutes before sunset. */
@@ -22,6 +24,8 @@ export interface CandleInfo {
   at: number;
   /** Weekly Torah portion, when known. */
   parasha?: string;
+  /** The same in Hebrew. */
+  parashaHe?: string;
   source: CandleSource;
 }
 
@@ -32,6 +36,7 @@ interface HebcalItem {
   date?: unknown;
   title?: unknown;
   memo?: unknown;
+  hebrew?: unknown;
 }
 
 /** Reads the Hebcal JSON and returns the candle-lighting entry, or null if it is missing or malformed. */
@@ -52,7 +57,9 @@ export function parseHebcal(json: unknown): CandleInfo | null {
   const parashaItem = (items as HebcalItem[]).find((it) => it && it.category === 'parashat' && typeof it.title === 'string');
   const parasha =
     (parashaItem?.title as string | undefined) ?? (typeof candle.memo === 'string' ? (candle.memo as string) : undefined);
-  return { date: m[1], time: `${pad(hh)}:${pad(mm)}`, minutes: hh * 60 + mm, at, parasha, source: 'hebcal' };
+  // without vowel points, should Hebcal ever send them
+  const parashaHe = typeof parashaItem?.hebrew === 'string' ? parashaItem.hebrew.replace(/[\u0591-\u05bd\u05bf-\u05c7]/g, '') : undefined;
+  return { date: m[1], time: `${pad(hh)}:${pad(mm)}`, minutes: hh * 60 + mm, at, parasha, parashaHe, source: 'hebcal' };
 }
 
 /** Y/M/D/weekday/hour/minute of an instant as seen in Tel Aviv. */
@@ -130,13 +137,15 @@ export function isCurrent(info: CandleInfo | null | undefined, now: number): inf
   return !!info && typeof info.at === 'number' && now < info.at + 25 * 3600000;
 }
 
-/** "Fri 20 Nov" style label for a YYYY-MM-DD date. */
+/** "Fri 20 Nov" style label for a YYYY-MM-DD date; "יום שישי, 20 בנובמבר" in Hebrew. */
 export function dateLabel(date: string): string {
   const [y, m, d] = date.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()];
   const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
-  return `${wd} ${d} ${mon}`;
+  const wdHe = ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'][dt.getUTCDay()];
+  const monHe = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'][m - 1];
+  return t(`${wd} ${d} ${mon}`, `${wdHe}, ${d} ב${monHe}`);
 }
 
 /** Formats minutes-after-midnight as HH:MM. */

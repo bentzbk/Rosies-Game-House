@@ -11,6 +11,7 @@
  *    combination can solve it.
  */
 import { ObstacleType } from '../types';
+import { t } from '../shared/kidsMode';
 
 export type BodyPart = 'head' | 'torso' | 'hips' | 'leg' | 'hand';
 
@@ -48,6 +49,8 @@ export interface PuzzleObstacle {
 export interface PuzzleLevel {
   id: number;
   title: string;
+  /** The title without its number. */
+  name: string;
   subtitle: string;
   storyNote: string;
   rows: number;
@@ -70,27 +73,27 @@ type Raw = [BodyPart, number, number, number][];
 const BASE_POSES: { id: string; name: string; cells: Raw }[] = [
   {
     id: 'plank',
-    name: 'Straight as a Plank',
+    name: t('Straight as a Plank', 'ישר כמו קרש'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 2, 0, 1], ['leg', 3, 0, 2]],
   },
   {
     id: 'bent-knee',
-    name: 'Bent Knee',
+    name: t('Bent Knee', 'ברך כפופה'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 2, 0, 1], ['leg', 2, 1, 2]],
   },
   {
     id: 'reach',
-    name: 'Reaching Over',
+    name: t('Reaching Over', 'יד מושטת'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hand', 1, 1, 1], ['hips', 2, 0, 1], ['leg', 3, 0, 3]],
   },
   {
     id: 'wave',
-    name: 'Arm Over the Pillow',
+    name: t('Arm Over the Pillow', 'יד על הכרית'),
     cells: [['head', 0, 0, -1], ['hand', 0, 1, 2], ['torso', 1, 0, 0], ['hips', 2, 0, 2], ['leg', 3, 0, 3]],
   },
   {
     id: 'starfish',
-    name: 'Starfish',
+    name: t('Starfish', 'כוכב ים'),
     cells: [
       ['head', 0, 1, -1], ['torso', 1, 1, 0], ['hand', 1, 0, 1], ['hand', 1, 2, 1],
       ['hips', 2, 1, 1], ['leg', 3, 1, 4],
@@ -98,27 +101,27 @@ const BASE_POSES: { id: string; name: string; cells: Raw }[] = [
   },
   {
     id: 'curled',
-    name: 'Curled Up',
+    name: t('Curled Up', 'כמו כדור'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 2, 0, 1], ['leg', 2, 1, 2], ['leg', 1, 1, 3]],
   },
   {
     id: 'runner',
-    name: 'Dream Runner',
+    name: t('Dream Runner', 'ריצה בחלום'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 2, 0, 1], ['leg', 3, 0, 2], ['leg', 2, 1, 2]],
   },
   {
     id: 'diagonal',
-    name: 'Diagonal Drift',
+    name: t('Diagonal Drift', 'באלכסון'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 1, 1, 1], ['leg', 2, 1, 2]],
   },
   {
     id: 'frog',
-    name: 'Frog Legs',
+    name: t('Frog Legs', 'רגלי צפרדע'),
     cells: [['head', 0, 1, -1], ['torso', 1, 1, 0], ['hips', 2, 1, 1], ['leg', 2, 0, 2], ['leg', 2, 2, 2]],
   },
   {
     id: 'pillow-hug',
-    name: 'Pillow Hugger',
+    name: t('Pillow Hugger', 'חיבוק לכרית'),
     cells: [
       ['head', 0, 0, -1], ['hand', 0, 1, 2], ['torso', 1, 0, 0], ['hand', 1, 1, 2],
       ['hips', 2, 0, 2], ['leg', 2, 1, 4],
@@ -126,22 +129,22 @@ const BASE_POSES: { id: string; name: string; cells: Raw }[] = [
   },
   {
     id: 'slump',
-    name: 'Sideways Slump',
+    name: t('Sideways Slump', 'צניחה הצידה'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 1, 1, 1], ['leg', 1, 2, 2]],
   },
   {
     id: 'kick',
-    name: 'Sideways Kick',
+    name: t('Sideways Kick', 'בעיטה הצידה'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 2, 0, 1], ['leg', 3, 0, 2], ['leg', 3, 1, 3]],
   },
   {
     id: 'twisty',
-    name: 'Twisty Sleeper',
+    name: t('Twisty Sleeper', 'כמו בייגלה'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 1, 1, 1], ['leg', 2, 1, 2], ['leg', 3, 1, 3]],
   },
   {
     id: 'short',
-    name: 'Knees to Chest',
+    name: t('Knees to Chest', 'ברכיים לחזה'),
     cells: [['head', 0, 0, -1], ['torso', 1, 0, 0], ['hips', 2, 0, 1]],
   },
 ];
@@ -234,7 +237,7 @@ function mulberry32(seed: number) {
 
 const TOY_TYPES: ObstacleType[] = [
   'toy_duck', 'toy_ball', 'toy_bone', 'treat_bone', 'treat_bacon',
-  'phone', 'squeaky_dildo', 'tissues', 'phone', 'squeaky_dildo', 'tissues',
+  'phone', 'squeaky_toy', 'tissues', 'phone', 'squeaky_toy', 'tissues',
 ];
 
 interface Difficulty {
@@ -265,18 +268,30 @@ const DIFFICULTY: Difficulty[] = [
 ];
 
 const TITLES: [string, string, string][] = [
-  ['Rosie’s Cozy Ball', 'A small sleepy dog and a messy bed', 'Rosie is already curled up. Flip through each sleeping pose and tuck both of you in so not one square is left empty.'],
-  ['First Night In', 'Two pillows, one dog', 'Only some pose combinations fill the bed exactly. Try a pose, tuck in, and lift someone back out if it doesn’t work.'],
-  ['Squeaky Surprise', 'Toys left on the duvet', 'Nobody wants to lie on anything that squeaks. Find poses that wrap around the clutter.'],
-  ['The Croissant', 'Rosie curls a little wider', 'Rosie has taken a bigger slice of the bed. Every square still needs to be covered.'],
-  ['Phone Under the Pillow', 'Things that buzz in the night', 'Someone left their phone in bed again. Lie on it and it buzzes, and Rosie won’t like that.'],
-  ['Biscuit Crumbs', 'Treats everywhere', 'Treats and toys pin you in. Only one pair of poses works tonight.'],
-  ['Foot of the Bed', 'Rosie guards the bottom', 'Rosie owns the foot of the bed, so your legs have to find a way around her.'],
-  ['The Long Haul', 'Tricky fit', 'Only one pair of poses fills this bed. Look at where the toys are before you pick.'],
-  ['Pose Party', 'Six poses each', 'More poses to choose from, and still only one combination that works.'],
-  ['Bed Hog', 'Rosie spreads out', 'Rosie is sprawled across half the bed. Squeeze in around her.'],
-  ['Queen of the Bed', 'Big dog, big bed', 'Rosie and her toys took over. Find the one fit that gets you both under the covers.'],
-  ['The Ultimate Sprawl', 'The final night', 'Seven poses each and one way to fit. Good luck, and sweet dreams.'],
+  [t('Rosie’s Cozy Ball', 'רוזי מכורבלת'), t('A small sleepy dog and a messy bed', 'כלבה ישנונית ומיטה מבולגנת'),
+    t('Rosie is already curled up. Flip through each sleeping pose and tuck both of you in so not one square is left empty.', 'רוזי כבר התכרבלה לה. מדפדפים בין תנוחות השינה ומשכיבים את שניכם כך שלא תישאר אף משבצת ריקה.')],
+  [t('First Night In', 'הלילה הראשון'), t('Two pillows, one dog', 'שתי כריות, כלבה אחת'),
+    t('Only some pose combinations fill the bed exactly. Try a pose, tuck in, and lift someone back out if it doesn’t work.', 'רק חלק מצירופי התנוחות ממלאים את המיטה בדיוק. מנסים תנוחה, משכיבים, ואם זה לא יוצא, מוציאים מישהו ומנסים שוב.')],
+  [t('Squeaky Surprise', 'הפתעה מצפצפת'), t('Toys left on the duvet', 'צעצועים נשארו על השמיכה'),
+    t('Nobody wants to lie on anything that squeaks. Find poses that wrap around the clutter.', 'אף אחד לא רוצה לשכב על משהו שמצפצף. מחפשים תנוחות שעוקפות את כל הבלגן.')],
+  [t('The Croissant', 'הקרואסון'), t('Rosie curls a little wider', 'רוזי מתכרבלת קצת יותר לרוחב'),
+    t('Rosie has taken a bigger slice of the bed. Every square still needs to be covered.', 'רוזי תפסה נתח גדול יותר מהמיטה, ועדיין צריך לכסות כל משבצת.')],
+  [t('Phone Under the Pillow', 'טלפון מתחת לכרית'), t('Things that buzz in the night', 'דברים שמזמזמים בלילה'),
+    t('Someone left their phone in bed again. Lie on it and it buzzes, and Rosie won’t like that.', 'שוב מישהו השאיר טלפון במיטה. אם שוכבים עליו הוא מזמזם, ורוזי ממש לא תאהב את זה.')],
+  [t('Biscuit Crumbs', 'פירורי ביסקוויטים'), t('Treats everywhere', 'חטיפים בכל מקום'),
+    t('Treats and toys pin you in. Only one pair of poses works tonight.', 'חטיפים וצעצועים סוגרים עליכם מכל הכיוונים. הלילה רק זוג תנוחות אחד עובד.')],
+  [t('Foot of the Bed', 'קצה המיטה'), t('Rosie guards the bottom', 'רוזי שומרת על הצד של הרגליים'),
+    t('Rosie owns the foot of the bed, so your legs have to find a way around her.', 'קצה המיטה שייך לרוזי, אז הרגליים שלכם יצטרכו למצוא דרך לעקוף אותה.')],
+  [t('The Long Haul', 'לילה ארוך'), t('Tricky fit', 'לא פשוט להסתדר'),
+    t('Only one pair of poses fills this bed. Look at where the toys are before you pick.', 'רק זוג תנוחות אחד ממלא את המיטה הזאת. כדאי לבדוק איפה הצעצועים לפני שבוחרים.')],
+  [t('Pose Party', 'מסיבת תנוחות'), t('Seven poses each', 'שבע תנוחות לכל אחד'),
+    t('More poses to choose from, and still only one combination that works.', 'יש יותר תנוחות לבחירה, ועדיין כמעט אף צירוף לא עובד.')],
+  [t('Bed Hog', 'כל המיטה שלה'), t('Rosie spreads out', 'רוזי משתרעת'),
+    t('Rosie is sprawled across half the bed. Squeeze in around her.', 'רוזי שרועה על חצי מיטה. נדחסים מסביבה.')],
+  [t('Queen of the Bed', 'מלכת המיטה'), t('Big dog, big bed', 'כלבה גדולה, מיטה גדולה'),
+    t('Rosie and her toys took over. Find the one fit that gets you both under the covers.', 'רוזי והצעצועים שלה השתלטו על המיטה. מחפשים את הסידור היחיד שמכניס את שניכם מתחת לשמיכה.')],
+  [t('The Ultimate Sprawl', 'ההשתרעות הגדולה'), t('The final night', 'הלילה האחרון'),
+    t('Eight poses each and one way to fit. Good luck, and sweet dreams.', 'שמונה תנוחות לכל אחד ורק דרך אחת להסתדר. בהצלחה, וחלומות מתוקים.')],
 ];
 
 function shuffle<T>(arr: T[], rnd: () => number): T[] {
@@ -357,6 +372,18 @@ function dogPoseName(n: number) {
   return 'starfish';
 }
 
+function texts(id: number) {
+  const night = t(`Night ${id}`, `לילה ${id}`);
+  const [name, subtitle, storyNote] = TITLES[id - 1] || [night, '', ''];
+  return { title: TITLES[id - 1] ? `${night}: ${name}` : night, name, subtitle, storyNote };
+}
+
+/** A saved night keeps its layout, but its words follow the language chosen now. */
+export function relabel(l: PuzzleLevel): PuzzleLevel {
+  const poses = (list: Pose[]) => list.map((p) => ({ ...p, name: POSE_LIBRARY.find((q) => q.id === p.id)?.name ?? p.name }));
+  return { ...l, ...texts(l.id), boyfriendPoses: poses(l.boyfriendPoses), girlfriendPoses: poses(l.girlfriendPoses) };
+}
+
 function tryGenerate(id: number, d: Difficulty, rnd: () => number): PuzzleLevel | null {
   const { rows, cols } = d;
   const usable = POSE_LIBRARY.filter((p) => p.height <= rows && p.width <= cols);
@@ -418,12 +445,9 @@ function tryGenerate(id: number, d: Difficulty, rnd: () => number): PuzzleLevel 
   // The starting poses must not already solve it.
   if (solvablePairs.some(([i, j]) => i === 0 && j === 0)) return null;
 
-  const [title, subtitle, storyNote] = TITLES[id - 1] || [`Night ${id}`, '', ''];
   return {
     id,
-    title: `Night ${id}: ${title}`,
-    subtitle,
-    storyNote,
+    ...texts(id),
     rows,
     cols,
     dogCells: dog,

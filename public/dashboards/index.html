@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,14 +7,15 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Dashboard Directory</title>
+<script src="./shared/language.js"></script>
 <link rel="stylesheet" href="./shared/dashboard.css">
 <link rel="stylesheet" href="./shared/directory.css">
 <script type="module" src="./shared/directory.js"></script>
 </head>
 <body><main class="shell">
-<header class="hero"><div class="kicker">PRIVATE WORKSPACE</div><h1>Dashboards</h1><p>Pick a dashboard. Each one asks you to sign in before showing your data.</p></header>
-<nav aria-label="Dashboards" class="cards directory">
-<div class="item directory-card" data-await="finance"><span class="kicker">MONEY</span><strong>Finance</strong><span>Recorded income, spending and balances.</span><span class="availability">Not available here yet</span><a class="open-label" href="./finance/" hidden>Open finance dashboard <span aria-hidden="true">→</span></a></div>
-<div class="item directory-card" data-await="jobs"><span class="kicker">JOB SEARCH</span><strong>Jobs</strong><span>Roles, applications, replies and packets.</span><span class="availability">Not available here yet</span><a class="open-label" href="./jobs/" hidden>Open jobs dashboard <span aria-hidden="true">→</span></a></div>
+<header class="hero"><div class="kicker" data-he="אזור פרטי">PRIVATE WORKSPACE</div><h1 data-he="דשבורדים">Dashboards</h1><p data-he="בוחרים דשבורד. כל אחד מהם מבקש כניסה לפני שהוא מציג נתונים.">Pick a dashboard. Each one asks you to sign in before showing your data.</p></header>
+<nav aria-label="Dashboards" data-he-label="דשבורדים" class="cards directory">
+<div class="item directory-card" data-await="finance"><span class="kicker" data-he="כסף">MONEY</span><strong data-he="כספים">Finance</strong><span data-he="הכנסות, הוצאות ויתרות שנרשמו. הדף עצמו באנגלית.">Recorded income, spending and balances.</span><span class="availability" data-he="עוד לא זמין כאן">Not available here yet</span><a class="open-label" href="./finance/" hidden><span data-he="לדשבורד הכספי">Open finance dashboard</span> <span aria-hidden="true" data-he="←">→</span></a></div>
+<div class="item directory-card" data-await="jobs"><span class="kicker" data-he="חיפוש עבודה">JOB SEARCH</span><strong data-he="משרות">Jobs</strong><span data-he="משרות, הגשות, תשובות ומסמכים.">Roles, applications, replies and packets.</span><span class="availability" data-he="עוד לא זמין כאן">Not available here yet</span><a class="open-label" href="./jobs/" hidden><span data-he="לדשבורד המשרות">Open jobs dashboard</span> <span aria-hidden="true" data-he="←">→</span></a></div>
 </nav>
 </main></body></html>

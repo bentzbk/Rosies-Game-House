@@ -9,6 +9,8 @@ import { Play, savedRun, saveCheckpoint } from './Play';
 import { setMuted, stopHiss } from './sound';
 import { CSS } from './styles';
 import { SocialPostButton } from '../../shared/socialPost';
+import { extra } from '../../shared/extras';
+import { isHebrew, t } from '../../shared/kidsMode';
 
 /** Per-level records: best time (s) and best stars. */
 type Records = Record<string, { t: number; stars: number }>;
@@ -57,7 +59,7 @@ export default function Game({ onExit }: GameProps) {
   return (
     <div className="g-gas-leak">
       <style>{CSS}</style>
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&display=swap" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Rubik:wght@500;700;900&display=swap" />
       {screen === 'start' && (
         <StartScreen
           onExit={onExit}
@@ -90,18 +92,18 @@ export default function Game({ onExit }: GameProps) {
         <div className="gl-screen">
           <TopBar onExit={onExit} muted={muted} toggleMute={toggleMute} title="" />
           <div className="gl-center">
-            <h1 className="gl-title">ALL AIRED OUT!</h1>
-            <p className="gl-text">You beat all {LEVELS.length} levels. Bentzi lives to light another one.</p>
+            <h1 className="gl-title">{t('ALL AIRED OUT!', 'הבית נקי מגז!')}</h1>
+            <p className="gl-text">{t(`You beat all ${LEVELS.length} levels.`, `עברתם את כל ${LEVELS.length} השלבים.`)} {extra('gas-done', t('Bentzi can finally make a wish.', 'בנצי יכול סוף סוף להביע משאלה.'))}</p>
             <MiniScene mood="relieved" />
             <p className="gl-text">
-              Best: <b>{best}</b> levels
+              {t('Best:', 'שיא:')} <b>{best}</b> {t('levels', 'שלבים')}
             </p>
             <div className="gl-row">
               <button className="gl-btn gl-btn-go" onClick={() => { setResume(savedRun()); setScreen('start'); }}>
-                LEVELS
+                {t('LEVELS', 'שלבים')}
               </button>
               <button className="gl-btn" onClick={onExit}>
-                MAP
+                {t('MAP', 'מפה')}
               </button>
               <SocialPostButton className="gl-btn" />
             </div>
@@ -117,7 +119,7 @@ function TopBar({ onExit, muted, toggleMute, title }: { onExit: () => void; mute
     <div className="gl-top">
       <ExitButton onExit={onExit} className="gl-exit" />
       <div className="gl-top-title">{title}</div>
-      <button className="gl-mute" onClick={toggleMute} aria-label={muted ? 'Sound on' : 'Mute'}>
+      <button className="gl-mute" onClick={toggleMute} aria-label={muted ? t('Sound on', 'להפעיל צליל') : t('Mute', 'להשתיק')}>
         {muted ? '🔇' : '🔊'}
       </button>
     </div>
@@ -126,7 +128,7 @@ function TopBar({ onExit, muted, toggleMute, title }: { onExit: () => void; mute
 
 function MiniScene({ mood }: { mood: 'chill' | 'relieved' | 'worried' }) {
   return (
-    <svg viewBox={`${X0 - 10} ${Y0 + 60} ${CELL * 5 + 20} ${CELL * 2.6}`} className="gl-mini">
+    <svg viewBox={`${X0 - 10} ${Y0 + 60} ${CELL * 5 + 20} ${CELL * 2.6}`} className="gl-mini" direction="ltr">
       <Defs />
       <rect x={X0 - 10} y={Y0 + 60} width={CELL * 5 + 20} height={CELL * 3} fill="url(#gl-tiles)" rx="8" />
       <SofaSet pieces={[{ kind: 'sofa', r: 2, c: 0, w: 3, h: 1 }]} rosie={{ r: 2, c: 0 }} />
@@ -153,25 +155,31 @@ function StartScreen({ onExit, unlocked, best, records, resumeLevel, onPlay, mut
     <div className="gl-screen">
       <TopBar onExit={onExit} muted={muted} toggleMute={toggleMute} title="" />
       <div className="gl-center">
-        <h1 className="gl-title">GAS LEAK!</h1>
+        <h1 className="gl-title">{t('GAS LEAK!', 'דליפת גז!')}</h1>
         <MiniScene mood="worried" />
         <p className="gl-text">
-          Gas is leaking from the kitchen and Bentzi just lit up! The leak starts after a 3-2-1. Tap to place fans, aim them and set their
-          power while the gas flows, and blow it out of an open window or door before it reaches him.
+          {extra('gas-intro', t(
+            'Gas is leaking from the kitchen and Bentzi just lit his birthday candle!',
+            'גז דולף מהמטבח, ובנצי בדיוק הדליק נר יום הולדת!',
+          ))}{' '}
+          {t(
+            'The leak starts after a 3-2-1. Tap to place fans, aim them and set their power while the gas flows, and blow it out of an open window or door before it reaches him.',
+            'הדליפה מתחילה אחרי ספירה לאחור. נוגעים ברצפה כדי להניח מאווררים, מכוונים אותם וקובעים את העוצמה בזמן שהגז זורם, ומעיפים אותו החוצה מחלון או מדלת פתוחים לפני שהוא מגיע אליו.',
+          )}
         </p>
         <button className="gl-btn gl-btn-go gl-btn-big" onClick={() => onPlay(resumeLevel ?? unlocked - 1)}>
-          {resumeLevel === null ? `PLAY · LEVEL ${unlocked}` : `CONTINUE · LEVEL ${resumeLevel + 1}`}
+          {resumeLevel === null ? t(`PLAY · LEVEL ${unlocked}`, `לשחק · שלב ${unlocked}`) : t(`CONTINUE · LEVEL ${resumeLevel + 1}`, `ממשיכים · שלב ${resumeLevel + 1}`)}
         </button>
         <div className="gl-levels">
           {LEVELS.map((l, i) => (
-            <button key={l.id} className="gl-chip" disabled={i >= unlocked} onClick={() => onPlay(i)} aria-label={`Level ${l.id}`}>
+            <button key={l.id} className="gl-chip" disabled={i >= unlocked} onClick={() => onPlay(i)} aria-label={t(`Level ${l.id}`, `שלב ${l.id}`)}>
               {i >= unlocked ? '🔒' : l.id}
               {records[l.id] && <span className="gl-chip-stars">{'★'.repeat(records[l.id].stars)}</span>}
             </button>
           ))}
         </div>
         <p className="gl-text gl-small">
-          Best: <b>{best}</b> {best === 1 ? 'level' : 'levels'} cleared · <b>{totalStars}</b>/{LEVELS.length * 3} ★
+          {isHebrew() ? <>שלבים שעברתם: <b>{best}</b></> : <>Best: <b>{best}</b> {best === 1 ? 'level' : 'levels'} cleared</>} · <span dir="ltr"><b>{totalStars}</b>/{LEVELS.length * 3} ★</span>
         </p>
       </div>
     </div>

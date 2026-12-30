@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { PuzzleLevel, Pose, poseCellsAt } from '../utils/puzzle';
 import { ObstacleIcon } from './ObstacleIcon';
 import { DogFigure, PersonFigure, S } from './Figures';
+import { t } from '../shared/kidsMode';
 
 export type PersonId = 'boyfriend' | 'girlfriend';
 
@@ -87,7 +88,7 @@ export function Bed({ level, placed, grumpiness, onPersonTap, shakeKey, gridRef,
   const freeCells = allCells.filter((c) => !taken.has(`${c.r},${c.c}`));
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block select-none" style={{ maxHeight: 'min(44vh, 430px)', margin: '0 auto', touchAction: 'manipulation' }} role="img" aria-label="The bed">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block select-none" style={{ maxHeight: 'min(44vh, 430px)', margin: '0 auto', touchAction: 'manipulation' }} role="img" aria-label={t('The bed', 'המיטה')}>
       {/* Headboard: stepped pixel arch in shiny purple */}
       <g shapeRendering="crispEdges">
         {[
@@ -237,7 +238,7 @@ export function Bed({ level, placed, grumpiness, onPersonTap, shakeKey, gridRef,
                 animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1.2, 1, 1], y: [0, -12, -24, -36] }}
                 transition={{ duration: 1.6 }}
               >
-                PFFRT!
+                {t('PFFRT!', 'פררררט!')}
               </motion.text>
             ))}
           </g>

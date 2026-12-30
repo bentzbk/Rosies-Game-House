@@ -1,3 +1,4 @@
+import { t } from '../../shared/kidsMode';
 import { COLS, E, N, ROWS, S, W, type Cell, type Furniture, type FurnitureKind, type Level } from './sim';
 
 const KINDS: Record<string, FurnitureKind> = {
@@ -80,8 +81,8 @@ export function level(d: Draft): Level {
 export const LEVELS: Level[] = [
   level({
     id: 1,
-    name: 'First Whiff',
-    tip: 'Gas keeps going straight. Blow it up, then left out of the window.',
+    name: t('First Whiff', 'ריח ראשון'),
+    tip: t('Gas keeps going straight. Blow it up, then left out of the window.', 'הגז ממשיך ישר. מעיפים אותו למעלה, ואז שמאלה והחוצה מהחלון.'),
     open: ALL,
     fans: 2,
     pace: { startMs: 2000, minMs: 800 },
@@ -102,8 +103,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 2,
-    name: 'Down Low',
-    tip: 'Any open window or door will do.',
+    name: t('Down Low', 'הכי למטה'),
+    tip: t('Any open window or door will do.', 'כל חלון פתוח או דלת פתוחה יספיקו.'),
     open: ALL,
     fans: 2,
     ac: null,
@@ -123,8 +124,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 3,
-    name: 'Window Stuck',
-    tip: 'The top window is jammed. Weave the gas through the room.',
+    name: t('Window Stuck', 'חלון תקוע'),
+    tip: t('The top window is jammed. Weave the gas through the room.', 'החלון העליון נתקע. מעבירים את הגז בזיגזג דרך החדר.'),
     open: { window: false, door: true, acWindow: true },
     fans: 3,
     ac: null,
@@ -144,8 +145,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 4,
-    name: 'Back Door',
-    tip: 'Only the door is open.',
+    name: t('Back Door', 'הדלת האחורית'),
+    tip: t('Only the door is open.', 'רק הדלת פתוחה.'),
     open: DOOR,
     fans: 4,
     ac: null,
@@ -165,8 +166,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 5,
-    name: 'Namaste',
-    tip: "Shai's doing yoga... with a candle! Bentzi's out, so keep the gas off that flame. The AC blows out of its window.",
+    name: t('Namaste', 'נמסטה'),
+    tip: t("Shai's doing yoga... with a candle! Bentzi's out, so keep the gas off that flame. The AC blows out of its window.", 'שי עושה יוגה... עם נר! בנצי לא בבית, אז העיקר שהגז לא יגיע ללהבה. המזגן נושף החוצה מהחלון שלו.'),
     open: ACW,
     fans: 3,
     ac: { dir: W, s: 3 },
@@ -186,8 +187,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 6,
-    name: 'Ceiling Fan',
-    tip: 'The ceiling fan swirls air clockwise. Use it, or beat it with a strong fan.',
+    name: t('Ceiling Fan', 'מאוורר תקרה'),
+    tip: t('The ceiling fan swirls air clockwise. Use it, or beat it with a strong fan.', 'מאוורר התקרה מסובב את האוויר עם כיוון השעון. נעזרים בו, או מנצחים אותו עם מאוורר חזק.'),
     open: DOOR,
     fans: 3,
     ac: null,
@@ -207,8 +208,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 7,
-    name: 'Cold Front',
-    tip: 'Now the AC blows INTO the room and its window is shut.',
+    name: t('Cold Front', 'חזית קרה'),
+    tip: t('Now the AC blows INTO the room and its window is shut.', 'עכשיו המזגן נושף לתוך החדר, והחלון שלו סגור.'),
     open: TOP,
     fans: 4,
     ac: { dir: E, s: 3 },
@@ -228,8 +229,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 8,
-    name: 'Candle Maze',
-    tip: "Shai's candle again. Squeeze the gas past the furniture, away from the flame.",
+    name: t('Candle Maze', 'מבוך הנר'),
+    tip: t("Shai's candle again. Squeeze the gas past the furniture, away from the flame.", 'שוב הנר של שי. מעבירים את הגז בין הרהיטים, רחוק מהלהבה.'),
     open: DOOR,
     fans: 4,
     ac: null,
@@ -249,8 +250,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 9,
-    name: 'Double Swirl',
-    tip: 'Two ceiling fans. Go around them, or punch straight through.',
+    name: t('Double Swirl', 'מערבולת כפולה'),
+    tip: t('Two ceiling fans. Go around them, or punch straight through.', 'שני מאווררי תקרה. עוקפים אותם, או פורצים ישר דרכם.'),
     open: ACW,
     fans: 4,
     ac: null,
@@ -270,8 +271,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 10,
-    name: 'Hot Box',
-    tip: "Both of them home: Bentzi's joint AND Shai's candle. AC blowing in, only the door.",
+    name: t('Full House', 'בית מלא'),
+    tip: t("Both of them home: Bentzi's cupcake AND Shai's candle. AC blowing in, only the door.", 'שניהם בבית: גם הקאפקייק של בנצי וגם הנר של שי. המזגן נושף פנימה, ורק הדלת פתוחה.'),
     open: DOOR,
     fans: 5,
     ac: { dir: E, s: 2 },
@@ -291,8 +292,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 11,
-    name: 'Rush Hour',
-    tip: "Joint, candle, AC and a ceiling fan. Only the top window is open.",
+    name: t('Rush Hour', 'שעת עומס'),
+    tip: t("Cupcake, candle, AC and a ceiling fan. Only the top window is open.", 'קאפקייק, נר, מזגן ומאוורר תקרה. רק החלון העליון פתוח.'),
     open: TOP,
     fans: 5,
     ac: { dir: N, s: 2 },
@@ -312,8 +313,8 @@ export const LEVELS: Level[] = [
   }),
   level({
     id: 12,
-    name: 'Last Joint',
-    tip: "Everyone's home and everything's on. Every fan counts.",
+    name: t('Last Candle', 'הנר האחרון'),
+    tip: t("Everyone's home and everything's on. Every fan counts.", 'כולם בבית והכול דולק. כל מאוורר קובע.'),
     open: ACW,
     fans: 5,
     ac: { dir: E, s: 1 },

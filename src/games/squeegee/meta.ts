@@ -6,6 +6,6 @@ export const meta: GameMeta = {
   title: t('Squeegee Survival', 'מגב ההצלה'),
   room: 'bathroom',
   spot: 'bathroom-floor',
-  blurb: t('Squeegee the flood back to the drain. Keep the shelves dry!', 'דוחפים את המים עם המגב אל הניקוז. שומרים על המדפים יבשים!'),
+  blurb: t('Squeegee the flood back to the drain. Keep the shelves dry!', 'דוחפים את המים עם המגב אל הניקוז. לא נותנים למדפים להירטב!'),
   status: 'ready',
 };

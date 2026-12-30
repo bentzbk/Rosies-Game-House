@@ -1,46 +1,35 @@
 /**
- * Time-out trivia for Tidy the Closet. Each question has three answers; the first is the right
- * one and the gate shuffles them. Add more freely: ids must be unique and stay stable.
+ * Time-out trivia (Tidy the Closet, and solo Slugs and yard race). Each question has three answers; the first is the
+ * right one and the gate shuffles them. Everyone gets these, children too, so keep every question friendly.
+ * Add more freely: ids must be unique and stay stable.
  */
+import { t } from './kidsMode';
+
 export interface TriviaQuestion { id: string; q: string; answers: [string, string, string] }
 
 export const TRIVIA: TriviaQuestion[] = [
-  { id: 'doggy', q: 'In doggy style, where is the bottom?', answers: ['On all fours, getting fucked from behind', 'Flat on his back with his legs up', 'Standing on the bed, facing the wall'] },
-  { id: 'reverse-cowboy', q: "In reverse cowboy, the bottom rides his top's cock while facing...", answers: ["The top's feet", "The top's face", 'The ceiling'] },
-  { id: '69', q: 'What does "69" mean?', answers: ["Sucking each other's cocks at the same time", 'Fucking for 69 minutes straight', 'A position for three guys'] },
-  { id: 'spooning', q: 'What is spooning?', answers: ['Both on your sides, the top fucking him from behind', 'Both standing, face to face', 'Feeding each other dessert in bed'] },
-  { id: 'piledriver', q: 'In the piledriver, the bottom is...', answers: ['On his upper back, ass in the air, legs over his head', "Sitting in the top's lap", 'Lying on his stomach, legs together'] },
-  { id: 'cowboy', q: "In cowboy, who's on top?", answers: ["The bottom, riding the top's cock face to face", 'The top, kneeling behind him', 'Nobody, both are standing'] },
-  { id: 'prone-bone', q: 'In "prone bone", the bottom is...', answers: ['Flat on his stomach, getting fucked from behind', 'On his back with his legs on the top\'s shoulders', 'Kneeling upright'] },
-  { id: 'lotus', q: 'What is the lotus?', answers: ["The top sits cross-legged, the bottom sits on his cock facing him", 'Both lying head to toe', 'A yoga class you do before sex'] },
-  { id: 'flip-flop', q: 'What is a "flip-flop"?', answers: ['Taking turns: each guy tops and then bottoms', 'Fucking in the shower', 'A beach shoe you keep on in bed'] },
-  { id: 'pillow-princess', q: 'What is a "pillow princess"?', answers: ['Someone who lies back and receives without giving back', 'A guy who needs five pillows to sleep', 'The top who does all the work'] },
-  { id: 'power-bottom', q: 'What is a "power bottom"?', answers: ['A bottom who takes charge and sets the pace', 'A top who never stops', 'A guy who only watches'] },
-  { id: 'versatile', q: 'What does "vers" (versatile) mean?', answers: ['He both tops and bottoms', 'He only tops', 'He only bottoms'] },
-  { id: 'edging', q: 'What is edging?', answers: ['Getting right to the edge of coming, then stopping, over and over', 'Fucking on the edge of the bed', 'Shaving your pubes into a neat line'] },
-  { id: 'rimming', q: 'What is rimming?', answers: ["Licking your partner's ass", 'Polishing hubcaps', 'Walking along the edge of the bed'] },
-  { id: 'frotting', q: 'What is frotting?', answers: ['Rubbing cocks together, no penetration', 'Ironing your shirts', 'A Dutch pastry'] },
-  { id: 'docking', q: 'What is docking?', answers: ["Pulling one guy's foreskin over the other's cock head", 'Parking a boat', 'Charging your phone in bed'] },
-  { id: 'prostate', q: 'Where is the prostate?', answers: ['A few centimeters inside the ass, toward the belly', 'Behind the knee', 'Outside, just under the balls'] },
-  { id: 'snowballing', q: 'What is snowballing?', answers: ['Passing cum from mouth to mouth after a blowjob', 'A ski trip', 'A pyramid scheme'] },
-  { id: 'bareback', q: 'What does "bareback" mean?', answers: ['Anal sex without a condom', 'Riding a horse with no saddle', 'Going shirtless at the gym'] },
-  { id: 'fisting', q: 'What is fisting?', answers: ["Putting a whole hand inside your partner's ass", 'A boxing workout', 'A very firm handshake'] },
-  { id: 'taint', q: 'Where is the taint?', answers: ['The skin between the balls and the ass', 'A stain on the sheets', 'Behind the ear'] },
-  { id: 'prep', q: 'What is PrEP?', answers: ['A pill (or shot) that protects against HIV', 'A pre-workout drink', 'Meal prep for the week'] },
-];
-
-/** Kids mode (?kids=1) questions: friendly animal / house trivia in Hebrew, nothing rude. */
-export const KIDS_TRIVIA: TriviaQuestion[] = [
-  { id: 'kids-dog-sound', q: 'איזה קול עושה כלב?', answers: ['הב הב!', 'מיאו!', 'מווו!'] },
-  { id: 'kids-rabbit-food', q: 'מה ארנבים אוהבים לאכול?', answers: ['גזר', 'פיצה', 'גלידה'] },
-  { id: 'kids-turtle', q: 'מה הצב נושא על הגב?', answers: ['שריון', 'תיק גב', 'כובע'] },
-  { id: 'kids-legs', q: 'כמה רגליים יש לכלב?', answers: ['ארבע', 'שתיים', 'שש'] },
-  { id: 'kids-sun', q: 'באיזה צבע השמש בשמיים?', answers: ['צהוב', 'סגול', 'ירוק'] },
-  { id: 'kids-closet', q: 'איפה שמים חולצות כשמסדרים?', answers: ['בארון', 'במקרר', 'מתחת למיטה'] },
-  { id: 'kids-rain', q: 'מה נופל מהעננים כשיש גשם?', answers: ['טיפות מים', 'בננות', 'גרביים'] },
-  { id: 'kids-cat', q: 'איזה קול עושה חתול?', answers: ['מיאו!', 'הב הב!', 'גע גע!'] },
-  { id: 'kids-duck', q: 'איזה קול עושה ברווז?', answers: ['גע גע!', 'שאגה!', 'מההה!'] },
-  { id: 'kids-apple', q: 'באיזה צבע יכול להיות תפוח?', answers: ['אדום', 'כחול', 'שחור'] },
-  { id: 'kids-moon', q: 'מה רואים בשמיים בלילה?', answers: ['את הירח', 'את השמש', 'עפיפון קשת'] },
-  { id: 'kids-bone', q: 'איזה פינוק רוזי הכלבה אוהבת?', answers: ['עצם', 'נעל', 'גרב'] },
+  { id: 'bone', q: t('Which treat does Rosie like best?', 'איזה פינוק רוזי הכי אוהבת?'), answers: [t('A bone', 'עצם'), t('A shoe', 'נעל'), t('An umbrella', 'מטרייה')] },
+  { id: 'turtle', q: t('What does a turtle carry on its back?', 'מה הצב נושא על הגב?'), answers: [t('Its shell', 'שריון'), t('A backpack', 'תיק גב'), t('A sofa', 'ספה')] },
+  { id: 'legs-spider', q: t('How many legs does a spider have?', 'כמה רגליים יש לעכביש?'), answers: [t('Eight', 'שמונה'), t('Six', 'שש'), t('Ten', 'עשר')] },
+  { id: 'octopus', q: t('How many arms does an octopus have?', 'כמה זרועות יש לתמנון?'), answers: [t('Eight', 'שמונה'), t('Four', 'ארבע'), t('Twelve', 'שתים־עשרה')] },
+  { id: 'closet', q: t('Where do clean shirts go when you tidy up?', 'איפה שמים חולצות נקיות כשמסדרים?'), answers: [t('In the closet', 'בארון'), t('In the fridge', 'במקרר'), t('Under the bed', 'מתחת למיטה')] },
+  { id: 'planet', q: t('Which planet is closest to the Sun?', 'איזה כוכב לכת הכי קרוב לשמש?'), answers: [t('Mercury', 'חמה'), t('Mars', 'מאדים'), t('Saturn', 'שבתאי')] },
+  { id: 'purple', q: t('What do you get when you mix blue and red?', 'איזה צבע מקבלים כשמערבבים כחול ואדום?'), answers: [t('Purple', 'סגול'), t('Green', 'ירוק'), t('Orange', 'כתום')] },
+  { id: 'chess-start', q: t('Which colour moves first in chess?', 'איזה צבע מתחיל בשחמט?'), answers: [t('White', 'לבן'), t('Black', 'שחור'), t('Whoever is hungrier', 'מי שיותר רעב')] },
+  { id: 'chess-knight', q: t('Which chess piece can jump over others?', 'איזה כלי שחמט יכול לקפוץ מעל כלים אחרים?'), answers: [t('The knight', 'הפרש'), t('The rook', 'הצריח'), t('The bishop', 'הרץ')] },
+  { id: 'slug-snail', q: t('What does a snail have that a slug has not?', 'מה יש לחילזון ואין לחשופית?'), answers: [t('A big shell', 'קונכייה גדולה'), t('Wings', 'כנפיים'), t('Shoes', 'נעליים')] },
+  { id: 'cat-purr', q: t('What is it called when a cat hums happily?', 'איך קוראים לזמזום של חתול מרוצה?'), answers: [t('Purring', 'גרגור'), t('Barking', 'נביחה'), t('Quacking', 'געגוע')] },
+  { id: 'rabbit-baby', q: t('How does a bunny get around?', 'איך ארנב מתקדם?'), answers: [t('It hops', 'בקפיצות'), t('It slithers', 'בזחילה'), t('By bus', 'באוטובוס')] },
+  { id: 'jaffa-orange', q: t('Which fruit made Jaffa famous?', 'איזה פרי פרסם את יפו בעולם?'), answers: [t('The orange', 'התפוז'), t('The banana', 'הבננה'), t('The apple', 'התפוח')] },
+  { id: 'jaffa-sea', q: t('Which sea is next to Jaffa?', 'איזה ים נמצא ליד יפו?'), answers: [t('The Mediterranean', 'הים התיכון'), t('The Red Sea', 'ים סוף'), t('The Dead Sea', 'ים המלח')] },
+  { id: 'challah', q: t('What is challah?', 'מה זו חלה?'), answers: [t('Braided bread', 'לחם קלוע'), t('A kind of soup', 'סוג של מרק'), t('A dance', 'ריקוד')] },
+  { id: 'candles', q: t('How many candles are lit on the last night of Hanukkah, with the shamash?', 'כמה נרות דולקים בערב האחרון של חנוכה, כולל השמש?'), answers: [t('Nine', 'תשעה'), t('Seven', 'שבעה'), t('Twelve', 'שנים־עשר')] },
+  { id: 'hummus', q: t('What is hummus made from?', 'ממה מכינים חומוס?'), answers: [t('Chickpeas', 'מגרגירי חומוס'), t('Potatoes', 'מתפוחי אדמה'), t('Rice', 'מאורז')] },
+  { id: 'dog-nose', q: t('What can dogs do far better than people?', 'מה כלבים עושים הרבה יותר טוב מבני אדם?'), answers: [t('Smell', 'מריחים'), t('Count', 'סופרים'), t('Fold laundry', 'מקפלים כביסה')] },
+  { id: 'honey', q: t('Who makes honey?', 'מי מייצר דבש?'), answers: [t('Bees', 'דבורים'), t('Ants', 'נמלים'), t('Butterflies', 'פרפרים')] },
+  { id: 'days', q: t('How many days are there in a leap year?', 'כמה ימים יש בשנה מעוברת לועזית?'), answers: ['366', '365', '360'] },
+  { id: 'ice', q: t('What does water turn into when it freezes?', 'למה הופכים מים כשהם קופאים?'), answers: [t('Ice', 'לקרח'), t('Steam', 'לאדים'), t('Juice', 'למיץ')] },
+  { id: 'triangle', q: t('How many sides does a triangle have?', 'כמה צלעות יש למשולש?'), answers: [t('Three', 'שלוש'), t('Four', 'ארבע'), t('Five', 'חמש')] },
+  { id: 'whale', q: t('What is the biggest animal in the world?', 'מה החיה הגדולה בעולם?'), answers: [t('The blue whale', 'הלווייתן הכחול'), t('The elephant', 'הפיל'), t('Rosie after dinner', 'רוזי אחרי ארוחת ערב')] },
+  { id: 'pyramids', q: t('In which country is the Great Pyramid of Giza?', 'באיזו מדינה נמצאת הפירמידה הגדולה של גיזה?'), answers: [t('Egypt', 'מצרים'), t('Greece', 'יוון'), t('Italy', 'איטליה')] },
 ];

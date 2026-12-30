@@ -18,16 +18,16 @@ export const DANGER_Y = DANGER_ROWS * RH;
 export const LAUNCH = { x: COLS / 2, y: 13.4 / K };
 /** Projectile centre to item centre distance that counts as a hit (a little under 1 to be forgiving). */
 const R_HIT = 0.8;
-/** The thong knocks down every item within this distance of where it lands. */
-const THONG_REACH = 2.05;
+/** The bonus item knocks down every item within this distance of where it lands. */
+const BONUS_REACH = 2.05;
 const GRID_ROWS = 28;
-/** Removing this many items with one throw earns a thong. */
-export const THONG_COMBO = 6;
+/** Removing this many items with one throw earns a bonus item. */
+export const BONUS_COMBO = 6;
 
 export const EMPTY = -1;
-/** Item types 0..4; the bonus thong is a separate value that never sits in the grid. */
-export const THONG = 9;
-export const ITEM_NAMES = ['shirt', 'jeans', 'sock', 'towel', 'boxers'] as const;
+/** Item types 0..4; the bonus item is a separate value that never sits in the grid. */
+export const BONUS = 9;
+export const ITEM_NAMES = ['shirt', 'jeans', 'sock', 'towel', 'swim shorts'] as const;
 
 export interface LevelDef {
   /** Number of clothing types in play (3..5). */
@@ -42,12 +42,12 @@ export interface LevelDef {
 }
 
 const LEVELS: LevelDef[] = [
-  { types: 3, rows: 5, dropEvery: 8, clump: 0.3, name: t('Sunday morning', 'בוקר יום ראשון') },
+  { types: 3, rows: 5, dropEvery: 8, clump: 0.3, name: t('Sunday morning', 'שבת בבוקר') },
   { types: 3, rows: 6, dropEvery: 8, clump: 0.25, name: t('After the gym', 'אחרי האימון') },
   { types: 3, rows: 7, dropEvery: 8, clump: 0.2, name: t('Laundry day', 'יום כביסה') },
   { types: 4, rows: 6, dropEvery: 7, clump: 0.3, name: t('Towel avalanche', 'מפולת מגבות') },
   { types: 4, rows: 8, dropEvery: 7, clump: 0.25, name: t('Sock mountain', 'הר גרביים') },
-  { types: 4, rows: 9, dropEvery: 7, clump: 0.2, name: t('Guests are coming', 'האורחים באים') },
+  { types: 4, rows: 9, dropEvery: 7, clump: 0.2, name: t('Guests are coming', 'אורחים בדרך') },
 ];
 
 /** Level i (zero-based). Past the table the pile keeps growing and the rod drops sooner. */
@@ -60,7 +60,7 @@ export function levelDef(i: number): LevelDef {
     dropEvery: Math.max(4, 6 - Math.floor(k / 3)),
    
     clump: 0.2,
-    name: t(`Closet chaos #${k + 1}`, `בלאגן בארון מספר ${k + 1}`),
+    name: t(`Closet chaos #${k + 1}`, `בלגן מספר ${k + 1} בארון`),
   };
 }
 
@@ -225,7 +225,7 @@ export function snapCell(g: Grid, drop: number, p: Pt): Cell | null {
 export interface Removed extends Cell { t: number }
 export interface Impact {
   placed: Cell | null;
-  /** Items folded away by a match (or knocked down by the thong). */
+  /** Items folded away by a match (or knocked down by the bonus item). */
   popped: Removed[];
   /** Items left hanging from nothing, which fall to the floor for Rosie. */
   dropped: Removed[];
@@ -271,9 +271,9 @@ function cluster(g: Grid, start: Cell): Cell[] {
 export function resolve(g: Grid, drop: number, tr: Trace, t: number): Impact {
   const popped: Removed[] = [];
   let placed: Cell | null = null;
-  if (t === THONG) {
+  if (t === BONUS) {
     forEachItem(g, (r, c, v) => {
-      if (Math.hypot(cellX(r, c) - tr.hit.x, cellY(r, drop) - tr.hit.y) < THONG_REACH) popped.push({ r, c, t: v });
+      if (Math.hypot(cellX(r, c) - tr.hit.x, cellY(r, drop) - tr.hit.y) < BONUS_REACH) popped.push({ r, c, t: v });
     });
   } else if (tr.cell) {
     placed = tr.cell;
@@ -349,13 +349,13 @@ export function stars(st: State): number {
   return st.throws <= p ? 3 : st.throws <= Math.ceil(p * 1.5) ? 2 : 1;
 }
 
-export const POINTS = { pop: 10, drop: 20, thong: 15, combo: 50, star: 250 };
+export const POINTS = { pop: 10, drop: 20, bonus: 15, combo: 50, star: 250 };
 
 export interface ShotResult extends Impact {
   trace: Trace;
   type: number;
   points: number;
-  earnedThong: boolean;
+  earnedBonus: boolean;
   rodDropped: boolean;
   clearBonus: number;
 }
@@ -371,19 +371,19 @@ export function shoot(st: State, angle: number): ShotResult {
   const tr = trace(st.grid, st.drop, angle);
   const imp = resolve(st.grid, st.drop, tr, type);
   const removed = imp.popped.length + imp.dropped.length;
-  let points = imp.dropped.length * POINTS.drop + imp.popped.length * (type === THONG ? POINTS.thong : POINTS.pop);
-  if (removed >= THONG_COMBO) points += POINTS.combo;
+  let points = imp.dropped.length * POINTS.drop + imp.popped.length * (type === BONUS ? POINTS.bonus : POINTS.pop);
+  if (removed >= BONUS_COMBO) points += POINTS.combo;
   st.throws++;
   st.throwsSinceDrop++;
 
-  const earnedThong = type !== THONG && removed >= THONG_COMBO && st.next !== THONG;
+  const earnedBonus = type !== BONUS && removed >= BONUS_COMBO && st.next !== BONUS;
   st.current = st.next;
-  st.next = earnedThong ? THONG : deal(st);
+  st.next = earnedBonus ? BONUS : deal(st);
   // never hand out a type that is no longer in the closet
   const on = typesOnBoard(st.grid);
   if (on.length) {
-    if (st.current !== THONG && !on.includes(st.current)) st.current = deal(st);
-    if (st.next !== THONG && !on.includes(st.next)) st.next = deal(st);
+    if (st.current !== BONUS && !on.includes(st.current)) st.current = deal(st);
+    if (st.next !== BONUS && !on.includes(st.next)) st.next = deal(st);
   }
 
   let rodDropped = false;
@@ -400,5 +400,5 @@ export function shoot(st: State, angle: number): ShotResult {
     if (st.drop + lowestRow(st.grid) >= DANGER_ROWS) st.status = 'lost';
   }
   st.score += points + clearBonus;
-  return { ...imp, trace: tr, type, points, earnedThong, rodDropped, clearBonus };
+  return { ...imp, trace: tr, type, points, earnedBonus, rodDropped, clearBonus };
 }

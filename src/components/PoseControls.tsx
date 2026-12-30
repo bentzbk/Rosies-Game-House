@@ -4,6 +4,11 @@ import { ChevronLeft, ChevronRight, LogOut, Check, Hand } from 'lucide-react';
 import { Pose } from '../utils/puzzle';
 import { LOOKS, PoseShape, S, poseViewBox } from './Figures';
 import type { PersonId } from './Bed';
+import { isHebrew, t } from '../shared/kidsMode';
+
+const he = isHebrew();
+/** Back and forward point the way the language reads. */
+const Back = he ? ChevronRight : ChevronLeft, Forward = he ? ChevronLeft : ChevronRight;
 
 interface Props {
   selected: PersonId | null;
@@ -62,22 +67,22 @@ export function PoseControls(p: Props) {
               className="relative pixel-panel px-1.5 pt-3 pb-2 flex flex-col items-center min-w-0"
               style={{ borderColor: ring, boxShadow: `0 0 0 3px #05030f, 0 0 12px ${ring}, 0 6px 0 3px #05030f` }}
             >
-              <span className="absolute -top-2.5 left-1.5 font-arcade text-[8px] px-1 py-0.5 border-2 border-[#05030f]" style={{ background: ring, color: '#fff' }}>
-                P{n + 1}
+              <span className={`absolute -top-2.5 start-1.5 font-arcade ${he ? 'text-[10px] leading-none px-1.5' : 'text-[8px] px-1'} py-0.5 border-2 border-[#05030f]`} style={{ background: ring, color: '#fff' }}>
+                {t('P', '')}{n + 1}
               </span>
               {/* name + photo */}
               <div className="w-full flex items-center gap-1.5 px-0.5">
                 <img src={p.photos[id]} alt="" className="w-7 h-7 rounded-sm object-cover border-2 shrink-0" style={{ borderColor: ring }} />
-                <span className="font-arcade text-[9px] uppercase truncate">{p.names[id]}</span>
+                <span className={`font-arcade ${he ? 'text-[13px]' : 'text-[9px]'} uppercase truncate`}>{p.names[id]}</span>
                 {!placed && (
-                  <span className="ml-auto font-arcade text-[7px] text-[#8f86d6] whitespace-nowrap">
+                  <span className={`ms-auto font-arcade ${he ? 'text-[10px]' : 'text-[7px]'} text-[#8f86d6] whitespace-nowrap`}>
                     {p.poseIdx[id] + 1}/{p.poses[id].length}
                   </span>
                 )}
                 {placed && (
-                  <span className="ml-auto inline-flex items-center gap-0.5 font-arcade text-[7px] neon-green whitespace-nowrap">
+                  <span className={`ms-auto inline-flex items-center gap-0.5 font-arcade ${he ? 'text-[10px]' : 'text-[7px]'} neon-green whitespace-nowrap`}>
                     <Check className="w-3 h-3" />
-                    BED
+                    {t('BED', 'במיטה')}
                   </span>
                 )}
               </div>
@@ -112,19 +117,19 @@ export function PoseControls(p: Props) {
 
               {/* pose switcher or get-out */}
               {placed ? (
-                <button onClick={() => p.onGetOut(id)} className="arcade-btn btn-yellow w-full h-10 mt-1.5 font-arcade text-[8px] flex items-center justify-center gap-1">
-                  <LogOut className="w-3.5 h-3.5" /> GET OUT
+                <button onClick={() => p.onGetOut(id)} className={`arcade-btn btn-yellow w-full h-10 mt-1.5 font-arcade ${he ? 'text-[12px]' : 'text-[8px]'} flex items-center justify-center gap-1`}>
+                  <LogOut className={`w-3.5 h-3.5 ${he ? '-scale-x-100' : ''}`} /> {t('GET OUT', 'החוצה')}
                 </button>
               ) : (
                 <div className="w-full flex items-center gap-1 mt-1.5">
-                  <button onClick={() => p.onCyclePose(id, -1)} className="arcade-btn btn-pink w-10 h-10 shrink-0 flex items-center justify-center" aria-label={`Previous pose for ${p.names[id]}`}>
-                    <ChevronLeft className="w-6 h-6" strokeWidth={3} />
+                  <button onClick={() => p.onCyclePose(id, -1)} className="arcade-btn btn-pink w-10 h-10 shrink-0 flex items-center justify-center" aria-label={t(`Previous pose for ${p.names[id]}`, `התנוחה הקודמת של ${p.names[id]}`)}>
+                    <Back className="w-6 h-6" strokeWidth={3} />
                   </button>
                   <div className="flex-1 min-w-0 text-center leading-tight">
-                    <div className="font-arcade text-[7px] neon-cyan uppercase leading-[1.5] break-words">{pose.name}</div>
+                    <div className={`font-arcade ${he ? 'text-[11px] leading-tight' : 'text-[7px] leading-[1.5]'} neon-cyan uppercase break-words`}>{pose.name}</div>
                   </div>
-                  <button onClick={() => p.onCyclePose(id, 1)} className="arcade-btn btn-pink w-10 h-10 shrink-0 flex items-center justify-center" aria-label={`Next pose for ${p.names[id]}`}>
-                    <ChevronRight className="w-6 h-6" strokeWidth={3} />
+                  <button onClick={() => p.onCyclePose(id, 1)} className="arcade-btn btn-pink w-10 h-10 shrink-0 flex items-center justify-center" aria-label={t(`Next pose for ${p.names[id]}`, `התנוחה הבאה של ${p.names[id]}`)}>
+                    <Forward className="w-6 h-6" strokeWidth={3} />
                   </button>
                 </div>
               )}
@@ -133,7 +138,7 @@ export function PoseControls(p: Props) {
         })}
       </div>
       <p className="font-pixel text-[12px] text-center text-[#b9b0f5] leading-snug inline-flex items-center justify-center gap-1">
-        <Hand className="w-3.5 h-3.5" /> <span className="blink">DRAG</span> each one onto the bed. Heads on pillows!
+        <Hand className="w-3.5 h-3.5" /> <span className="blink">{t('DRAG', 'גוררים')}</span> {t('each one onto the bed. Heads on pillows!', 'כל אחד אל המיטה. ראש על הכרית!')}
       </p>
     </div>
   );

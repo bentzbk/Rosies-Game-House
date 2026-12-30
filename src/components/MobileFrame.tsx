@@ -2,6 +2,11 @@ import React from 'react';
 import { Volume2, VolumeX, RotateCcw, ChevronLeft, ChevronRight, Maximize, Minimize, Map as MapIcon } from 'lucide-react';
 import { AvatarProfiles } from '../types';
 import { sound } from '../utils/audio';
+import { isHebrew, t } from '../shared/kidsMode';
+
+const he = isHebrew();
+/** Back and forward point the way the language reads. */
+const Back = he ? ChevronRight : ChevronLeft, Forward = he ? ChevronLeft : ChevronRight;
 
 interface MobileFrameProps {
   children: React.ReactNode;
@@ -64,9 +69,9 @@ export function MobileFrame({
       <div className="relative z-[1] w-full max-w-[420px] min-h-screen flex flex-col">
         {/* Marquee */}
         <div className="px-3 pt-3 pb-2 flex items-center justify-between gap-2">
-          <h1 className="font-arcade text-[13px] leading-none marquee-title whitespace-nowrap">BEDTIME PUZZLE</h1>
+          <h1 className="font-arcade text-[13px] leading-none marquee-title whitespace-nowrap">{t('BEDTIME PUZZLE', 'פאזל לפני השינה')}</h1>
           <div className="flex items-center gap-1.5">
-            <IconBtn onClick={onToggleSound} label={soundEnabled ? 'Mute' : 'Sound on'}>
+            <IconBtn onClick={onToggleSound} label={soundEnabled ? t('Mute', 'השתקה') : t('Sound on', 'הפעלת צליל')}>
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-[var(--neon-red)]" />}
             </IconBtn>
             <IconBtn
@@ -74,20 +79,21 @@ export function MobileFrame({
                 onRestartLevel();
                 sound.playPop();
               }}
-              label="Restart this night"
+              label={t('Restart this night', 'להתחיל את הלילה מחדש')}
             >
               <RotateCcw className="w-4 h-4" />
             </IconBtn>
             {onToggleFullscreen && (
-              <IconBtn onClick={onToggleFullscreen} label={isFullscreen ? 'Exit full screen' : 'Full screen'}>
+              <IconBtn onClick={onToggleFullscreen} label={isFullscreen ? t('Exit full screen', 'יציאה ממסך מלא') : t('Full screen', 'מסך מלא')}>
                 {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
               </IconBtn>
             )}
             <button
               onClick={onOpenCustomizer}
-              title="Character photos"
-              aria-label="Character photos"
+              title={t('Character photos', 'התמונות של הדמויות')}
+              aria-label={t('Character photos', 'התמונות של הדמויות')}
               className="arcade-btn btn-dark h-8 px-1 flex items-center -space-x-1.5"
+              dir="ltr"
             >
               {[profiles.boyfriendPhoto || 'assets/avatars/bentzi.jpg', profiles.dogPhoto || 'assets/avatars/rosie.jpg', profiles.girlfriendPhoto || 'assets/avatars/shai.jpg'].map((src, i) => (
                 <img key={i} src={src} alt="" className="w-5 h-5 rounded-sm object-cover border-2 border-[#05030f]" />
@@ -100,24 +106,24 @@ export function MobileFrame({
         {/* Stage switcher */}
         <div className="px-3 flex items-center gap-2">
           {onExit && (
-            <IconBtn onClick={onExit} label="Back to the map" className="btn-dark">
+            <IconBtn onClick={onExit} label={t('Back to the map', 'חזרה למפה')} className="btn-dark">
               <MapIcon className="w-4 h-4" />
             </IconBtn>
           )}
-          <IconBtn onClick={onPrevLevel} label="Previous night" className="btn-cyan">
-            <ChevronLeft className="w-5 h-5" />
+          <IconBtn onClick={onPrevLevel} label={t('Previous night', 'הלילה הקודם')} className="btn-cyan">
+            <Back className="w-5 h-5" />
           </IconBtn>
-          <button onClick={onOpenLevelSelect} className="flex-1 min-w-0 pixel-panel px-2 py-1.5 text-left active:translate-y-[2px]">
+          <button onClick={onOpenLevelSelect} className="flex-1 min-w-0 pixel-panel px-2 py-1.5 text-start active:translate-y-[2px]">
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-arcade text-[11px] neon-yellow whitespace-nowrap">
-                NIGHT {pad(levelNumber)}<span className="text-[#8f86d6] [text-shadow:none]">/{pad(totalLevels)}</span>
+                {t('NIGHT', 'לילה')} {pad(levelNumber)}<span className="text-[#8f86d6] [text-shadow:none]">/{pad(totalLevels)}</span>
               </span>
-              <span className="font-arcade text-[8px] text-[#8f86d6]">SELECT ▾</span>
+              <span className={`font-arcade ${he ? 'text-[11px]' : 'text-[8px]'} text-[#8f86d6] whitespace-nowrap`}>{t('SELECT ▾', 'בחירה ▾')}</span>
             </div>
-            <div className="font-pixel text-[13px] font-semibold leading-tight truncate text-[#e9e5ff]">{levelTitle.replace(/^Night \d+:\s*/, '')}</div>
+            <div className="font-pixel text-[13px] font-semibold leading-tight truncate text-[#e9e5ff]">{levelTitle}</div>
           </button>
-          <IconBtn onClick={onNextLevel} label="Next night" className="btn-cyan">
-            <ChevronRight className="w-5 h-5" />
+          <IconBtn onClick={onNextLevel} label={t('Next night', 'הלילה הבא')} className="btn-cyan">
+            <Forward className="w-5 h-5" />
           </IconBtn>
         </div>
 

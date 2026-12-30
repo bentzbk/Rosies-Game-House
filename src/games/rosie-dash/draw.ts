@@ -1,6 +1,7 @@
 /** Rosie Dash drawing: themed Jaffa skylines in parallax, checkered ground, loops, springs, bones, cats and Rosie. */
 import { drawHead } from '../pedal-quest/heads';
 import { CHARACTERS } from '../../shared/characters';
+import { isHebrew, t as say } from '../../shared/kidsMode';
 import type { Level, Theme } from './levels';
 import type { Run } from './sim';
 
@@ -144,7 +145,7 @@ export function drawWorld(g: CanvasRenderingContext2D, W: number, H: number, lv:
   // goal gate
   { const gy = lv.ground[Math.floor(lv.length / lv.step)] ?? 0; const px = sx(lv.length), py = sy(gy);
     rect(g, px - s * 0.12, py - s * 4, s * 0.24, s * 4, '#7d4e2a'); rect(g, px + s * 2 - s * 0.12, py - s * 4, s * 0.24, s * 4, '#7d4e2a');
-    rect(g, px - s * 0.2, py - s * 4.2, s * 2.4, s * 0.7, '#e0392d'); g.fillStyle = '#fff'; g.font = `900 ${s * 0.5}px sans-serif`; g.textAlign = 'center'; g.fillText('GOAL', px + s, py - s * 3.65); }
+    rect(g, px - s * 0.2, py - s * 4.2, s * 2.4, s * 0.7, '#e0392d'); g.fillStyle = '#fff'; g.font = `900 ${s * 0.5}px ${isHebrew() ? 'Rubik, ' : ''}sans-serif`; g.textAlign = 'center'; g.direction = isHebrew() ? 'rtl' : 'ltr'; g.fillText(say('GOAL', 'הגענו!'), px + s, py - s * 3.65); }
   // Rosie
   if (!(r.hurt > 0 && Math.floor(t * 14) % 2)) drawRosie(g, sx(r.x), sy(r.y), s, r, t);
 }

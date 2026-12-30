@@ -878,10 +878,10 @@ export function drawFood(g: Ctx, time: number, active: boolean[], highlight: num
       // speech-bubble cue beside the patch
       const mp = pointAt((f.s0 + f.s1) / 2, f.side * (TRACK_W / 2 + 26));
       g.save();
-      g.font = '700 9px "Fredoka", system-ui, sans-serif';
+      g.font = '700 9px "Fredoka", "Rubik", system-ui, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      const w = g.measureText(t('LET GO!', 'לשחרר!')).width + 8;
+      const w = g.measureText(t('LET GO!', 'משחררים!')).width + 8;
       const m = { x: Math.max(WALL + w / 2 + 2, Math.min(WORLD.w - WALL - w / 2 - 2, mp.x)), y: Math.max(WALL + 9, Math.min(WORLD.h - WALL - 9, mp.y)) };
       g.fillStyle = '#fff8ea';
       g.strokeStyle = C.ink;
@@ -890,7 +890,7 @@ export function drawFood(g: Ctx, time: number, active: boolean[], highlight: num
       g.fill();
       g.stroke();
       g.fillStyle = C.ink;
-      g.fillText(t('LET GO!', 'לשחרר!'), m.x, m.y + 0.5);
+      g.fillText(t('LET GO!', 'משחררים!'), m.x, m.y + 0.5);
       g.restore();
     }
   });

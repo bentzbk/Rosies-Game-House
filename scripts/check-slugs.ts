@@ -3,6 +3,7 @@
 import { MAPS, W, H, buildMask } from '../src/games/slugs/maps';
 import { DT, Match, PHASE_MAX, R, SLIME, STEERS, TURN_TIME, USE, WEAPONS, crawl, free, mulberry, playTurn, supported, type TurnLog, type WeaponId } from '../src/games/slugs/sim';
 import { Planner, type Skill } from '../src/games/slugs/ai';
+import { NAMES, TEAMS, WEAPON_NAME } from '../src/games/slugs/actors';
 
 let fails = 0;
 const bad = (m: string) => { fails++; if (fails < 25) console.error('FAIL ' + m); };
@@ -266,6 +267,29 @@ for (const w of WEAPONS) {
   if (q.teams.some((r) => r.length !== 12) || q.holes.some((r) => r[3] > 10 || r[3] < 0) || q.crates.some((r) => r[7] > 10)) bad('an older phone could not read a saved match');
   const f = new Match(m.setup);
   if (!f.load(old) || f.teams[0].ammo.turtle !== 2) bad('a match from before the turtles did not open');
+}
+// Two phones may show the game in different languages (and one may have an older version), so a match must be the same
+// in both: the same number whatever the language, and no words in what is sent. Change SAME only together with the rules.
+{
+  const SAME = [2848512040, 1202562924, 2863518287, 2448533818], sent: string[] = [];
+  if (NAMES.length !== 12) bad(`${NAMES.length} slug names; saved matches count on 12`);
+  MAPS.forEach((map, i) => {
+    const rnd = mulberry(i + 1), m = new Match({ map: map.id, seed: 4321, teams: [{ cpu: false }, { cpu: false }], perTeam: 3, hotseat: false });
+    let sums = 0;
+    for (let k = 0; k < 6 && m.phase !== 'over'; k++) {
+      const turn = m.turn, w = WEAPONS[k * 2 % WEAPONS.length], ang = -Math.PI * Math.round(rnd() * 100) / 100, pow = 0.3 + Math.round(rnd() * 60) / 100;
+      for (let q = 0; q < 40; q++) { m.move(k % 2 ? 1 : -1); m.step(); }
+      m.select(w);
+      if (!m.fire(ang, pow, USE[m.weapon] === 'place' ? { x: 700, y: 90 } : undefined)) m.skip();
+      for (let q = 0; q < 60 * 60 && m.turn === turn && !m.events.some((e) => e.e === 'over'); q++) m.step();
+      sums = (Math.imul(sums, 31) + m.sum()) >>> 0;
+    }
+    sent.push(JSON.stringify([m.save(), m.history]));
+    if (sums !== SAME[i]) bad(`${map.id}: the same turns now give ${sums}, not ${SAME[i]}`);
+  });
+  const words = [...NAMES, ...TEAMS.map((q) => q.name), ...Object.values(WEAPON_NAME), ...MAPS.map((q) => q.name)];
+  for (const q of sent) if (/[\u0590-\u05ff]/.test(q) || words.some((v) => q.includes(`"${v}"`))) bad('a word that is shown to players is sent between phones');
+  console.log('ok   language: a match is the same, and wordless, in English and in Hebrew');
 }
 if (fails) { console.error(`${fails} slugs check(s) failed`); process.exit(1); }
 console.log('slugs OK');

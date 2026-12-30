@@ -9,8 +9,8 @@ export function ExitButton({ onExit, className = '', label }: { onExit: () => vo
   return (
     <button
       onClick={onExit}
-      aria-label={t('Back to the map', 'חזרה למפה')}
-      className={`font-arcade text-[9px] px-2 py-1.5 bg-[#2a3570] text-[#faf6e6] border-2 border-[#faf6e6] active:translate-y-[1px] ${className}`}
+      aria-label={label ?? t('Back to the map', 'חזרה למפה')}
+      className={`font-arcade ${t('text-[9px]', 'text-[11px]')} px-2 py-1.5 bg-[#2a3570] text-[#faf6e6] border-2 border-[#faf6e6] active:translate-y-[1px] ${className}`}
     >
       {t('◀', '▶')} {label ?? t('MAP', 'מפה')}
     </button>

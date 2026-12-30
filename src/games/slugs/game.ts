@@ -2,7 +2,8 @@
  * Slugs on screen: menus, camera, touch aiming, the fight and its effects. Everything is drawn on one canvas and
  * always wide: on an upright phone index.tsx turns it a quarter turn. The rules live in sim.ts; this file only shows and steers them.
  */
-import { isKidsMode, t } from '../../shared/kidsMode';
+import { extra, isClean } from '../../shared/extras';
+import { isHebrew, t } from '../../shared/kidsMode';
 import { isTestCopy } from '../../shared/testCopy';
 import { load, save } from '../../shared/storage';
 import { openSocialPost } from '../../shared/socialPost';
@@ -19,7 +20,9 @@ import { DT, H, MAX_SPEED, Match, R, SLIME, START_HP, ROCKET_FUEL, STEERS, TURN_
 
 export const FONT = "Fredoka, Rubik, 'Trebuchet MS', system-ui, sans-serif";
 const PAPER = '#fbf6e6';
-const RTL = t('ltr', 'rtl') === 'rtl';
+const RTL = isHebrew();
+/** Only lines with Hebrew in them run right to left: a bare "-42" would come out as "42-". */
+const flow = (s: string): CanvasDirection => (RTL && /[\u05d0-\u05ea]/.test(s) ? 'rtl' : 'ltr');
 const P2 = Math.PI * 2;
 type Screen = 'title' | 'setup' | 'help' | 'play';
 type Mode = 'solo' | 'pass' | 'online';
@@ -31,20 +34,20 @@ interface Hit { id: string; x: number; y: number; w: number; h: number }
 interface Ghost { x: number; y: number; team: number; life: number }
 
 const LINES = {
-  hurt: [t('Oy!', 'אוי!'), t('My good slime!', 'הריר הטוב שלי!'), t('Rude.', 'חצוף.'), t('I felt that.', 'את זה הרגשתי.'), t('Not the face!', 'לא בפנים!')],
+  hurt: [t('Oy!', 'אוי!'), t('My good slime!', 'הריר הטוב שלי!'), t('Rude.', 'איזו חוצפה.'), t('I felt that.', 'את זה הרגשתי.'), t('Not the face!', 'רק לא בפרצוף!')],
   salt: [t('SALT! SALT!', 'מלח! מלח!'), t('It burns!', 'זה שורף!'), t('Who brought salt?!', 'מי הביא מלח?!')],
-  miss: [t('I meant to do that.', 'זה היה בכוונה.'), t('Warning shot.', 'יריית אזהרה.'), t('The breeze did it.', 'זאת הרוח.'), t('Nobody saw that.', 'אף אחד לא ראה.')],
-  self: [t('That was mine.', 'זה היה שלי.'), t('Bad plan.', 'תוכנית גרועה.')],
-  last: [t('Tell my lettuce I loved her', 'תגידו לחסה שלי שאהבתי אותה'), t('So... dry...', 'כל כך... יבש...'), t('Bury me somewhere damp', 'תקברו אותי במקום לח'), t('I had two days to retirement', 'יומיים לפני הפנסיה')],
-  paw: [t('Good girl?', 'כלבה טובה?'), t('WHO LET THE DOG IN', 'מי הכניס את הכלבה')],
-  turtle: [t('That was a TURTLE?', 'זה היה צב?'), t('It looked so sweet.', 'הוא נראה כל כך חמוד.'), t('Who leaves a turtle there?', 'מי משאיר פה צב?')],
-  parcel: [t('Mine!', 'שלי!'), t('Ooh, a parcel!', 'או, חבילה!'), t('I ordered this.', 'אני הזמנתי את זה.')],
-  up: [t('My turn.', 'תורי.'), t('Let me at them.', 'תנו לי אותם.'), t('Slowly, slowly.', 'לאט לאט.'), t('Watch this.', 'תראו את זה.')],
+  miss: [t('I meant to do that.', 'זה היה בכוונה.'), t('Warning shot.', 'יריית אזהרה.'), t('The breeze did it.', 'הרוח אשמה.'), t('Nobody saw that.', 'אף אחד לא ראה את זה.')],
+  self: [t('That was mine.', 'אופס, זה היה שלי.'), t('Bad plan.', 'תוכנית לא משהו.')],
+  last: [t('Tell my lettuce I loved her', 'תגידו לחסה שלי שאהבתי אותה'), t('So... dry...', 'כל כך... יבש...'), t('Bury me somewhere damp', 'תקברו אותי במקום לח'), t('I had two days to retirement', 'נשארו לי יומיים לפנסיה')],
+  paw: [t('Good girl?', 'ילדה טובה?'), t('WHO LET THE DOG IN', 'מי הכניס לפה את הכלבה')],
+  turtle: [t('That was a TURTLE?', 'רגע, זה היה צב?'), t('It looked so sweet.', 'הוא נראה כל כך חמוד.'), t('Who leaves a turtle there?', 'מי משאיר פה צב?')],
+  parcel: [t('Mine!', 'שלי!'), t('Ooh, a parcel!', 'יש, חבילה!'), t('I ordered this.', 'אני הזמנתי את זה.')],
+  up: [t('My turn.', 'התור שלי.'), t('Let me at them.', 'תחזיקו אותי!'), t('Slowly, slowly.', 'לאט לאט.'), t('Watch this.', 'תראו ותלמדו.')],
 };
 const LIQ: Record<Liquid, { top: string; deep: string; foam: string; rise: string }> = {
   suds: { top: 'rgba(150,212,226,0.86)', deep: 'rgba(70,146,178,0.95)', foam: '#ffffff', rise: t('The shower is still running! Water going up.', 'המקלחת עוד פתוחה! המים עולים.') },
   dishwater: { top: 'rgba(176,206,170,0.88)', deep: 'rgba(108,146,120,0.96)', foam: '#f4fbe8', rise: t('The sink is blocked! Dishwater going up.', 'הכיור סתום! המים עולים.') },
-  lava: { top: 'rgba(255,146,50,0.94)', deep: 'rgba(206,52,26,0.97)', foam: '#ffe27a', rise: t('The floor is MORE lava now.', 'הרצפה עכשיו יותר לבה.') },
+  lava: { top: 'rgba(255,146,50,0.94)', deep: 'rgba(206,52,26,0.97)', foam: '#ffe27a', rise: t('The floor is MORE lava now.', 'עכשיו הרצפה עוד יותר לבה.') },
   pond: { top: 'rgba(120,170,140,0.86)', deep: 'rgba(44,96,92,0.96)', foam: '#d8efc4', rise: t('Someone left the hose on! Pond going up.', 'מישהו השאיר את הצינור פתוח! הבריכה עולה.') },
 };
 const BLAST_COL: Record<string, string[]> = {
@@ -380,7 +383,7 @@ export class Game {
       case 'turn': {
         const s = m.slugs[e.slug], cpu = m.teams[e.team].cpu;
         this.bot = null; this.aim = null; this.spot = null; this.tray = false; this.charge = -1; this.free = m.turn === 0 ? this.free : 0;
-        this.banner = { text: NAMES[s.name], sub: cpu ? t('computer', 'מחשב') : this.mode === 'solo' || (this.net && e.team === this.net.seat) ? t('your slug', 'החשופית שלך') : this.teamName(e.team), life: 2.2, team: e.team };
+        this.banner = { text: NAMES[s.name], sub: cpu ? t('computer', 'מחשב') : this.mode === 'solo' || (this.net && e.team === this.net.seat) ? t('your slug', 'החשופית שלכם') : this.teamName(e.team), life: 2.2, team: e.team };
         if (m.crates.some((q) => q.age === 0)) this.banner.sub += ` · ${t('special delivery!', 'משלוח מיוחד!')}`;
         if (Math.random() < 0.5) this.say(s.id, pick(LINES.up));
         this.sfx.turn();
@@ -435,7 +438,7 @@ export class Game {
       case 'open': {
         this.sfx.clip('pop', 0); this.sfx.yum();
         this.burst(e.x, e.y, 14, ['#d2a066', '#f0dcae', '#ffe14a'], 200);
-        this.pops.push({ x: e.x, y: e.y - 56, text: `${WEAPON_NAME[e.w]}${e.n > 1 ? ` ×${e.n}` : ''}`, col: '#ffe14a', life: 2.2 });
+        this.pops.push({ x: e.x, y: e.y - 56, text: `${WEAPON_NAME[e.w]}${e.n > 1 ? ` \u200e×${e.n}` : ''}`, col: '#ffe14a', life: 2.2 });
         this.say(e.id, pick(LINES.parcel));
         break;
       }
@@ -616,7 +619,7 @@ export class Game {
   private text(s: string, x: number, y: number, size: number, col = INK, align: CanvasTextAlign = 'center', weight = 700, outline = '') {
     const c = this.c;
     c.font = `${weight} ${size}px ${FONT}`;
-    c.textAlign = align; c.textBaseline = 'middle'; c.direction = RTL ? 'rtl' : 'ltr';
+    c.textAlign = align; c.textBaseline = 'middle'; c.direction = flow(s);
     if (outline) { c.strokeStyle = outline; c.lineWidth = Math.max(3, size * 0.24); c.lineJoin = 'round'; c.strokeText(s, x, y); }
     c.fillStyle = col;
     c.fillText(s, x, y);
@@ -690,7 +693,7 @@ export class Game {
     c.translate(x, y); c.rotate(-0.04);
     c.font = `700 ${size}px ${FONT}`;
     size = Math.min(size, (size * max) / (c.measureText(word).width * 1.14)); // some fonts and languages run wide
-    c.font = `700 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.direction = RTL ? 'rtl' : 'ltr';
+    c.font = `700 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.direction = flow(word);
     c.strokeStyle = INK; c.lineWidth = size * 0.3; c.strokeText(word, 0, size * 0.05);
     c.strokeStyle = '#4c8a34'; c.lineWidth = size * 0.15; c.strokeText(word, 0, size * 0.03);
     // slime running off the letters
@@ -709,23 +712,23 @@ export class Game {
     this.backdrop(0.12);
     const cx = w * 0.3, size = Math.min(w * 0.15, h * 0.24);
     this.logo(cx, h * 0.3, size, w * 0.48);
-    const sub = t('Slow. Slimy. Heavily armed.', 'איטיות. ריריות. חמושות היטב.');
+    const sub = t('Slow. Slimy. Heavily armed.', 'איטיות. ריריות. חמושות עד המחושים.');
     this.text(sub, cx, h * 0.3 + size * 0.98, 17 * u, '#ffffff', 'center', 700, INK);
     const sy = h * 0.79, k = Math.min(w / 390, h / 390) * 1.7;
     this.slugArt(cx - 62 * k / 2, sy, k, 0, 1, 'aim'); this.slugArt(cx + 66 * k / 2, sy, k, 1, -1, 'ok', 2);
     const bw = Math.min(300 * u, w * 0.4), bh = 62 * u, bx = w * 0.78 - bw / 2;
-    const online = !isKidsMode() && !isTestCopy();
+    const online = !isTestCopy();
     let y = online ? Math.max(8, h / 2 - 145 * u) : h / 2 - 101 * u;
     const st = load('slugs', 'stats', { played: 0, won: 0 });
     let by = this.button('mode-solo', bx, y, bw, bh, '#f2b632');
-    this.text(t('1 player', 'שחקן אחד'), bx + bw / 2, by + bh * 0.36, 22 * u); this.text(st.won ? t(`against the computer · ${st.won} won`, `נגד המחשב · ${st.won} ניצחונות`) : t('against the computer', 'נגד המחשב'), bx + bw / 2, by + bh * 0.72, 13 * u, INK, 'center', 500);
+    this.text(t('1 player', 'שחקן אחד'), bx + bw / 2, by + bh * 0.36, 22 * u); this.text(st.won ? t(`against the computer · ${st.won} won`, `נגד המחשב · ${st.won === 1 ? 'ניצחון אחד' : `${st.won} ניצחונות`}`) : t('against the computer', 'נגד המחשב'), bx + bw / 2, by + bh * 0.72, 13 * u, INK, 'center', 500);
     y += bh + 16 * u;
     by = this.button('mode-pass', bx, y, bw, bh, '#e8739a');
     this.text(t('2 to 4 players', '2 עד 4 שחקנים'), bx + bw / 2, by + bh * 0.36, 22 * u); this.text(t('one phone, passed around', 'טלפון אחד, עובר מיד ליד'), bx + bw / 2, by + bh * 0.72, 13 * u, INK, 'center', 500);
     y += bh + 16 * u;
     if (online) {
       by = this.button('online', bx, y, bw, bh, '#4fb6b0');
-      this.text(t('Play a friend online', 'משחקים עם חבר ברשת'), bx + bw / 2, by + bh * 0.36, 22 * u); this.text(t('each on your own phone', 'כל אחד בטלפון שלו'), bx + bw / 2, by + bh * 0.72, 13 * u, INK, 'center', 500);
+      this.text(t('Play a friend online', 'משחקים ברשת עם חברים'), bx + bw / 2, by + bh * 0.36, 22 * u); this.text(t('each on your own phone', 'כל אחד בטלפון שלו'), bx + bw / 2, by + bh * 0.72, 13 * u, INK, 'center', 500);
       y += bh + 16 * u;
     }
     const hw = (bw - 12 * u) * 0.66;
@@ -746,13 +749,13 @@ export class Game {
     const cw = Math.min(w - 20, 690 * u), ch = h - 54 * u, x = (w - cw) / 2, y = 46 * u;
     this.card(x, y, cw, ch - 8);
     const rows: [string, string][] = [
-      [t('Crawl', 'זוחלים'), t('Hold the arrows. Slugs stick to walls and ceilings until the slime runs out.', 'מחזיקים את החיצים. חשופיות נדבקות לקירות ולתקרות עד שנגמר הריר.')],
-      [t('Hop', 'קופצים'), t('Lets go of the wall. Handy for getting down.', 'עוזבים את הקיר. טוב לירידה.')],
+      [t('Crawl', 'זוחלים'), t('Hold the arrows. Slugs stick to walls and ceilings until the slime runs out.', 'מחזיקים אצבע על החיצים. חשופיות נדבקות לקירות ולתקרות עד שנגמר הריר.')],
+      [t('Hop', 'קופצים'), t('Lets go of the wall. Handy for getting down.', 'עוזבים את הקיר. ככה נוח לרדת.')],
       [t('Throw', 'זורקים'), t('Pull back from your slug and let go, like a catapult. Watch the breeze arrow.', 'מושכים אחורה מהחשופית ומשחררים, כמו רוגטקה. שימו לב לחץ הרוח.')],
-      [t('Look around', 'מסתכלים'), t('Drag anywhere else to look, pinch to zoom.', 'גוררים במקום אחר כדי להסתכל, וצובטים להגדלה.')],
-      [t('Win', 'מנצחים'), t('Be the last team left. Water, lava and turtles all count.', 'נשארים הקבוצה האחרונה. מים, לבה וצבים נחשבים.')],
+      [t('Look around', 'מסתכלים'), t('Drag anywhere else to look, pinch to zoom.', 'גוררים בכל מקום אחר כדי להסתכל, וצובטים כדי להתקרב.')],
+      [t('Win', 'מנצחים'), t('Be the last team left. Water, lava and turtles all count.', 'הקבוצה האחרונה שנשארת מנצחת. גם מים, לבה וצבים עוזרים.')],
     ];
-    const al: CanvasTextAlign = RTL ? 'right' : 'left', colw = (cw - 60 * u) / 2, colX = (i: number) => x + 22 * u + (i % 2) * (colw + 16 * u);
+    const al: CanvasTextAlign = RTL ? 'right' : 'left', colw = (cw - 60 * u) / 2, colX = (i: number) => x + 22 * u + ((i % 2 === 1) !== RTL ? colw + 16 * u : 0);
     let yy = y + 26 * u, low = 0;
     this.text(t('How to play', 'איך משחקים'), w / 2, yy, 22 * u);
     yy += 24 * u;
@@ -798,11 +801,11 @@ export class Game {
     this.text(map.name, px + pw / 2, yy + 26 * u, 22 * u);
     this.fitted(map.line, px + pw / 2, yy + 51 * u, 13.5 * u, pw - 26 * u, '#6b5548');
     const opts: [string, string, boolean][] = this.mode === 'solo'
-      ? [[t('Sleepy', 'ישנונית'), 'skill-0', this.skill === 0], [t('Sly', 'ערמומית'), 'skill-1', this.skill === 1], [t('Nasty', 'מרושעת'), 'skill-2', this.skill === 2]]
+      ? [[t('Sleepy', 'ישנוני'), 'skill-0', this.skill === 0], [t('Sly', 'ערמומי'), 'skill-1', this.skill === 1], [t('Nasty', 'מרושע'), 'skill-2', this.skill === 2]]
       : [2, 3, 4].map((n) => [t(`${n} teams`, `${n} קבוצות`), `teams-${n}`, this.nTeams === n] as [string, string, boolean]);
     const ow = (pw - 28 * u - 16 * u) / 3;
-    this.text(this.mode === 'solo' ? t('The computer is feeling', 'המחשב היום') : t('How many are playing?', 'כמה משחקים?'), px + pw / 2, yy + 80 * u, 13.5 * u, INK, 'center', 600);
-    opts.forEach(([a, id, on], i) => { const bx = px + 14 * u + i * (ow + 8 * u), by = this.button(id, bx, yy + 94 * u, ow, 42 * u, on ? '#8fcc58' : '#eee4c8'); this.text(a, bx + ow / 2, by + 21 * u, 15 * u, INK, 'center', on ? 700 : 500); });
+    this.text(this.mode === 'solo' ? t('The computer is feeling', 'המחשב היום') : t('How many are playing?', 'כמה אתם?'), px + pw / 2, yy + 80 * u, 13.5 * u, INK, 'center', 600);
+    opts.forEach(([a, id, on], i) => { const bx = px + 14 * u + (RTL ? 2 - i : i) * (ow + 8 * u), by = this.button(id, bx, yy + 94 * u, ow, 42 * u, on ? '#8fcc58' : '#eee4c8'); this.text(a, bx + ow / 2, by + 21 * u, 15 * u, INK, 'center', on ? 700 : 500); });
     const by = this.button('start', px + 14 * u, yy + 152 * u, pw - 28 * u, 48 * u, this.mode === 'solo' ? '#f2b632' : '#e8739a');
     this.text(t('Fight!', 'קרב!'), px + pw / 2, by + 24 * u, 22 * u);
   }
@@ -1050,7 +1053,7 @@ export class Game {
       rr(c, x, ty, tw, 17 * u, 8 * u); c.fillStyle = INK; c.fill();
       if (f > 0.02) { rr(c, x + 3, ty + 3, Math.max(9, (tw - 6) * f), 17 * u - 6, 6 * u); c.fillStyle = TEAMS[i].body; c.fill(); }
       if (i === m.team && m.phase !== 'over') { rr(c, x - 1, ty - 1, tw + 2, 17 * u + 2, 9 * u); c.strokeStyle = '#ffffff'; c.lineWidth = 2.4; c.stroke(); }
-      const nm = this.mode === 'solo' ? (i ? t('Computer', 'מחשב') : t('You', 'את/ה')) : this.net?.seat === i ? t('You', 'את/ה') : this.teamName(i);
+      const nm = this.mode === 'solo' ? (i ? t('Computer', 'מחשב') : t('You', 'אתם')) : this.net?.seat === i ? t('You', 'אתם') : this.teamName(i);
       if (tw > 56 * u) this.fitted(nm, x + tw / 2, ty + 28 * u, 11 * u, tw + 4, '#ffffff', INK);
     });
     // clock
@@ -1089,13 +1092,13 @@ export class Game {
       const am = m.ammo(); c.font = `700 11px ${FONT}`; this.text(WEAPON_NAME[m.weapon], wx + ws / 2, q + ws - 12 * u, Math.min(11 * u, (11 * (ws - 12)) / c.measureText(WEAPON_NAME[m.weapon]).width), INK, 'center', 700);
       if (Number.isFinite(am)) { c.beginPath(); c.arc(wx + ws - 8 * u, q + 8 * u, 11 * u, 0, P2); c.fillStyle = '#c0386a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke(); this.text(String(am), wx + ws - 8 * u, q + 9 * u, 13 * u, '#ffffff'); }
       const use = USE[m.weapon], gw = 96 * u, gh = 54 * u, gx = wx - gw - 14 * u, gy = bot - gh;
-      if (use === 'press') { const p = this.button('go', gx, gy, gw, gh, '#ff8a5a'); this.text(t('Go!', 'סע!'), gx + gw / 2, p + gh / 2, 22 * u); }
-      if (use === 'place' && this.spot) { const ok = m.canPlace(this.spot.x, this.spot.y), p = this.button('place', gx, gy, gw, gh, ok ? '#ff8a5a' : '#d8d0bc', ok); this.text(ok ? (m.weapon === 'socks' ? t('Drop!', 'להפיל!') : m.weapon === 'paw' ? t('Rosie!', 'רוזי!') : t('Go there', 'לשם')) : t('No room', 'אין מקום'), gx + gw / 2, p + gh / 2, 17 * u); }
+      if (use === 'press') { const p = this.button('go', gx, gy, gw, gh, '#ff8a5a'); this.text(t('Go!', 'יוצאים!'), gx + gw / 2, p + gh / 2, 22 * u); }
+      if (use === 'place' && this.spot) { const ok = m.canPlace(this.spot.x, this.spot.y), p = this.button('place', gx, gy, gw, gh, ok ? '#ff8a5a' : '#d8d0bc', ok); this.text(ok ? (m.weapon === 'socks' ? t('Drop!', 'מפילים!') : m.weapon === 'paw' ? t('Rosie!', 'רוזי!') : t('Go there', 'לשם!')) : t('No room', 'אין מקום'), gx + gw / 2, p + gh / 2, 17 * u); }
       this.hint(use);
       if (this.tray) this.drawTray(wx + ws, wy - 12 * u);
     }
-    if (m.rocket && mine && m.rocket.fuse > 0 && ![...this.pressed.values()].some((q) => q.id === 'steer')) this.text(t('Hold the screen where it should fly', 'מחזיקים אצבע לאן שהוא צריך לטוס'), w / 2, h - 22 * u, 17 * u, '#ffffff', 'center', 700, INK);
-    if (mine && m.phase === 'shot' && m.canMove && m.projs.some((p) => p.k === 'turtle' && Math.hypot(p.x - m.slug.x, p.y - m.slug.y) < 170)) this.text(t('Crawl away!', 'לזחול משם!'), w / 2, h - 22 * u, 20 * u, '#ffffff', 'center', 700, INK);
+    if (m.rocket && mine && m.rocket.fuse > 0 && ![...this.pressed.values()].some((q) => q.id === 'steer')) this.text(t('Hold the screen where it should fly', 'מחזיקים אצבע על המסך בכיוון הטיסה'), w / 2, h - 22 * u, 17 * u, '#ffffff', 'center', 700, INK);
+    if (mine && m.phase === 'shot' && m.canMove && m.projs.some((p) => p.k === 'turtle' && Math.hypot(p.x - m.slug.x, p.y - m.slug.y) < 170)) this.text(t('Crawl away!', 'זוחלים משם!'), w / 2, h - 22 * u, 20 * u, '#ffffff', 'center', 700, INK);
     if ((m.roomba || (m.rocket && m.rocket.fuse > 0)) && mine) { const gw = 118 * u, gh = 60 * u, gx = w - gw - 12 * u, gy = bot - gh, p = this.button('boom', gx, gy, gw, gh, '#ff5a4a'); this.text(t('Boom!', 'בום!'), gx + gw / 2, p + gh / 2, 24 * u, '#ffffff', 'center', 700, INK); }
     if (!mine && m.phase !== 'over') {
       const who = this.net ? this.teamName(m.team) : '';
@@ -1121,7 +1124,7 @@ export class Game {
     const m = this.m!, u = this.u;
     if (this.aim || this.tray) return;
     let s = '';
-    if (use === 'place' && !this.spot) s = m.weapon === 'socks' ? t('Tap where the socks should land', 'נוגעים איפה שהגרביים ינחתו') : m.weapon === 'paw' ? t('Tap where Rosie should stamp', 'נוגעים איפה שרוזי תדרוך') : t('Tap where to pop up', 'נוגעים איפה לצאת');
+    if (use === 'place' && !this.spot) s = m.weapon === 'socks' ? t('Tap where the socks should land', 'נוגעים במקום שבו ינחתו הגרביים') : m.weapon === 'paw' ? t('Tap where Rosie should stamp', 'נוגעים במקום שבו רוזי תדרוך') : t('Tap where to pop up', 'נוגעים במקום שרוצים לצאת בו');
     else if (this.taught < 3 && (use === 'throw' || use === 'point')) s = t('Pull back from your slug, then let go', 'מושכים אחורה מהחשופית ומשחררים');
     if (s) this.text(s, this.vw / 2, this.vh - 18 * u, 15 * u, '#ffffff', 'center', 700, INK);
     if (this.taught < 2 && use === 'throw' && m.slug.stuck) {
@@ -1164,18 +1167,18 @@ export class Game {
     const m = this.m!, u = this.u, w = this.vw, h = this.vh;
     const win = m.winner;
     const solo = this.mode === 'solo';
-    /** A human win carries the fake share button; the online table and kids mode do not. */
-    const social = !!this.solo && win >= 0 && !m.teams[win].cpu;
+    /** For the household, a human win carries the fake share button; the online table never does. */
+    const social = !isClean() && !!this.solo && win >= 0 && !m.teams[win].cpu;
     const cw = Math.min(340 * u, w - 30), ch = (social ? 320 : 268) * u, x = (w - cw) / 2, y = Math.max(6, (h - ch) / 2);
     this.card(x, y, cw, ch, win >= 0 ? TEAMS[win].belly : PAPER);
-    const head = win < 0 ? t('Nobody left!', 'לא נשאר אף אחד!') : solo ? (m.teams[win].cpu ? t('The computer wins', 'המחשב ניצח') : t('You win!', 'ניצחת!')) : this.net ? (win === this.net.seat ? t('You win!', 'ניצחת!') : t(`${this.teamName(win)} wins`, `${this.teamName(win)} ניצח/ה`)) : t(`${TEAMS[win].name} win!`, `${TEAMS[win].name} ניצחו!`);
+    const head = win < 0 ? t('Nobody left!', 'לא נשאר אף אחד!') : solo ? (m.teams[win].cpu ? t('The computer wins', 'המחשב ניצח') : t('You win!', 'ניצחתם!')) : this.net ? (win === this.net.seat ? t('You win!', 'ניצחתם!') : t(`${this.teamName(win)} wins`, `הניצחון של ${this.teamName(win)}`)) : t(`${TEAMS[win].name} win!`, `${TEAMS[win].name} ניצחו!`);
     this.fitted(head, w / 2, y + 36 * u, 27 * u, cw - 40 * u);
     const left = win >= 0 ? m.alive(win).length : 0;
-    this.text(win < 0 ? t('The house is quiet again.', 'שוב שקט בבית.') : t(`${left} still slimy after ${m.turn + 1} turns`, `${left} נשארו אחרי ${m.turn + 1} תורות`), w / 2, y + 64 * u, 14 * u, INK, 'center', 500);
+    this.text(win < 0 ? t('The house is quiet again.', 'הבית שוב שקט.') : t(`${left} still slimy after ${m.turn + 1} turns`, `${left === 1 ? 'נשארה חשופית אחת' : `נשארו ${left} חשופיות`} אחרי ${m.turn ? `${m.turn + 1} תורות` : 'תור אחד'}`), w / 2, y + 64 * u, 14 * u, INK, 'center', 500);
     if (win >= 0) for (let i = 0; i < left; i++) this.slugArt(w / 2 + (i - (left - 1) / 2) * 76 * u, y + 130 * u, 1.15 * u, win, 1, 'happy', i * 2);
     if (social) {
       const p = this.button('social', x + 20 * u, y + 158 * u, cw - 40 * u, 42 * u, '#8fcc58');
-      this.fitted(t('Post on social media', 'פרסום ברשתות חברתיות'), w / 2, p + 21 * u, 15 * u, cw - 56 * u);
+      this.fitted(extra('social', ''), w / 2, p + 21 * u, 15 * u, cw - 56 * u);
     }
     let by = this.button('again', x + 20 * u, y + (social ? 208 : 158) * u, cw - 40 * u, 48 * u, '#f2b632'); this.text(this.net ? t('Another round', 'עוד סיבוב') : t('Again!', 'עוד פעם!'), w / 2, by + 24 * u, 21 * u);
     if (this.net) { by = this.button('home', x + 20 * u, y + 216 * u, cw - 40 * u, 38 * u, '#ffffff'); this.text(t('Done', 'סיימנו'), w / 2, by + 19 * u, 14.5 * u); return; }

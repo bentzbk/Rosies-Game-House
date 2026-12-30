@@ -14,7 +14,7 @@ const ID = meta.id;
 type Screen = 'start' | 'play' | 'clear' | 'over';
 
 const CSS = `
-.g-roomba-fling { font-family: 'Fredoka', 'Pixelify Sans', system-ui, sans-serif; }
+.g-roomba-fling { font-family: 'Fredoka', 'Rubik', 'Pixelify Sans', system-ui, sans-serif; }
 .g-roomba-fling .rf-btn { font-family: inherit; font-weight: 600; border-radius: 14px; padding: 12px 22px; font-size: 18px;
   box-shadow: 0 4px 0 rgba(0,0,0,0.25); transition: transform .06s; touch-action: manipulation; }
 .g-roomba-fling .rf-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
@@ -25,7 +25,7 @@ const CSS = `
 
 function Battery({ left, total }: { left: number; total: number }) {
   return (
-    <div className="flex items-center gap-[3px]" aria-label={t(`${left} flings left`, `נשארו ${left} זריקות`)}>
+    <div dir="ltr" className="flex items-center gap-[3px]" aria-label={t(`${left} flings left`, left === 1 ? 'נשארה זריקה אחת' : `נשארו ${left} זריקות`)}>
       <div className="flex gap-[2px] p-[2px] rounded-[4px] border-2 border-[#e9e3d8]">
         {Array.from({ length: total }, (_, i) => (
           <div
@@ -137,25 +137,25 @@ export default function Game({ onExit }: GameProps) {
   return (
     <div className="g-roomba-fling fixed inset-0 h-[100dvh] w-full flex flex-col bg-[#2e2925] text-[#f4efe6] select-none overflow-hidden" style={{ touchAction: 'none' }}>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet" />
+      <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet" />
       <style>{CSS}</style>
 
       {/* HUD */}
       <div className="flex items-center gap-2 px-3 pt-[max(8px,env(safe-area-inset-top))] pb-2 shrink-0">
         <ExitButton onExit={onExit} className="!bg-[#4a423a] !text-[#f4efe6] !border-[#f4efe6]/70 rounded-md" />
         <div className="flex-1 flex items-center justify-center gap-3 text-[14px] font-semibold">
-          <span className="text-[#ffd479]">{t(`LV ${hud.level}`, `שלב ${hud.level}`)}</span>
+          <span className="whitespace-nowrap text-[#ffd479]">{t(`LV ${hud.level}`, `שלב ${hud.level}`)}</span>
           <Battery left={Math.max(0, hud.budget - hud.flings)} total={hud.budget} />
           <span className="tabular-nums">🧹 {Math.round(hud.pct * 100)}%</span>
-          {hud.bumps > 0 && <span className="tabular-nums text-[#ff8a75]" aria-label={t(`Rosie woken ${hud.bumps} times`, `רוזי התעוררה ${hud.bumps} פעמים`)}>💢{hud.bumps}</span>}
+          {hud.bumps > 0 && <span className="tabular-nums text-[#ff8a75]" aria-label={t(`Rosie woken ${hud.bumps} times`, hud.bumps === 1 ? 'רוזי התעוררה פעם אחת' : `רוזי התעוררה ${hud.bumps} פעמים`)}>💢{hud.bumps}</span>}
         </div>
-        <div className="text-right leading-tight">
+        <div className="text-end leading-tight">
           <div className="text-[10px] opacity-70">{t('SCORE', 'ניקוד')}</div>
           <div className="text-[15px] font-bold tabular-nums">{hud.run}</div>
         </div>
         <button
           onClick={toggleMute}
-          aria-label={muted ? t('Sound on', 'להדליק קול') : t('Mute', 'לכבות קול')}
+          aria-label={muted ? t('Sound on', 'להפעיל צליל') : t('Mute', 'להשתיק')}
           className="w-9 h-9 rounded-full bg-[#4a423a] text-[16px] flex items-center justify-center active:translate-y-[1px]"
         >
           {muted ? '🔇' : '🔊'}
@@ -168,13 +168,13 @@ export default function Game({ onExit }: GameProps) {
         {screen === 'start' && (
           <div className="absolute inset-0 flex items-center justify-center p-5 bg-black/35">
             <div className="rf-card rf-pop w-full max-w-[330px] p-6 text-center">
-              <div className="text-[34px] font-bold leading-none text-[#2e3035]">{t('Roomba Fling', 'זריקת הרומבה')}</div>
+              <div className="text-[32px] font-bold leading-none text-[#2e3035]">{t('Roomba Fling', 'מעיפים את הרומבה')}</div>
               <div className="mt-1 text-[13px] text-[#8a7f72]">{t('Living room', 'הסלון')}</div>
               <div className="mt-4 text-[16px] leading-snug">
-                {t('Drag back from the Roomba and let go to fling it. Clean as much floor as you can and reach the dock in as few flings as possible.', 'גוררים אחורה מהרומבה ומשחררים כדי לזרוק אותה. מנקים כמה שיותר רצפה ומגיעים לתחנת הטעינה בכמה שפחות זריקות.')}
+                {t('Drag back from the Roomba and let go to fling it. Clean as much floor as you can and reach the dock in as few flings as possible.', 'גוררים אחורה מהרומבה ומשחררים כדי להעיף אותה. מנקים כמה שיותר רצפה ומגיעים לתחנת הטעינה בכמה שפחות זריקות.')}
               </div>
-              <div className="mt-2 text-[14px] font-semibold text-[#c0453a]">{t(`Don’t bump Rosie, she’s napping! Each bump costs ${ROSIE_PENALTY}.`, `לא להתנגש ברוזי, היא ישנה! כל התנגשות עולה ${ROSIE_PENALTY}.`)}</div>
-              <button onClick={play} className="rf-btn mt-5 w-full bg-[#3fbf74] text-white">{resume ? t(`CONTINUE LEVEL ${resume.level + (resume.mode === 'next' ? 1 : 0)}`, `ממשיכים לשלב ${resume.level + (resume.mode === 'next' ? 1 : 0)}`) : t('PLAY', 'משחקים!')}</button>
+              <div className="mt-2 text-[14px] font-semibold text-[#c0453a]">{t(`Don’t bump Rosie, she’s napping! Each bump costs ${ROSIE_PENALTY}.`, `ששש, רוזי ישנה! כל פעם שנתקלים בה יורדות ${ROSIE_PENALTY} נקודות.`)}</div>
+              <button onClick={play} className="rf-btn mt-5 w-full bg-[#3fbf74] text-white">{resume ? t(`CONTINUE LEVEL ${resume.level + (resume.mode === 'next' ? 1 : 0)}`, `ממשיכים לשלב ${resume.level + (resume.mode === 'next' ? 1 : 0)}`) : t('PLAY', 'לשחק')}</button>
               <div className="mt-3 text-[13px] text-[#8a7f72]">{t('Best:', 'שיא:')} <b className="text-[#3a332c]">{best}</b></div>
             </div>
           </div>
@@ -188,15 +188,15 @@ export default function Game({ onExit }: GameProps) {
               </div>
               <div className="mt-1 text-[13px] text-[#8a7f72]">{t(`Level ${clear.level}`, `שלב ${clear.level}`)}</div>
               <div className="mt-4 space-y-1 text-[16px]">
-                <div className="flex justify-between"><span>{t(`Floor cleaned ${clear.score.pct}%`, `רצפה נקייה ${clear.score.pct}%`)}</span><b>+{clear.score.cleanPts}</b></div>
+                <div className="flex justify-between"><span>{t(`Floor cleaned ${clear.score.pct}%`, `רצפה נקייה ${clear.score.pct}%`)}</span><b dir="ltr">+{clear.score.cleanPts}</b></div>
                 {screen === 'clear' && (
-                  <div className="flex justify-between"><span>{t(`${clear.flings} fling${clear.flings === 1 ? '' : 's'} · battery left`, `${clear.flings} זריקות · סוללה נשארה`)}</span><b>+{clear.score.flingPts}</b></div>
+                  <div className="flex justify-between"><span>{t(`${clear.flings} fling${clear.flings === 1 ? '' : 's'} · battery left`, `${clear.flings === 1 ? 'זריקה אחת' : `${clear.flings} זריקות`} · נשארה סוללה`)}</span><b dir="ltr">+{clear.score.flingPts}</b></div>
                 )}
                 {clear.score.bumps > 0 && (
-                  <div className="flex justify-between text-[#c0453a]"><span>{t(`Woke Rosie ×${clear.score.bumps}`, `רוזי התעוררה ×${clear.score.bumps}`)}</span><b>−{clear.score.rosiePts}</b></div>
+                  <div className="flex justify-between text-[#c0453a]"><span>{t(`Woke Rosie ×${clear.score.bumps}`, `הערנו את רוזי \u200e×${clear.score.bumps}`)}</span><b dir="ltr">−{clear.score.rosiePts}</b></div>
                 )}
                 {screen === 'clear' && clear.score.bumps === 0 && (
-                  <div className="flex justify-between text-[#2f9e5e]"><span>{t('Rosie slept through it', 'רוזי ישנה כל הזמן')}</span><b>+0</b></div>
+                  <div className="flex justify-between text-[#2f9e5e]"><span>{t('Rosie slept through it', 'רוזי לא התעוררה בכלל')}</span><b dir="ltr">+0</b></div>
                 )}
                 {screen === 'clear' && (
                   <div className="flex justify-between border-t border-[#e5ddd0] pt-1"><span>{t('Level score', 'ניקוד השלב')}</span><b>{clear.score.total}</b></div>
@@ -209,14 +209,14 @@ export default function Game({ onExit }: GameProps) {
                   <button onClick={next} className="rf-btn mt-5 w-full bg-[#3fbf74] text-white">{t('NEXT LEVEL', 'לשלב הבא')}</button>
                   <SocialPostButton className="rf-btn mt-2 w-full bg-[#e8dfd0] text-[#3a332c] !text-[15px]" />
                   <div className="mt-3 flex gap-3">
-                    <button onClick={retry} className="rf-btn flex-1 bg-[#e8dfd0] text-[#3a332c] !text-[15px]">{t('RETRY', 'מנסים שוב')}</button>
-                    <button onClick={onExit} className="rf-btn flex-1 bg-[#e8dfd0] text-[#3a332c] !text-[15px]">{t('MAP', 'למפה')}</button>
+                    <button onClick={retry} className="rf-btn flex-1 bg-[#e8dfd0] text-[#3a332c] !text-[15px]">{t('RETRY', 'שוב')}</button>
+                    <button onClick={onExit} className="rf-btn flex-1 bg-[#e8dfd0] text-[#3a332c] !text-[15px]">{t('MAP', 'מפה')}</button>
                   </div>
                 </>
               ) : (
                 <div className="mt-5 flex gap-3">
-                  <button onClick={retry} className="rf-btn flex-1 bg-[#3fbf74] text-white">{t('RETRY', 'מנסים שוב')}</button>
-                  <button onClick={onExit} className="rf-btn flex-1 bg-[#e8dfd0] text-[#3a332c]">{t('MAP', 'למפה')}</button>
+                  <button onClick={retry} className="rf-btn flex-1 bg-[#3fbf74] text-white">{t('RETRY', 'שוב')}</button>
+                  <button onClick={onExit} className="rf-btn flex-1 bg-[#e8dfd0] text-[#3a332c]">{t('MAP', 'מפה')}</button>
                 </div>
               )}
             </div>

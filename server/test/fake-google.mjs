@@ -7,7 +7,7 @@ import { webcrypto as crypto } from 'node:crypto';
 
 const b64 = (v) => Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)).toString('base64url');
 const sha = async (s) => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).toString('hex');
-export const CLIENT = 'test-client', OWNER = 'owner@example.com', PORT = 8799;
+export const CLIENT = 'test-client', OWNER = 'owner@example.com', OWNER2 = 'second@example.com', PORT = 8799;
 
 const pair = () => crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
 

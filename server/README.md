@@ -31,7 +31,7 @@ What the two sides say to each other is in `src/online/protocol.ts`.
 
 ```sh
 cd server
-npx wrangler@4 dev --var GOOGLE_CLIENT:test-client --var OWNERS:owner@example.com --var FAKE_GOOGLE:http://localhost:8799 --var LINE_MS:1000
+npx wrangler@4 dev --var GOOGLE_CLIENT:test-client --var OWNERS:owner@example.com,second@example.com:he --var FAKE_GOOGLE:http://localhost:8799 --var LINE_MS:1000
 node test/two-players.mjs http://localhost:8787      # plays whole games between two connections
 # alerts, and lights and vacuum: start the server with --var LISTS_PROJECT:test-lists too, and wait ten seconds between tests
 node test/alerts.mjs http://localhost:8787
@@ -46,7 +46,7 @@ The settings are for tests: they swap Google for a pretend one that the test run
 
 - `HOME`, in `wrangler.jsonc`: the site's address. Pages opened at the server's own address go there.
 - `GOOGLE_CLIENT`, in `wrangler.jsonc`: the client ID from the Google Cloud project "Rosie's Game House". Its one redirect address is this server's `/api/google/done`. There is no client secret.
-- `OWNERS`: the owner's Google addresses, separated by commas. They approve everyone else and choose the admins. This is a secret: `npx wrangler@4 secret put OWNERS`. Never write it in the repository.
+- `OWNERS`: the owners' Google addresses, separated by commas, each with the language it starts in if you like (`someone@example.com:he`). Owners are equal: they approve everyone else, choose the admins, get the extra texts and pictures (`GET /api/extras`), and nobody can change or block them. This is a secret: `npx wrangler@4 secret put OWNERS`. Never write it in the repository.
 
 ## Alerts
 

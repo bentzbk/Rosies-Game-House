@@ -3,8 +3,9 @@ import {
   ROUND_END_EVENT, IDLE_RESET_MS, addPlay, answeredRight, answeredWrong, idleCheck, onBreak, pickQuestion, readState, shouldAsk, shouldAskSolo, writeState,
   type PlayLimitState,
 } from './playLimit';
-import { KIDS_TRIVIA, TRIVIA, type TriviaQuestion } from './trivia';
-import { isKidsMode, t as tr } from './kidsMode';
+import { TRIVIA, type TriviaQuestion } from './trivia';
+import { extraTrivia } from './extras';
+import { t as tr } from './kidsMode';
 
 type View = { kind: 'question'; q: TriviaQuestion; order: number[] } | { kind: 'right' } | { kind: 'wrong'; answer: string };
 
@@ -63,7 +64,7 @@ export function PlayLimitGate({ onExit, scope, children }: {
 
   const ask = useCallback(() => {
     if (viewRef.current) return;
-    const pool = isKidsMode() ? KIDS_TRIVIA : TRIVIA;
+    const pool = extraTrivia() ?? TRIVIA;
     const { id, state } = pickQuestion(stRef.current, pool.map((t) => t.id));
     update(() => state);
     show({ kind: 'question', q: pool.find((t) => t.id === id)!, order: shuffle(3) });
@@ -165,7 +166,7 @@ export function PlayLimitGate({ onExit, scope, children }: {
       <>
         <div id="play-limit-heading" className="font-arcade text-[12px] mb-3">{tr('TIME OUT', 'הפסקה')}</div>
         {view?.kind === 'wrong' && <p className="text-sm mb-2">{tr('Wrong! The answer was:', 'לא נכון! התשובה הנכונה:')} <b>{view.answer}</b></p>}
-        <p className="text-sm mb-3">{scope ? 'Take a breather. Solo play opens again in' : tr('Go do something else together. The game opens again in', 'זמן לעשות משהו אחר ביחד. המשחק ייפתח שוב בעוד')}</p>
+        <p className="text-sm mb-3">{scope ? tr('Take a breather. Solo play opens again in', 'לוקחים אוויר. המשחק נגד המחשב ייפתח שוב בעוד') : tr('Go do something else together. The game opens again in', 'זמן לעשות משהו אחר ביחד. המשחק ייפתח שוב בעוד')}</p>
         <div className="font-arcade text-[22px] mb-4" aria-live="polite">{mmss(st.breakUntil - now)}</div>
         <button className={btn} onClick={onExit}>{tr('◀ MAP', 'למפה ▶')}</button>
       </>,
@@ -197,7 +198,7 @@ export function PlayLimitGate({ onExit, scope, children }: {
     overlay = panel(
       <>
         <div id="play-limit-heading" className="font-arcade text-[12px] mb-3">{tr('CORRECT!', 'נכון מאוד!')}</div>
-        <p className="text-sm mb-4">{scope ? 'Back to the game. Your round count and timer have reset.' : tr('You earned 3 more minutes.', 'קיבלתם עוד 3 דקות משחק.')}</p>
+        <p className="text-sm mb-4">{scope ? tr('Back to the game. Your round count and timer have reset.', 'חוזרים למשחק. ספירת הסיבובים והשעון התאפסו.') : tr('You earned 3 more minutes.', 'נוספו 3 דקות משחק.')}</p>
         <button className={btn} onClick={() => show(null)}>{tr('KEEP PLAYING', 'ממשיכים לשחק')}</button>
       </>,
     );
