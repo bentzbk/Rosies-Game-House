@@ -3,7 +3,7 @@ import { rosieSprite } from '../map/art';
 import { householdPass } from '../shared/household';
 import { chooseLang, lang, t } from '../shared/kidsMode';
 import { usesHomeLists } from '../shared/testCopy';
-import { appScript, mine, nowAccepting, session, signedElsewhere, stayedOut, useMe } from './api';
+import { appScript, cleanHere, fetchExtras, mine, nowAccepting, session, signedElsewhere, stayedOut, useMe } from './api';
 import { Pending, SignIn } from './SignIn';
 import { Btn, Page, Panel } from './ui';
 
@@ -47,12 +47,20 @@ export function Gate({ children }: { children: React.ReactNode }) {
     window.addEventListener('online', look); document.addEventListener('visibilitychange', look);
     return () => { window.clearInterval(x); window.removeEventListener('online', look); document.removeEventListener('visibilitychange', look); };
   }, [ok, me?.id]);
+  // A game picks its texts when it opens, so for an owner who lands straight in one it waits a moment for theirs
+  const [ready, setReady] = useState(() => !me?.owner || cleanHere() || !navigator.onLine || !/^#\/play\//.test(window.location.hash));
+  useEffect(() => {
+    if (ready) return;
+    const go = () => setReady(true), limit = window.setTimeout(go, 2500);
+    void fetchExtras().then(go);
+    return () => window.clearTimeout(limit);
+  }, [ready]);
   const invited = /^#\/t\/([a-z0-9]{12})$/.exec(window.location.hash)?.[1];
   // whoever came for a friend's game goes straight into it after the yes
   useEffect(() => { if (me?.standing === 'new' && invited) nowAccepting(invited); }, [me?.standing, invited]);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => { const f = () => setOnline(navigator.onLine); window.addEventListener('online', f); window.addEventListener('offline', f); return () => { window.removeEventListener('online', f); window.removeEventListener('offline', f); }; }, []);
-  if (ok) return <>{children}</>;
+  if (ok) return ready ? <>{children}</> : <div className="gb-screen min-h-[100dvh]" />;
   return (
     <Page title="" plain>
       <Rosie />

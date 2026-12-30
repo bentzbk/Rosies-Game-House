@@ -59,16 +59,17 @@ export function setCleanHere(yes: boolean) {
   try { if (yes) localStorage.setItem(CLEAN, '1'); else localStorage.removeItem(CLEAN); } catch { /* stays as it was */ }
   if (yes) setExtras(null, false); else void fetchExtras();
 }
-let fetching = false;
+let fetching: Promise<void> | null = null;
 /** Asks the server, which has the last word on who gets it. Anything but a clear yes leaves the clean version. */
-async function fetchExtras() {
-  if (fetching || !isClean() || !session()?.me.owner || cleanHere()) return;
-  fetching = true;
+export function fetchExtras(): Promise<void> {
+  if (!isClean() || !session()?.me.owner || cleanHere()) return Promise.resolve();
+  return (fetching ??= ask().finally(() => { fetching = null; }));
+}
+async function ask() {
   try {
     const { extras } = await call<{ extras: ExtrasPack | null }>('extras');
     if (extras?.text && extras.art && Array.isArray(extras.trivia) && session()?.me.owner && !cleanHere()) setExtras(extras, isHebrew());
   } catch { /* clean */ }
-  fetching = false;
 }
 /** Whoever is signed in here, approved or not. Null for a guest. */
 export function useMe(): Mine | null {
