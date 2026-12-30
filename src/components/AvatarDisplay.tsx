@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { CharacterType, AvatarProfiles } from '../types';
+import { t } from '../shared/kidsMode';
+import { shown } from './people';
 
 interface AvatarDisplayProps {
   type: CharacterType;
@@ -28,18 +30,9 @@ export function AvatarDisplay({
 }: AvatarDisplayProps) {
   const [imgError, setImgError] = useState(false);
 
-  // Get image URL directly from profiles or fallback to public assets
-  const getImageSrc = () => {
-    if (type === 'dog') {
-      return profiles?.dogPhoto || 'assets/avatars/rosie.jpg';
-    }
-    if (type === 'boyfriend') {
-      return profiles?.boyfriendPhoto || 'assets/avatars/bentzi.jpg';
-    }
-    return profiles?.girlfriendPhoto || 'assets/avatars/shai.jpg';
-  };
-
-  const photoSrc = getImageSrc();
+  const who = shown(profiles ?? {});
+  const [photoSrc, name] =
+    type === 'dog' ? [who.dogPhoto!, who.dogName] : type === 'boyfriend' ? [who.boyfriendPhoto!, who.boyfriendName] : [who.girlfriendPhoto!, who.girlfriendName];
 
   const sizeClasses = {
     sm: 'w-7 h-7',
@@ -63,7 +56,7 @@ export function AvatarDisplay({
       {growling && (
         <div className="absolute -top-3.5 -right-2 pointer-events-none z-30 animate-bounce">
           <span className="text-[9px] bg-rose-600 text-white font-black px-1.5 py-0.5 rounded-full shadow-md">
-            Grrr!
+            {t('Grrr!', 'גררר!')}
           </span>
         </div>
       )}
@@ -89,13 +82,13 @@ export function AvatarDisplay({
         {!imgError ? (
           <img
             src={photoSrc}
-            alt={type}
+            alt={name}
             onError={() => setImgError(true)}
             className="w-full h-full object-cover object-center filter contrast-[1.05]"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center font-black text-xs text-stone-600">
-            {type === 'dog' ? '🐾' : type === 'boyfriend' ? 'B' : 'S'}
+            {type === 'dog' ? '🐾' : type === 'boyfriend' ? t('B', 'ב') : t('S', 'ש')}
           </div>
         )}
 
@@ -121,7 +114,7 @@ export function AvatarDisplay({
       {/* Small Collar Tag for Rosie */}
       {type === 'dog' && (
         <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-amber-400 border border-white shadow-xs z-20 flex items-center justify-center">
-          <span className="text-[6px] font-black text-amber-950">R</span>
+          <span className="text-[6px] font-black text-amber-950">{t('R', 'ר')}</span>
         </div>
       )}
     </div>
