@@ -412,7 +412,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
       e.photo = c;
       const loser = r.racers[1 - winner];
       const eta = (LAP - loser.s) / (loser.kind === 'turtle' ? 28 : TUNING.bunnySpeed);
-      e.photoCaption = eta < 1.2 ? t('PHOTO FINISH!', 'סיום צמוד!') : t(`${names[winner].toUpperCase()} WINS!`, `${names[winner]} ניצח!`);
+      e.photoCaption = eta < 1.2 ? t('PHOTO FINISH!', 'סיום צמוד!') : t(`${names[winner].toUpperCase()} WINS!`, `ה${names[winner]} ניצח!`);
     };
 
     const handleEvents = () => {
@@ -911,7 +911,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
           <div className="absolute inset-0 flex items-center justify-center px-4" style={{ background: 'rgba(40,24,12,0.45)' }}>
             <div className="yr-card w-full max-w-[340px] px-5 pt-4 pb-5 text-center">
               <img src={result.winner === T ? icons.turtle : icons.bunny} alt="" className="w-16 h-16 mx-auto" />
-              <h2 className="text-[30px] font-bold leading-none">{t(`${winnerName} wins!`, `${winnerName} ניצח!`)}</h2>
+              <h2 className="text-[30px] font-bold leading-none">{t(`${winnerName} wins!`, `ה${winnerName} ניצח!`)}</h2>
               <div className="text-[14px] font-semibold mt-1 opacity-75">
                 {result.margin !== null ? (result.margin < 0.3 ? t(`By a whisker: ${fmt(result.margin)}`, `ממש על הקשקש: ${fmt(result.margin)}`) : t(`By ${fmt(result.margin)}`, `בהפרש ${fmt(result.margin)}`)) : t('The other one never made it home', 'השני לא הגיע לקו הסיום')}
               </div>
@@ -986,7 +986,7 @@ function drawRoof(g: CanvasRenderingContext2D, e: Engine) {
   g.fillText(clock.toFixed(1), x0 + w / 2, y0 + 52);
   g.fillStyle = 'rgba(255,255,240,0.55)';
   g.font = `600 10px ${FONT}`;
-  const lead = r.winner >= 0 ? t(`${names[r.winner]} won!`, `${names[r.winner]} ניצח!`) : r.racers[T].s === r.racers[B].s ? t('One lap · first home wins', 'סיבוב אחד · הראשון לסיום מנצח') : t(`${names[r.racers[T].s > r.racers[B].s ? T : B]} leads`, `${names[r.racers[T].s > r.racers[B].s ? T : B]} מוביל`);
+  const lead = r.winner >= 0 ? t(`${names[r.winner]} won!`, `ה${names[r.winner]} ניצח!`) : r.racers[T].s === r.racers[B].s ? t('One lap · first home wins', 'סיבוב אחד · הראשון לסיום מנצח') : t(`${names[r.racers[T].s > r.racers[B].s ? T : B]} leads`, `ה${names[r.racers[T].s > r.racers[B].s ? T : B]} מוביל`);
   g.fillText(lead, x0 + w / 2, y0 + 78);
   // progress strip
   const py = 180;

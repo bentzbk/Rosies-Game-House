@@ -302,8 +302,8 @@ function TidyCloset({ onExit }: GameProps) {
 
 function Overlay({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-[rgba(43,33,64,0.35)] px-5" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="tc-card tc-pop w-full max-w-[330px] px-6 py-6 text-center">{children}</div>
+    <div className="absolute inset-0 flex items-center justify-center bg-[rgba(43,33,64,0.35)] px-3 py-2" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="tc-card tc-pop w-full max-w-[330px] max-h-full overflow-y-auto px-5 py-5 text-center" style={{ touchAction: 'pan-y' }}>{children}</div>
     </div>
   );
 }
