@@ -995,7 +995,7 @@ export class Engine {
     const labels: Record<PickupKind, [string, string]> = {
       lemon: [t('EXTRA LEMON!', 'לימון נוסף!'), '#ffd23f'],
       tahini: [t('TAHINI: SLOW', 'טחינה: לאט לאט'), '#e0bf8a'],
-      coffee: [t('COFFEE RUSH x2', 'קפה טורבו \u200e×2'), '#f0d9b5'],
+      coffee: [t('COFFEE RUSH x2', 'קפה טורבו \u2066×2\u2069'), '#f0d9b5'],
       tabasco: [t('FIREBALL!', 'כדור אש!'), '#ff6a2a'],
       fridge: [t('FRIDGE RAID!', 'פשיטה על המקרר!'), '#8fd0ee'],
     };
