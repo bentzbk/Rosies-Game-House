@@ -48,6 +48,7 @@ function drawMarks(ctx: Ctx, g: GameState) {
 }
 
 function drawTopFx(ctx: Ctx, g: GameState) {
+  const { L } = g;
   for (const f of g.fx) {
     const u = f.t / f.life;
     if (f.kind === 'splash') {
@@ -77,15 +78,18 @@ function drawTopFx(ctx: Ctx, g: GameState) {
       ctx.save();
       ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1;
       ctx.font = `${Math.round(20 + 6 * pop * (1 - u))}px ${FONT}`;
+      ctx.direction = 'ltr';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const txt = f.value > 0 ? `+$${f.value}` : `-$${-f.value}`;
       ctx.lineWidth = 5;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = '#2a1608';
-      ctx.strokeText(txt, f.x, y);
+      // stay on screen, and left of a shout bubble at the right edge
+      const x = Math.max(40, Math.min(L.W - 126, f.x));
+      ctx.strokeText(txt, x, y);
       ctx.fillStyle = f.value > 0 ? (f.value >= 500 ? '#ffd23f' : '#fff3d2') : '#ff5a4f';
-      ctx.fillText(txt, f.x, y);
+      ctx.fillText(txt, x, y);
       ctx.restore();
     }
   }
@@ -131,7 +135,7 @@ function drawStream(ctx: Ctx, g: GameState) {
   }
 }
 
-/** Bentzi's hand holding the hose nozzle like a six-shooter, from the bottom of the screen. */
+/** Bentzi's hand holding the garden sprayer, from the bottom of the screen. */
 function drawNozzle(ctx: Ctx, g: GameState, px: number, t: number, twirl: number, kick: number) {
   const { L } = g;
   const B = CHARACTERS.bentzi.colors;
@@ -142,38 +146,39 @@ function drawNozzle(ctx: Ctx, g: GameState, px: number, t: number, twirl: number
   const K = 1.25;
   ctx.scale(K, K);
   if (twirl > 0 && twirl < 1) {
-    // gunslinger spin around the cylinder
+    // a show-off spin around the dial
     const e = 1 - (1 - twirl) ** 3;
     ctx.translate(0, -80);
     ctx.rotate(e * Math.PI * 2);
     ctx.translate(0, 80);
   }
   paperShadow(ctx, px, 1.6);
-  // hose into the butt of the grip
+  // hose into the end of the handle
   limb(ctx, [0, -26, 10, 26, 50, 90], 16, '#1f9aa6');
-  // walnut grip poking out under the fist
-  poly(ctx, [-12, -30, 12, -34, 10, -4, -10, 0], '#6b3f22', 20, 0.6);
-  // barrel: teal hose-nozzle barrel with brass bands and muzzle
+  // yellow plastic handle poking out under the fist
+  poly(ctx, [-12, -30, 12, -34, 10, -4, -10, 0], '#f0b429', 20, 0.6);
+  // garden sprayer: teal pipe that opens into a wide sprinkler head
   const len = L.nozzleLen / K;
-  poly(ctx, [-8, -90, 8, -90, 7, -len + 10, -7, -len + 10], '#22a3ae', 1, 0.4);
+  poly(ctx, [-8, -90, 8, -90, 7, -len + 16, -7, -len + 16], '#22a3ae', 1, 0.4);
   noShadow(ctx);
-  poly(ctx, [-4.5, -94, -1.5, -94, -1.5, -len + 14, -4, -len + 14], '#8fe0e4', 2, 0.3);
+  poly(ctx, [-4.5, -94, -1.5, -94, -1.5, -len + 18, -4, -len + 18], '#8fe0e4', 2, 0.3);
   paperShadow(ctx, px, 0.8);
-  for (const y of [-104, -118]) poly(ctx, [-9, y, 9, y, 9, y - 4, -9, y - 4], '#c9a04a', 3 - y, 0.2);
-  poly(ctx, [-10, -len + 12, 10, -len + 12, 8, -len - 2, -8, -len - 2], '#d8b25a', 4, 0.3);
+  poly(ctx, [-7, -len + 20, 7, -len + 20, 17, -len + 3, -17, -len + 3], '#2f8f9d', 4, 0.4);
+  blob(ctx, 0, -len + 1, 18, 4.5, '#f0b429', 3, 0.03);
   noShadow(ctx);
-  blob(ctx, 0, -len - 2, 5, 1.6, '#3a2a1a', 5, 0.05);
+  for (let i = -3; i <= 3; i++) blob(ctx, i * 4.4, -len + 0.6, 1.2, 0.9, '#7a4a14', 5 + i, 0.05);
+  // round water dial with a drop on it
   paperShadow(ctx, px, 1);
-  // brass frame and revolving cylinder
-  poly(ctx, [-14, -58, 14, -58, 13, -94, -13, -94], '#9c7a3a', 6, 0.5);
-  blob(ctx, 0, -78, 17, 13, '#d4ad55', 7, 0.04);
+  poly(ctx, [-12, -58, 12, -58, 11, -94, -11, -94], '#1c7f8a', 6, 0.5);
+  blob(ctx, 0, -77, 16, 16, '#f0b429', 7, 0.03);
   noShadow(ctx);
-  for (let i = -2; i <= 2; i++) limb(ctx, [i * 6, -88, i * 6.6, -68], 1.6, '#9c7a3a');
-  blob(ctx, -5, -82, 4, 3, '#f2d88a', 8, 0.1);
+  blob(ctx, 0, -77, 12, 12, '#fff6df', 8, 0.03);
+  blob(ctx, 0, -74, 5, 5, '#3a9fe0', 9, 0.02);
+  poly(ctx, [-4.6, -76, 0, -85, 4.6, -76], '#3a9fe0', 10, 0.1);
+  blob(ctx, -1.8, -74, 1.2, 1.8, '#d9f3ff', 11, 0.05);
+  // squeeze lever
   paperShadow(ctx, px, 0.8);
-  // hammer and trigger lever
-  poly(ctx, [-4, -56, 4, -56, 6, -46, -3, -44], '#3e3a36', 9, 0.4);
-  poly(ctx, [12, -66, 28, -58, 26, -40, 14, -46], '#8a6a34', 10, 0.6);
+  poly(ctx, [12, -66, 28, -58, 26, -40, 14, -46], '#e2574c', 12, 0.6);
   // fist
   paperShadow(ctx, px, 1);
   blob(ctx, 2, -36, 26, 22, B.skin, 11, 0.05);
@@ -204,26 +209,28 @@ function drawNozzle(ctx: Ctx, g: GameState, px: number, t: number, twirl: number
   }
 }
 
-function drawReticle(ctx: Ctx, g: GameState, t: number) {
+/** Where the water goes: a splash ring with drops around it. */
+function drawAim(ctx: Ctx, g: GameState, t: number) {
   const { aimX: x, aimY: y } = g;
   ctx.save();
   ctx.translate(x, y);
   ctx.globalAlpha = 0.9;
   ctx.beginPath();
-  ellipsePath(ctx, 0, 0, 13, 13, 3, 0.02);
-  ctx.strokeStyle = '#3a2210';
-  ctx.lineWidth = 4;
+  ellipsePath(ctx, 0, 0, 13, 13, 3, 0.03);
+  ctx.strokeStyle = '#17405e';
+  ctx.lineWidth = 4.5;
   ctx.stroke();
-  ctx.strokeStyle = '#f2c94c';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#bfeaff';
+  ctx.lineWidth = 2.4;
   ctx.stroke();
-  ctx.rotate(Math.sin(t * 2) * 0.1);
-  for (let i = 0; i < 4; i++) {
-    ctx.rotate(Math.PI / 2);
-    limb(ctx, [0, -19, 0, -8], 4, '#3a2210');
-    limb(ctx, [0, -18.5, 0, -8.5], 2, '#f2c94c');
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + t * 0.8;
+    const r = 20 + Math.sin(t * 5 + i) * 1.5;
+    blob(ctx, Math.cos(a) * r, Math.sin(a) * r, 3.4, 2.6, '#17405e', i, 0.05, a);
+    blob(ctx, Math.cos(a) * r, Math.sin(a) * r, 2.2, 1.5, '#bfeaff', i, 0.05, a);
   }
-  blob(ctx, 0, 0, 1.6, 1.6, '#3a2210', 1, 0);
+  blob(ctx, 0, 0, 2.6, 2.6, '#17405e', 1, 0);
+  blob(ctx, 0, 0, 1.5, 1.5, '#bfeaff', 2, 0);
   ctx.restore();
 }
 
@@ -280,7 +287,7 @@ function drawAtmosphere(ctx: Ctx, g: GameState, t: number) {
   }
 }
 
-export function drawFrame(ctx: Ctx, g: GameState, lay: Layers, t: number, showReticle: boolean, twirl = -1, kick = -1) {
+export function drawFrame(ctx: Ctx, g: GameState, lay: Layers, t: number, showAim: boolean, twirl = -1, kick = -1) {
   const { L } = g;
   const px = lay.px;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -309,7 +316,7 @@ export function drawFrame(ctx: Ctx, g: GameState, lay: Layers, t: number, showRe
   drawStream(ctx, g);
   drawTopFx(ctx, g);
   drawNozzle(ctx, g, px, t, twirl, kick);
-  if (showReticle) drawReticle(ctx, g, t);
+  if (showAim) drawAim(ctx, g, t);
 }
 
 export type { Fx };

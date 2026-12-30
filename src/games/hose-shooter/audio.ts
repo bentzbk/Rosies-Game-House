@@ -157,10 +157,10 @@ export class Sfx {
     src.stop(t + dur);
   }
 
-  /** Ricochet: a falling whine off a splash. */
-  private ricochet(at = 0, gain = 0.1) {
-    const f = 2600 + Math.random() * 900;
-    this.tone('sine', [[0, f], [0.28, f * 0.42]], 0.32, gain, at, 60);
+  /** Bloop: a rising water-bubble pop off a splash. */
+  private bloop(at = 0, gain = 0.1) {
+    const f = 380 + Math.random() * 160;
+    this.tone('sine', [[0, f], [0.05, f * 0.8], [0.15, f * 2.4]], 0.18, gain, at);
   }
 
   private bell(freq: number, at = 0, gain = 0.22) {
@@ -173,7 +173,7 @@ export class Sfx {
 
   cat() {
     this.burst(0.25, 1400, 0.4);
-    this.ricochet(0.02, 0.08);
+    this.bloop(0.02, 0.2);
     const base = 480 + Math.random() * 160;
     this.tone('sawtooth', [[0, base], [0.12, base * 1.9], [0.38, base * 0.8]], 0.42, 0.2, 0.06, 18);
   }
@@ -199,10 +199,11 @@ export class Sfx {
     this.bell(1320, 0, 0.08);
   }
 
-  count(beat: 'ready' | 'steady' | 'draw') {
-    if (beat === 'draw') {
+  count(beat: 'ready' | 'steady' | 'go') {
+    if (beat === 'go') {
       this.burst(0.25, 3000, 0.45, 'bandpass');
-      this.ricochet(0.04, 0.12);
+      this.bloop(0.04, 0.26);
+      this.bloop(0.16, 0.2);
       [165, 247, 330].forEach((f, i) => this.twang(f, 0.05 + i * 0.05, 0.3));
     } else this.bell(beat === 'ready' ? 660 : 784, 0, 0.18);
   }
