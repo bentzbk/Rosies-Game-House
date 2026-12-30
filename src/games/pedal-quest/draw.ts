@@ -1,6 +1,7 @@
 /** Canvas drawing for Shay's Bike Errands: sky, parallax landmarks, ground, props, the bike and the cast. */
 import { drawHead } from './heads';
 import { CHARACTERS } from '../../shared/characters';
+import { isHebrew, t as say } from '../../shared/kidsMode';
 import type { Landmark, Level, Theme } from './levels';
 import { Ride, WHEEL_BASE, WHEEL_R } from './sim';
 
@@ -242,7 +243,7 @@ function drawDestination(g: CanvasRenderingContext2D, lv: Level, t: number, read
   }
   // sign
   g.save();
-  g.font = '800 1.1px Rubik, system-ui, sans-serif'; g.textAlign = 'left';
+  g.font = '800 1.1px Rubik, system-ui, sans-serif'; g.textAlign = 'left'; g.direction = isHebrew() ? 'rtl' : 'ltr';
   const w = g.measureText(lv.dest).width + 1;
   rect(g, -0.5, -10.9 - (th === 'work' ? 12 : th === 'museum' ? 3 : 0), w, 1.6, '#fff8e6');
   g.fillStyle = '#2c2c3c';
@@ -375,14 +376,14 @@ export function drawWorld(g: CanvasRenderingContext2D, W: number, H: number, lv:
   g.save(); g.translate(sx(bx), sy(lv.h(bx))); g.scale(sc * 0.95, sc * 0.95); drawBen(g, t, Math.abs(r.x - bx) < 14); g.restore();
   g.save(); g.translate(sx(rx), sy(lv.h(rx))); g.scale(sc * 0.85, sc * 0.85); drawRosie(g, t); g.restore();
   const bubble = (wx: number, text: string, up: number) => {
-    g.save(); g.font = `800 ${Math.round(sc * 0.55)}px Rubik, system-ui, sans-serif`; g.textAlign = 'center';
+    g.save(); g.font = `800 ${Math.round(sc * 0.55)}px Rubik, system-ui, sans-serif`; g.textAlign = 'center'; g.direction = isHebrew() ? 'rtl' : 'ltr';
     const w = g.measureText(text).width + sc * 0.8;
     const x = sx(wx), y = sy(lv.h(wx)) - sc * up;
     g.beginPath(); g.roundRect(x - w / 2, y - sc * 0.6, w, sc * 1.1, sc * 0.5); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#333'; g.stroke();
     g.fillStyle = '#222'; g.fillText(text, x, y + sc * 0.15); g.restore();
   };
-  if (eggs.ben) bubble(bx, 'Go Shay! Bring coffee!', 3.9);
-  if (eggs.rosie) bubble(rx, 'Woof!', 2.6);
+  if (eggs.ben) bubble(bx, say('Go Shay! Bring coffee!', 'יאללה שי! תביא קפה!'), 3.9);
+  if (eggs.rosie) bubble(rx, say('Woof!', 'הב הב!'), 2.6);
   // stars
   lv.stars.forEach((s, i) => {
     if (r.got.has(i)) return;

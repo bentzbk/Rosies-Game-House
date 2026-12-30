@@ -4,6 +4,7 @@ import { REAL_PER_GAME } from './levels';
 import { ExitButton } from '../../shared/ExitButton';
 import { LandscapeFrame } from '../../shared/LandscapeFrame';
 import { SocialPostButton } from '../../shared/socialPost';
+import { isHebrew, t } from '../../shared/kidsMode';
 import { load, save } from '../../shared/storage';
 import { meta } from './meta';
 import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
@@ -21,7 +22,9 @@ const levelOf = (i: number) => {
   if (!l) { l = buildLevel(d); LEVEL_CACHE.set(d.id, l); }
   return l;
 };
-const medal = (t: number, par: number) => (t <= par * 1.15 ? '🥇' : t <= par * 1.6 ? '🥈' : '🥉');
+const medal = (s: number, par: number) => (s <= par * 1.15 ? '🥇' : s <= par * 1.6 ? '🥈' : '🥉');
+/** A run of arrows inside a Hebrew sentence keeps its order, left before right. */
+const LEAN = '\u2066↺\u00a0↻\u2069';
 
 const motionOf = (r: Ride) => { const { lv, events, got, ...motion } = r; return motion; };
 type Motion = ReturnType<typeof motionOf>;
@@ -54,8 +57,8 @@ export default function Game({ onExit }: GameProps) {
   const flash = useRef(0);
   const toastTimer = useRef(0);
 
-  const say = useCallback((t: string) => {
-    setToast(t);
+  const say = useCallback((m: string) => {
+    setToast(m);
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(''), 1800);
   }, []);
@@ -139,7 +142,7 @@ export default function Game({ onExit }: GameProps) {
   useEffect(() => {
     const canvas = canvasRef.current!, wrap = wrapRef.current!;
     const g = canvas.getContext('2d')!;
-    let W = 0, H = 0, raf = 0, prev = performance.now(), t = 0, camX = 0, camY = 0;
+    let W = 0, H = 0, raf = 0, prev = performance.now(), clock = 0, camX = 0, camY = 0;
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       W = wrap.clientWidth; H = wrap.clientHeight;
@@ -152,7 +155,7 @@ export default function Game({ onExit }: GameProps) {
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(1 / 20, (now - prev) / 1000);
-      prev = now; t += dt;
+      prev = now; clock += dt;
       const lvIdx = liRef.current;
       const lv = levelOf(lvIdx);
       let r = run.current;
@@ -165,10 +168,10 @@ export default function Game({ onExit }: GameProps) {
         const n = Math.max(1, Math.ceil(dt * 240));
         for (let i = 0; i < n; i++) r.step(dt / n, { gas, lean, jump: k.jump || ti.jump });
         for (const e of r.events.splice(0)) {
-          if (e === 'checkpoint') say('Checkpoint!');
+          if (e === 'checkpoint') say(t('Checkpoint!', 'נקודת שמירה!'));
           else if (e === 'star') flash.current = 0.25;
-          else if (e === 'flip') { flash.current = 0.6; say(`FLIP x${r.flips}!  Land it for a speed boost`); }
-          else if (e === 'boost') { flash.current = 0.4; say('BOOST! Nice landing'); }
+          else if (e === 'flip') { flash.current = 0.6; say(t(`FLIP x${r.flips}!  Land it for a speed boost`, `סלטה מספר ${r.flips}! נוחתים טוב ומקבלים טורבו`)); }
+          else if (e === 'boost') { flash.current = 0.4; say(t('BOOST! Nice landing', 'טורבו! איזו נחיתה')); }
           else if (e === 'crash') deadT = 0;
           else if (e === 'win') {
             const time = r.t;
@@ -200,10 +203,13 @@ export default function Game({ onExit }: GameProps) {
       camX += (tx - camX) * Math.min(1, dt * 5);
       camY += (ty - camY) * Math.min(1, dt * 3);
       if (Math.abs(camX - tx) > 30) camX = tx;
-      drawWorld(g, W, H, lv, r, { x: camX, y: camY, scale }, t, eggs.current);
+      drawWorld(g, W, H, lv, r, { x: camX, y: camY, scale }, clock, eggs.current);
       if (flash.current > 0) { flash.current -= dt; g.fillStyle = `rgba(255,230,120,${flash.current})`; g.fillRect(0, 0, W, H); }
       if (r.dead) { g.fillStyle = 'rgba(200,40,40,0.25)'; g.fillRect(0, 0, W, H); }
-      if (hudRef.current) hudRef.current.textContent = `🌈 ${r.got.size}/${lv.stars.length}  ·  🔄 ${r.flips}  ·  ${r.t.toFixed(0)}s  ·  ${(Math.max(0, lv.length - r.x) * REAL_PER_GAME / 1000).toFixed(2)} km to go`;
+      if (hudRef.current) {
+        const km = (Math.max(0, lv.length - r.x) * REAL_PER_GAME / 1000).toFixed(2), sec = r.t.toFixed(0);
+        hudRef.current.textContent = `🌈 ${r.got.size}/${lv.stars.length}  ·  🔄 ${r.flips}  ·  ${t(`${sec}s`, `${sec} שנ׳`)}  ·  ${t(`${km} km to go`, `עוד ${km} ק״מ`)}`;
+      }
     };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); };
@@ -219,63 +225,72 @@ export default function Game({ onExit }: GameProps) {
 
   return (
     <LandscapeFrame>
-    <div className="absolute inset-0 overflow-hidden bg-[#9fd3f0] select-none" style={{ fontFamily: 'Rubik, system-ui, sans-serif', touchAction: 'none' }}>
+    <div className="absolute inset-0 overflow-hidden bg-[#9fd3f0] select-none" dir="ltr" style={{ fontFamily: 'Rubik, system-ui, sans-serif', touchAction: 'none' }}>
       <div ref={wrapRef} className="absolute inset-0"><canvas ref={canvasRef} className="w-full h-full block" /></div>
-      <div className="absolute left-2 top-2 flex gap-2 items-center" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div dir={isHebrew() ? 'rtl' : 'ltr'} className={`absolute top-2 flex gap-2 items-center ${isHebrew() ? 'right-2' : 'left-2'}`} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <ExitButton onExit={onExit} />
-        {screen === 'play' && <button className="font-black text-[12px] px-2 py-1.5 rounded bg-[#fbf3df] border-2 border-[#1f2f46] text-[#1f2f46]" onClick={menu}>LEVELS</button>}
+        {screen === 'play' && <button className="font-black text-[12px] px-2 py-1.5 rounded bg-[#fbf3df] border-2 border-[#1f2f46] text-[#1f2f46]" onClick={menu}>{t('LEVELS', 'שלבים')}</button>}
       </div>
       {screen === 'play' && (
         <>
           <div className="absolute inset-x-0 top-2 flex justify-center pointer-events-none" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             <div className="px-3 py-1 rounded-full bg-[#fbf3df]/90 border-2 border-[#1f2f46] text-[#1f2f46] text-[13px] font-bold">
-              <span>To: {lv.dest}</span>
+              <span dir={isHebrew() ? 'rtl' : 'ltr'}>{t('To:', 'בדרך אל:')} {lv.dest}</span>
             </div>
           </div>
-          <div className="absolute inset-x-0 top-[42px] flex justify-center pointer-events-none"><div ref={hudRef} className="px-3 py-1 rounded-full bg-white/80 text-[#1f2f46] text-[13px] font-bold" /></div>
-          {screen === 'play' && li === 0 && hintOn && <div className="absolute left-[132px] bottom-2 pointer-events-none"><div className="w-[min(330px,calc(100vw-132px-300px))] min-w-[170px] px-3 py-1.5 rounded-xl bg-[#1f2f46]/90 text-white text-[12px] font-bold text-center leading-snug">Hit a ramp at speed, tap JUMP, then ↺ ↻ to flip in the air. Grab the 🌈 up high! Land flips for a speed boost.</div></div>}
-          {toast && <div className="absolute inset-x-0 top-[80px] flex justify-center pointer-events-none"><div className="px-4 py-2 rounded-xl bg-[#1f2f46] text-white font-bold text-[15px]">{toast}</div></div>}
+          <div className="absolute inset-x-0 top-[42px] flex justify-center pointer-events-none"><div ref={hudRef} dir={isHebrew() ? 'rtl' : 'ltr'} className="px-3 py-1 rounded-full bg-white/80 text-[#1f2f46] text-[13px] font-bold" /></div>
+          {screen === 'play' && li === 0 && hintOn && <div className="absolute left-[132px] bottom-2 pointer-events-none"><div className="w-[min(330px,calc(100vw-132px-300px))] min-w-[170px] px-3 py-1.5 rounded-xl bg-[#1f2f46]/90 text-white text-[12px] font-bold text-center leading-snug" dir={isHebrew() ? 'rtl' : 'ltr'}>{t('Hit a ramp at speed, tap JUMP, then ↺ ↻ to flip in the air. Grab the 🌈 up high! Land flips for a speed boost.', `עולים על רמפה במהירות, לוחצים קפיצה, ואז ${LEAN} לסלטה באוויר. תופסים את הקשתות 🌈 למעלה! מי שנוחת אחרי סלטה מקבל טורבו.`)}</div></div>}
+          {toast && <div className="absolute inset-x-0 top-[80px] flex justify-center pointer-events-none"><div dir={isHebrew() ? 'rtl' : 'ltr'} className="px-4 py-2 rounded-xl bg-[#1f2f46] text-white font-bold text-[15px]">{toast}</div></div>}
           <div className="absolute inset-x-0 bottom-0 flex justify-between items-end px-2 pt-3 gap-1" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
             <div className="flex gap-2">
-              <div className={`${btn} w-[52px] h-[64px]`} {...hold(() => { touchIn.current.lean = -1; }, () => { touchIn.current.lean = 0; })} aria-label="Lean back">↺</div>
-              <div className={`${btn} w-[52px] h-[64px]`} {...hold(() => { touchIn.current.lean = 1; }, () => { touchIn.current.lean = 0; })} aria-label="Lean forward">↻</div>
+              <div className={`${btn} w-[52px] h-[64px]`} {...hold(() => { touchIn.current.lean = -1; }, () => { touchIn.current.lean = 0; })} aria-label={t('Lean back', 'להישען אחורה')}>↺</div>
+              <div className={`${btn} w-[52px] h-[64px]`} {...hold(() => { touchIn.current.lean = 1; }, () => { touchIn.current.lean = 0; })} aria-label={t('Lean forward', 'להישען קדימה')}>↻</div>
             </div>
             <div className="flex gap-2">
-              <div className={`${btn} w-[88px] h-[64px] text-[14px] bg-[#ffd23f]`} {...hold(() => { touchIn.current.jump = true; }, () => { touchIn.current.jump = false; })} aria-label="Jump">JUMP</div>
-              <div className={`${btn} w-[88px] h-[64px] text-[14px]`} {...hold(() => { touchIn.current.gas = -1; }, () => { touchIn.current.gas = 0; })} aria-label="Brake">BRAKE</div>
-              <div className={`${btn} w-[104px] h-[64px] text-[16px] bg-[#9be29b]`} {...hold(() => { touchIn.current.gas = 1; }, () => { touchIn.current.gas = 0; })} aria-label="Pedal">PEDAL</div>
+              <div className={`${btn} w-[88px] h-[64px] text-[14px] bg-[#ffd23f]`} {...hold(() => { touchIn.current.jump = true; }, () => { touchIn.current.jump = false; })} aria-label={t('Jump', 'קפיצה')}>{t('JUMP', 'קפיצה')}</div>
+              <div className={`${btn} w-[88px] h-[64px] text-[14px]`} {...hold(() => { touchIn.current.gas = -1; }, () => { touchIn.current.gas = 0; })} aria-label={t('Brake', 'בלם')}>{t('BRAKE', 'בלם')}</div>
+              <div className={`${btn} w-[104px] h-[64px] text-[16px] bg-[#9be29b]`} {...hold(() => { touchIn.current.gas = 1; }, () => { touchIn.current.gas = 0; })} aria-label={t('Pedal', 'דיווש')}>{t('PEDAL', 'דיווש')}</div>
             </div>
           </div>
         </>
       )}
       {screen === 'menu' && (
-        <div className="absolute inset-0 overflow-y-auto bg-[#1f2f46]/55" onPointerDown={(e) => e.stopPropagation()}>
+        <div dir={isHebrew() ? 'rtl' : 'ltr'} className="absolute inset-0 overflow-y-auto bg-[#1f2f46]/55" onPointerDown={(e) => e.stopPropagation()}>
           <div className="mx-auto max-w-[380px] px-4 pt-14 pb-8">
             <div className="rounded-2xl bg-[#fbf3df] border-[3px] border-[#1f2f46] p-4 text-[#1f2f46]">
-              <div className="text-[12px] font-bold tracking-[0.2em] text-[#c0602e]">YAFO · TEL AVIV</div>
-              <div className="text-[26px] font-black leading-tight">Shay's Bike Errands</div>
+              <div className="text-[12px] font-bold tracking-[0.2em] text-[#c0602e]">{t('YAFO · TEL AVIV', 'יפו · תל אביב')}</div>
+              <div className="text-[26px] font-black leading-tight">{meta.title}</div>
               <div className="text-[14px] mt-2 leading-snug">
-                Get Shay to each destination. Collect every ⭐ first, then ride through the gate. Keep his head off the ground!
-                <b> PEDAL</b> to go, <b>BRAKE</b> to slow or back up, <b>JUMP</b> to hop or launch off ramps (Space on a keyboard), <b>↺ ↻</b> to lean back or forward (in the air too). Keys: arrows or WASD, R to restart.
+                {isHebrew() ? (
+                  <>
+                    עוזרים לשי להגיע לכל יעד. אוספים קשתות 🌈 בדרך ועוברים בשער. ורק לא לנחות על הראש!
+                    <b> דיווש</b> כדי לנסוע, <b>בלם</b> כדי להאט או לחזור אחורה, <b>קפיצה</b> כדי לקפוץ או להמריא מרמפה (או מקש הרווח במקלדת), <b>{LEAN}</b> כדי להישען אחורה או קדימה, גם באוויר. במקלדת: חצים או WASD, ו־R כדי להתחיל מחדש.
+                  </>
+                ) : (
+                  <>
+                    Get Shay to each destination. Collect every 🌈 you can, then ride through the gate. Keep his head off the ground!
+                    <b> PEDAL</b> to go, <b>BRAKE</b> to slow or back up, <b>JUMP</b> to hop or launch off ramps (Space on a keyboard), <b>↺ ↻</b> to lean back or forward (in the air too). Keys: arrows or WASD, R to restart.
+                  </>
+                )}
               </div>
-              <div className="text-[13px] mt-2 opacity-80">Somewhere along the way you might spot Ben and Rosie.</div>
+              <div className="text-[13px] mt-2 opacity-80">{t('Somewhere along the way you might spot Ben and Rosie.', 'איפשהו בדרך אפשר לפגוש את בן ורוזי.')}</div>
             </div>
             {resume && (
               <button onClick={continueRun} className="mt-3 w-full rounded-xl bg-[#ffd23f] border-[3px] border-[#1f2f46] px-3 py-3 font-black text-[#1f2f46]">
-                CONTINUE · {LEVELS.find(l => l.id === resume.id)?.title}
+                {t('CONTINUE', 'ממשיכים')} · {LEVELS.find(l => l.id === resume.id)?.title}
               </button>
             )}
             <div className="mt-3 grid gap-2">
               {LEVELS.map((d, i) => {
                 const b = bests[d.id];
                 return (
-                  <button key={d.id} onClick={() => startLevel(i)} className="text-left rounded-xl bg-[#fbf3df] border-[3px] border-[#1f2f46] px-3 py-2 text-[#1f2f46] active:bg-[#ffd23f]">
+                  <button key={d.id} onClick={() => startLevel(i)} className="text-start rounded-xl bg-[#fbf3df] border-[3px] border-[#1f2f46] px-3 py-2 text-[#1f2f46] active:bg-[#ffd23f]">
                     <div className="flex justify-between items-center">
                       <div className="font-black text-[17px]">{i + 1}. {d.title}</div>
-                      <div className="text-[13px] font-bold">{b ? `${medal(b.time, d.par)} ${b.time.toFixed(1)}s` : `${(d.realM / 1000).toFixed(1)} km`}</div>
+                      <div className="text-[13px] font-bold">{b ? `${medal(b.time, d.par)} ${b.time.toFixed(1)}${t('s', ' שנ׳')}` : `${(d.realM / 1000).toFixed(1)} ${t('km', 'ק״מ')}`}</div>
                     </div>
                     <div className="text-[12.5px] opacity-80">{d.route}</div>
-                    {b && b.eggs > 0 && <div className="text-[12px] font-bold">{b.eggs >= 2 ? '🐶 Ben and Rosie spotted' : b.eggs === 1 ? '🐶 spotted one friend' : ''}</div>}
+                    {b && b.eggs > 0 && <div className="text-[12px] font-bold">{b.eggs >= 2 ? t('🐶 Ben and Rosie spotted', '🐶 פגשנו את בן ואת רוזי') : t('🐶 spotted one friend', '🐶 פגשנו חבר אחד')}</div>}
                   </button>
                 );
               })}
@@ -284,18 +299,18 @@ export default function Game({ onExit }: GameProps) {
         </div>
       )}
       {screen === 'won' && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#1f2f46]/45 p-4">
+        <div dir={isHebrew() ? 'rtl' : 'ltr'} className="absolute inset-0 flex items-center justify-center bg-[#1f2f46]/45 p-4">
           <div className="w-full max-w-[340px] rounded-2xl bg-[#fbf3df] border-[3px] border-[#1f2f46] p-5 text-center text-[#1f2f46]">
-            <div className="text-[13px] font-bold tracking-[0.2em] text-[#c0602e]">ARRIVED</div>
+            <div className="text-[13px] font-bold tracking-[0.2em] text-[#c0602e]">{t('ARRIVED', 'הגענו!')}</div>
             <div className="text-[24px] font-black leading-tight mt-1">{lv.dest}</div>
             <div className="text-[34px] mt-2">{medal(result.time, lv.par)}</div>
-            <div className="text-[20px] font-black">{result.time.toFixed(1)} s {result.newBest && <span className="text-[#c0602e]">NEW BEST</span>}</div>
-            <div className="text-[13px] mt-1 opacity-80">Par {lv.par}s {result.eggs > 0 ? ` · ${result.eggs} friend${result.eggs > 1 ? 's' : ''} spotted 🐶` : ''}</div>
+            <div className="text-[20px] font-black">{result.time.toFixed(1)} {t('s', 'שנ׳')} {result.newBest && <span className="text-[#c0602e]">{t('NEW BEST', 'שיא חדש!')}</span>}</div>
+            <div className="text-[13px] mt-1 opacity-80">{t(`Par ${lv.par}s`, `זמן יעד: ${lv.par} שנ׳`)} {result.eggs > 0 ? ` · ${t(`${result.eggs} friend${result.eggs > 1 ? 's' : ''} spotted`, result.eggs > 1 ? 'פגשנו את בן ואת רוזי' : 'פגשנו חבר אחד')} 🐶` : ''}</div>
             <SocialPostButton className="w-full rounded-xl border-[3px] border-[#1f2f46] bg-white font-black py-2 text-[15px] mt-3" />
             <div className="flex gap-2 mt-4">
-              <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#9be29b] font-black py-2" onClick={() => startLevel(li)}>AGAIN</button>
-              {li + 1 < LEVELS.length && <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#ffd23f] font-black py-2" onClick={() => startLevel(li + 1)}>NEXT</button>}
-              <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-white font-black py-2" onClick={menu}>LEVELS</button>
+              <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#9be29b] font-black py-2" onClick={() => startLevel(li)}>{t('AGAIN', 'עוד פעם')}</button>
+              {li + 1 < LEVELS.length && <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-[#ffd23f] font-black py-2" onClick={() => startLevel(li + 1)}>{t('NEXT', 'הלאה')}</button>}
+              <button className="flex-1 rounded-xl border-[3px] border-[#1f2f46] bg-white font-black py-2" onClick={menu}>{t('LEVELS', 'שלבים')}</button>
             </div>
           </div>
         </div>

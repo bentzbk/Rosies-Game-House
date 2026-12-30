@@ -1,4 +1,6 @@
 /** Rosie Dash levels. Ground is a sampled heightfield built from simple pieces. Units are metres, y is up. */
+import { t } from '../../shared/kidsMode';
+
 export type Theme = 'oldjaffa' | 'flea' | 'ajami' | 'port' | 'boulevard';
 
 export interface Spring { x: number; kind: 'up' | 'right' }
@@ -56,35 +58,35 @@ const R = (o: Op[], n: number, ...ops: Op[]) => { for (let i = 0; i < n; i++) o.
 const mk = (f: (o: Op[]) => void) => { const o: Op[] = []; f(o); return o; };
 
 export const LEVELS: LevelDef[] = [
-  { id: 'oldjaffa', title: 'Old Jaffa and the Clock Tower', theme: 'oldjaffa', seed: 1, par: 35,
-    blurb: 'Sandstone lanes, the Ottoman clock tower and the hill down to the sea.',
+  { id: 'oldjaffa', title: t('Old Jaffa and the Clock Tower', 'יפו העתיקה ומגדל השעון'), theme: 'oldjaffa', seed: 1, par: 35,
+    blurb: t('Sandstone lanes, the Ottoman clock tower and the hill down to the sea.', 'סמטאות אבן, מגדל השעון העות׳מאני והירידה מהגבעה אל הים.'),
     ops: mk((o) => {
       o.push(['flat', 20], ['bones', 6], ['flat', 8], ['spring', 'right'], ['flat', 14], ['rise', 12, 3], ['flat', 6], ['bones', 5], ['fall', 14, 3], ['flat', 12],
         ['check'], ['cat'], ['flat', 10], ['loop', 4], ['flat', 12], ['bones', 6], ['gap', 3.5], ['flat', 10], ['cat'], ['flat', 10], ['rise', 8, 2], ['fall', 20, 5], ['flat', 14],
         ['spring', 'up'], ['arc', 8, 10], ['flat', 22], ['gap', 4], ['flat', 14]);
     }) },
-  { id: 'flea', title: 'Flea Market', theme: 'flea', seed: 2, par: 40,
-    blurb: 'Stalls, awnings and graffiti. Cats everywhere. Watch the street art.',
+  { id: 'flea', title: t('Flea Market', 'שוק הפשפשים'), theme: 'flea', seed: 2, par: 40,
+    blurb: t('Stalls, awnings and graffiti. Cats everywhere. Watch the street art.', 'דוכנים, סוככים וגרפיטי. חתולים בכל פינה. שימו לב לציורי הקיר.'),
     ops: mk((o) => {
       o.push(['flat', 16], ['cat'], ['flat', 8], ['bones', 8], ['rise', 10, 2.5], ['flat', 6], ['fall', 10, 2.5], ['spring', 'right'], ['flat', 12], ['loop', 4.5], ['flat', 10], ['check'],
         ['cat'], ['flat', 6], ['cat'], ['flat', 8], ['gap', 4], ['flat', 8], ['bones', 6], ['rise', 14, 4], ['flat', 6], ['spring', 'up'], ['arc', 8, 9], ['fall', 16, 4], ['flat', 10], ['cat'], ['flat', 10],
         ['loop', 4], ['flat', 12], ['gap', 4.5], ['flat', 14]);
     }) },
-  { id: 'ajami', title: 'Ajami', theme: 'ajami', seed: 3, par: 40,
-    blurb: 'Arched stone alleys above the beach, with the sea breeze at your back.',
+  { id: 'ajami', title: t('Ajami', 'עג׳מי'), theme: 'ajami', seed: 3, par: 40,
+    blurb: t('Arched stone alleys above the beach, with the sea breeze at your back.', 'סמטאות עם קשתות אבן מעל החוף, ורוח ים בגב.'),
     ops: mk((o) => {
       o.push(['flat', 14], ['fall', 16, 3], ['flat', 8], ['spring', 'right'], ['flat', 16], ['loop', 5], ['flat', 10], ['bones', 6], ['cat'], ['flat', 8], ['rise', 12, 3], ['fall', 12, 3], ['check'],
         ['flat', 10], ['gap', 4], ['flat', 6], ['cat'], ['flat', 8], ['spring', 'up'], ['arc', 8, 10], ['flat', 22], ['fall', 20, 5], ['flat', 14], ['loop', 4], ['flat', 12], ['cat'], ['flat', 10], ['gap', 4.5], ['flat', 14]);
     }) },
-  { id: 'port', title: 'Jaffa Port', theme: 'port', seed: 4, par: 40,
-    blurb: 'Fishing boats, the old harbour wall and gulls. Jump the gaps between the quays.',
+  { id: 'port', title: t('Jaffa Port', 'נמל יפו'), theme: 'port', seed: 4, par: 40,
+    blurb: t('Fishing boats, the old harbour wall and gulls. Jump the gaps between the quays.', 'סירות דיג, חומת הנמל הישנה ושחפים. קופצים מעל הרווחים בין הרציפים.'),
     ops: mk((o) => {
       o.push(['flat', 18], ['bones', 6], ['gap', 3], ['flat', 10], ['cat'], ['flat', 8], ['spring', 'right'], ['flat', 14], ['gap', 4], ['flat', 10], ['gap', 4], ['flat', 12], ['check'],
         ['loop', 4.5], ['flat', 12], ['cat'], ['flat', 8], ['rise', 10, 2], ['flat', 4], ['gap', 4.5], ['flat', 6], ['spring', 'up'], ['arc', 8, 10], ['flat', 22], ['cat'], ['flat', 8],
         ['gap', 4], ['flat', 6], ['gap', 4.5], ['flat', 16]);
     }) },
-  { id: 'boulevard', title: 'Jerusalem Boulevard', theme: 'boulevard', seed: 5, par: 50,
-    blurb: 'Palms, benches and the red light rail. The long final run, all of it fast.',
+  { id: 'boulevard', title: t('Jerusalem Boulevard', 'שדרות ירושלים'), theme: 'boulevard', seed: 5, par: 50,
+    blurb: t('Palms, benches and the red light rail. The long final run, all of it fast.', 'דקלים, ספסלים והרכבת הקלה האדומה. הריצה האחרונה: ארוכה, וכולה מהירה.'),
     ops: mk((o) => {
       o.push(['flat', 16], ['spring', 'right'], ['flat', 12], ['loop', 5], ['flat', 8], ['bones', 8], ['cat'], ['flat', 8], ['rise', 14, 3.5], ['fall', 14, 3.5], ['flat', 8], ['check'],
         ['gap', 4], ['flat', 12], ['cat'], ['flat', 6], ['cat'], ['flat', 8], ['loop', 4.5], ['flat', 10], ['spring', 'up'], ['arc', 8, 10], ['flat', 22], ['gap', 4.5], ['flat', 12], ['fall', 18, 4], ['flat', 10],
