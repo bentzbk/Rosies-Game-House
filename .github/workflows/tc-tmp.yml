@@ -1,0 +1,33 @@
+# Temporary: plays the new game in Chrome on this branch only. Removed before merging.
+name: Pool Crossing try-out
+on:
+  push:
+    branches: [claude/turtle-crossing]
+permissions:
+  contents: read
+concurrency:
+  group: tc-tmp
+  cancel-in-progress: true
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [en, he, sizes]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+        if: matrix.part == 'en'
+      - run: npm run build:app
+      - run: timeout 420 npx tsx .tc-tmp/drive.ts ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.part }}
+          path: shots

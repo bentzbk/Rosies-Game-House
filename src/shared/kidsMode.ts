@@ -21,6 +21,7 @@ export const KIDS_GAME_IDS: ReadonlySet<string> = new Set([
   'garden-defense',
   'boulevard-runner',
   'squeegee',
+  'turtle-crossing',
 ]);
 
 export function isKidsMode(): boolean {
