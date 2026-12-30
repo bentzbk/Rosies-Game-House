@@ -7,6 +7,8 @@
  * Units are abstract "plate units"; the plate is centred on x = 0.
  */
 
+import { t } from '../../../shared/kidsMode';
+
 export type ItemKind = 'pot' | 'tray' | 'challah' | 'cake';
 
 export interface ItemDef {
@@ -28,12 +30,12 @@ export interface Placed {
 }
 
 export const ITEMS: ItemDef[] = [
-  { id: 'pot', kind: 'pot', w: 84, h: 74, mass: 6, flatTop: true, label: 'Soup pot' },
-  { id: 'tray1', kind: 'tray', w: 132, h: 24, mass: 3, flatTop: true, label: 'Tray' },
-  { id: 'tray2', kind: 'tray', w: 132, h: 24, mass: 3, flatTop: true, label: 'Tray' },
-  { id: 'challah1', kind: 'challah', w: 96, h: 36, mass: 1, flatTop: false, label: 'Challah' },
-  { id: 'challah2', kind: 'challah', w: 96, h: 36, mass: 1, flatTop: false, label: 'Challah' },
-  { id: 'cake', kind: 'cake', w: 78, h: 44, mass: 2, flatTop: false, label: 'Cake' },
+  { id: 'pot', kind: 'pot', w: 84, h: 74, mass: 6, flatTop: true, label: t('Soup pot', 'סיר מרק') },
+  { id: 'tray1', kind: 'tray', w: 132, h: 24, mass: 3, flatTop: true, label: t('Tray', 'תבנית') },
+  { id: 'tray2', kind: 'tray', w: 132, h: 24, mass: 3, flatTop: true, label: t('Tray', 'תבנית') },
+  { id: 'challah1', kind: 'challah', w: 96, h: 36, mass: 1, flatTop: false, label: t('Challah', 'חלה') },
+  { id: 'challah2', kind: 'challah', w: 96, h: 36, mass: 1, flatTop: false, label: t('Challah', 'חלה') },
+  { id: 'cake', kind: 'cake', w: 78, h: 44, mass: 2, flatTop: false, label: t('Cake', 'עוגה') },
 ];
 
 export const itemById = (id: string): ItemDef => {

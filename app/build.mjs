@@ -27,7 +27,8 @@ await mkdir(path.join(DIST, 'heart'), { recursive: true });
 await cp(path.join(ROOT, 'home/heart.html'), path.join(DIST, 'heart/index.html')); // an old address
 for (const f of ['app.css', 'icons']) await cp(path.join(HERE, f), path.join(DIST, 'app', f), { recursive: true });
 await put('app/app.js', (await readFile(path.join(HERE, 'app.js'), 'utf8')).replace('__SERVER__', SERVER));
-await cp(path.join(HERE, 'manifest.webmanifest'), path.join(DIST, 'manifest.webmanifest'));
+// one for everybody, and one with shortcuts to the lists for Ben and Shay (app.js picks)
+for (const f of ['manifest.webmanifest', 'manifest-home.webmanifest']) await cp(path.join(HERE, f), path.join(DIST, f));
 
 // 2. nothing from outside
 const pages = (await files()).filter((f) => f.endsWith('.html'));

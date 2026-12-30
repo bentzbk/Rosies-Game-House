@@ -245,7 +245,7 @@ export class Engine {
     const drop = this.shownDrop;
     const bonus = r.type === BONUS;
     if (bonus) {
-      this.text(hit.x, hit.y - 0.4, t('OOH LA LA!', 'הב! יאמי!'), '#ff4f9a', 0.55);
+      this.text(hit.x, hit.y - 0.4, extra('bonus-hit', t('WOOF! YUM!', 'הב! יאמי!')), '#ff4f9a', 0.55);
       for (let i = 0; i < 18; i++) this.spark(hit.x, hit.y, ['#ff4f9a', '#ffd34d', '#e9a640'][i % 3], 5);
     }
     if (r.popped.length && !bonus) {
@@ -266,7 +266,7 @@ export class Engine {
       });
     });
     if (r.points >= 0) this.score += r.points;
-    if (r.popped.length + r.dropped.length >= 6) this.text(WORLD_W / 2, 7, r.earnedBonus ? extra('bonus-combo', t('COMBO! A GOLDEN BONE!', 'קומבו! עצם זהב!')) : t('COMBO! +50', 'קומבו! +50'), '#c0386a', 0.5);
+    if (r.popped.length + r.dropped.length >= 6) this.text(WORLD_W / 2, 7, r.earnedBonus ? extra('bonus-combo', t('COMBO! A GOLDEN BONE!', 'קומבו! עצם זהב!')) : t('COMBO! +50', 'קומבו! \u200e+50'), '#c0386a', 0.5);
     if (r.earnedBonus) window.setTimeout(() => this.sfx.whistle(), 350);
     if (r.rodDropped) {
       this.rodDelay = 0.35;
@@ -441,8 +441,10 @@ export class Engine {
         c.globalAlpha = 1;
       } else {
         c.globalAlpha = Math.min(1, 2.2 - p.age * 2);
-        c.font = `700 ${p.size}px "Fredoka", system-ui, sans-serif`;
+        c.font = `700 ${p.size}px "Fredoka", "Rubik", system-ui, sans-serif`;
         c.textAlign = 'center';
+        // a bare "+30" must not turn into "30+"
+        c.direction = /[\u05d0-\u05ea]/.test(p.str) ? 'rtl' : 'ltr';
         c.lineWidth = 0.1;
         c.strokeStyle = '#fff';
         c.lineJoin = 'round';

@@ -4,6 +4,7 @@ import type { Ent, Layout } from '../hose-shooter/logic';
 import { drawBunny, drawChicken, drawTurtle } from '../hose-shooter/actors';
 import { blob, limb, noShadow, paperShadow, poly, eyes, type Ctx } from '../hose-shooter/paper';
 import { CHARACTERS } from '../../shared/characters';
+import { t as tr } from '../../shared/kidsMode';
 
 /**
  * Chess pieces drawn as the house cast (same traits and colors as src/shared/characters.ts):
@@ -19,6 +20,10 @@ const SIDE = {
   w: { fill: '#fff8e1', ring: '#f0b400' },
   b: { fill: '#1f2a52', ring: '#3fd0c9' },
 } as const;
+
+/** What a screen reader says for a piece. The queen is feminine in Hebrew. */
+const HE: Record<string, string> = { k: 'מלך', q: 'מלכה', r: 'צריח', b: 'רץ', n: 'פרש', p: 'רגלי' };
+const pieceName = (side: 'w' | 'b', kind: string) => tr(`${side === 'w' ? 'white' : 'black'} ${kind}`, `${HE[kind]} ${side === 'w' ? 'לבן' : 'שחור'}${kind === 'q' ? 'ה' : ''}`);
 
 const Crown = ({ y = 1 }: { y?: number }) => (
   <g transform={`translate(0 ${y})`}>
@@ -147,7 +152,7 @@ export function PieceSvg({ ch, who, size = '86%' }: { ch: string; who: Who; size
   const t = ch.toLowerCase();
   const s = SIDE[side];
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} data-piece={ch} aria-label={`${side === 'w' ? 'white' : 'black'} ${t}`} style={{ display: 'block' }}>
+    <svg viewBox="0 0 32 32" width={size} height={size} data-piece={ch} aria-label={pieceName(side, t)} style={{ display: 'block' }}>
       <circle cx="16" cy="16" r="14.6" fill={s.fill} stroke={s.ring} strokeWidth="2.2" />
       <g transform="translate(4.2 4.2) scale(0.74)">
         {t === 'p' && <Hedgehog />}
@@ -234,7 +239,7 @@ export function Piece({ ch, who, size = '86%', idx = 0 }: { ch: string; who: Who
   const s = SIDE[side];
   const photo = t === 'k' ? PHOTO[who] : t === 'q' ? PHOTO.rosie : null;
   return (
-    <div data-piece={ch} aria-label={`${side === 'w' ? 'white' : 'black'} ${t}`}
+    <div data-piece={ch} aria-label={pieceName(side, t)}
       style={{ width: size, height: size, borderRadius: '50%', background: s.fill, boxShadow: `0 0 0 2.5px ${s.ring}, 0 2px 3px rgba(0,0,0,.45)`, position: 'relative', overflow: 'visible' }}>
       <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}>
         {photo ? <div style={{ width: '100%', height: '100%', background: side === 'w' ? '#fff3cf' : '#26335f' }}><CharacterHead who={t === 'q' ? 'rosie' : who === 'shai' ? 'girlfriend' : 'boyfriend'} phase={idx * 0.13} /></div>

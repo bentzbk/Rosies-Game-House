@@ -6,15 +6,18 @@ import { createGame, makeLayout, secondsLeft, step, W, type GameState, type Stat
 import { drawFrame, makeLayers, type Layers } from './render';
 import { Sfx } from './audio';
 import { meta } from './meta';
+import { isHebrew, t } from '../../shared/kidsMode';
 
 const ID = meta.id;
 /** On touch, aim a little above the finger so it doesn't hide the target. */
 const TOUCH_OFFSET = 64;
-/** Length of the gunslinger nozzle spin (seconds). */
+/** Length of the show-off nozzle spin (seconds). */
 const TWIRL = 0.55;
 
 type Phase = 'start' | 'play' | 'over';
-type Beat = 'ready' | 'steady' | 'draw' | null;
+type Beat = 'ready' | 'steady' | 'go' | null;
+/** Hebrew letters come from Rubik, which needs weight to stand next to Rye. */
+const HEAVY = isHebrew() ? 800 : 400;
 
 /** A small tile of film grain for the old-photo overlay (made once, as a data URL). */
 function makeGrainUrl(): string {
@@ -57,8 +60,9 @@ const WOOD =
   'repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 7px, rgba(60,30,10,.18) 7px 8px), linear-gradient(180deg, #a8743f, #8a5a2e)';
 
 const CSS = `
-.g-hose-shooter { font-family: "Rye", Georgia, serif; letter-spacing: .02em; }
-.g-hose-shooter .hs-type { font-family: "Special Elite", "Courier New", monospace; letter-spacing: 0; }
+.g-hose-shooter { font-family: "Rye", Rubik, Georgia, serif; font-weight: ${HEAVY}; letter-spacing: ${isHebrew() ? 0 : '.02em'}; }
+.g-hose-shooter .hs-type { font-family: "Special Elite", Rubik, "Courier New", monospace; font-weight: ${isHebrew() ? 500 : 400}; letter-spacing: 0; }
+.g-hose-shooter .hs-type b { font-weight: 700; }
 .g-hose-shooter .hs-poster { position: relative; color: #3a2210;
   background: radial-gradient(ellipse at 50% 40%, #f6e3b4 0%, #ecd29a 60%, #d9b475 100%);
   clip-path: polygon(0 2%, 4% 0, 12% 1.5%, 22% 0, 34% 1%, 47% 0, 60% 1.2%, 72% 0, 85% 1.5%, 96% 0, 100% 3%,
@@ -74,7 +78,7 @@ const CSS = `
 .g-hose-shooter .hs-btn:active { transform: translate(2px,3px) rotate(-1.5deg); box-shadow: inset 0 0 0 2px rgba(40,20,5,.35), 1px 1px 0 rgba(40,20,5,.5); }
 .g-hose-shooter .hs-btn.alt { transform: rotate(1.5deg); filter: hue-rotate(-12deg) brightness(.92); }
 .g-hose-shooter .hs-btn.alt:active { transform: translate(2px,3px) rotate(1.5deg); }
-.g-hose-shooter .hs-exit { font-family: "Rye", Georgia, serif; font-size: 12px; border: 0; padding: 7px 10px 5px;
+.g-hose-shooter .hs-exit { font-family: "Rye", Rubik, Georgia, serif; font-weight: ${HEAVY}; font-size: ${isHebrew() ? 13 : 12}px; border: 0; padding: 7px 10px 5px;
   background: ${WOOD}; color: #fff1d0; text-shadow: 0 1px 0 #3a2210; border-radius: 4px;
   box-shadow: inset 0 0 0 2px rgba(40,20,5,.35), 2px 3px 0 rgba(40,20,5,.5); }
 .g-hose-shooter .hs-sign { position: relative; padding: 6px 14px 4px; font-size: 22px; transform: rotate(-2deg); }
@@ -93,7 +97,7 @@ const CSS = `
 .g-hose-shooter .hs-swing { animation: hs-swing 2.4s ease-in-out infinite; transform-origin: 50% 0; }
 `;
 
-/** Original drawing for the start poster: a yard cat in a bandit mask and bandana. */
+/** Original drawing for the start poster: a yard cat in a cowboy hat and bandana. */
 function OutlawCat() {
   return (
     <svg viewBox="0 0 120 100" width="132" height="110" aria-hidden="true" style={{ filter: 'sepia(.55) contrast(1.05)' }}>
@@ -257,7 +261,7 @@ export default function Game({ onExit }: GameProps) {
         else if (ev.type === 'count' && playing) {
           sfx.count(ev.beat);
           setBeat(ev.beat);
-          if (ev.beat === 'draw') {
+          if (ev.beat === 'go') {
             twirlRef.current = now / 1000;
             window.setTimeout(() => setBeat(null), 800);
           }
@@ -373,7 +377,7 @@ export default function Game({ onExit }: GameProps) {
 
   return (
     <div className="g-hose-shooter fixed inset-0 bg-[#2e1c10] flex justify-center select-none" style={{ height: '100dvh' }}>
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Special+Elite&display=swap" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Special+Elite&family=Rubik:wght@500;700;800&display=swap" />
       <style>{CSS}</style>
       <div ref={wrapRef} className="relative w-full max-w-[480px] h-full overflow-hidden" style={{ touchAction: 'none' }}>
         <canvas
@@ -405,7 +409,7 @@ export default function Game({ onExit }: GameProps) {
                   <span className="block w-[2px] h-full bg-[#4a3020]" />
                   <span className="block w-[2px] h-full bg-[#4a3020]" />
                 </div>
-                <div className="hs-wood hs-sign">
+                <div className="hs-wood hs-sign" dir="ltr">
                   $<span ref={scoreRef}>0</span>
                 </div>
               </div>
@@ -416,7 +420,7 @@ export default function Game({ onExit }: GameProps) {
           )}
           <button
             onClick={toggleMute}
-            aria-label={muted ? 'Sound on' : 'Mute'}
+            aria-label={muted ? t('Sound on', 'להפעיל צליל') : t('Mute', 'להשתיק')}
             className="pointer-events-auto hs-exit text-[15px] w-[40px] h-[32px] flex items-center justify-center"
           >
             {muted ? '🔇' : '🔊'}
@@ -425,8 +429,8 @@ export default function Game({ onExit }: GameProps) {
 
         {phase === 'play' && beat && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div key={beat} className="hs-beat text-[54px]" style={{ color: beat === 'draw' ? '#e8483a' : '#fff1d0' }}>
-              {beat === 'ready' ? 'READY…' : beat === 'steady' ? 'STEADY…' : 'DRAW!'}
+            <div key={beat} className="hs-beat text-[54px]" style={{ color: beat === 'go' ? '#bfeaff' : '#fff1d0' }}>
+              {beat === 'ready' ? t('READY…', 'למקומות…') : beat === 'steady' ? t('STEADY…', 'היכון…') : t('SPLASH!', 'שפריץ!')}
             </div>
           </div>
         )}
@@ -434,24 +438,27 @@ export default function Game({ onExit }: GameProps) {
         {phase === 'start' && (
           <div className="absolute inset-0 flex items-center justify-center p-5 bg-[rgba(46,24,8,0.32)]">
             <Poster tilt={-1.5}>
-              <div className="text-[46px] leading-none tracking-wider">WANTED</div>
-              <div className="hs-type text-[13px] mt-1">DEAD OR SOAKING WET</div>
+              <div className={`text-[46px] leading-none ${t('tracking-wider', '')}`}>{t('WANTED', 'מבוקשים')}</div>
+              <div className="hs-type text-[13px] mt-1">{t('DRY OR SOAKING WET', 'יבשים או רטובים לגמרי')}</div>
               <div className="flex justify-center mt-2">
                 <OutlawCat />
               </div>
-              <div className="text-[20px] mt-2 leading-tight">THE YARD CAT GANG</div>
+              <div className="text-[20px] mt-2 leading-tight">{t('THE YARD CAT GANG', 'כנופיית חתולי החצר')}</div>
               <p className="hs-type text-[14px] leading-snug mt-2">
-                Drag to aim, hold to spray. Soak the outlaw cats and the hen that peeks over the wall. Leave the bunnies and turtles dry!
+                {t(
+                  'Drag to aim, hold to spray. Soak the outlaw cats and the hen that peeks over the wall. Leave the bunnies and turtles dry!',
+                  'גוררים כדי לכוון, מחזיקים כדי להשפריץ. מרטיבים את החתולים פורעי החוק ואת התרנגולת שמציצה מעל החומה. את הארנבונים והצבים משאירים יבשים!',
+                )}
               </p>
               <div className="hs-type text-[13px] mt-2 leading-snug">
                 <div>
-                  REWARD: <b>$100–200</b> a cat · <b>$500</b> the outlaw hen
+                  {t('REWARD:', 'פרס:')} <b dir="ltr">$100–200</b> {t('a cat', 'לחתול')} · <b dir="ltr">$500</b> {t('the outlaw hen', 'לתרנגולת')}
                 </div>
-                <div>FINE: $150 per wet bunny or turtle</div>
+                <div>{t('FINE:', 'קנס:')} <span dir="ltr">$150</span> {t('per wet bunny or turtle', 'על כל ארנבון או צב שנרטב')}</div>
               </div>
-              <div className="text-[14px] mt-2">BEST BOUNTY: ${best}</div>
+              <div className="text-[14px] mt-2">{t('BEST BOUNTY:', 'שיא השלל:')} <span dir="ltr">${best}</span></div>
               <button onClick={start} className="hs-wood hs-btn mt-3">
-                PLAY
+                {t('PLAY', 'לשחק')}
               </button>
             </Poster>
           </div>
@@ -460,22 +467,22 @@ export default function Game({ onExit }: GameProps) {
         {phase === 'over' && result && (
           <div className="absolute inset-0 flex items-center justify-center p-5 bg-[rgba(46,24,8,0.4)]">
             <Poster tilt={1.5}>
-              <div className="text-[42px] leading-none tracking-wider">WANTED</div>
-              <div className="hs-type text-[13px] mt-1">FOR HOSING DOWN THE YARD</div>
-              <div className="hs-type text-[14px] mt-3">BOUNTY COLLECTED</div>
-              <div className="text-[54px] leading-none mt-1">${result.score}</div>
-              <div className="text-[16px] mt-2">{result.isBest && result.score > 0 ? '★ NEW BEST! ★' : `BEST: $${result.best}`}</div>
+              <div className={`text-[42px] leading-none ${t('tracking-wider', '')}`}>{t('WANTED', 'מבוקשים')}</div>
+              <div className="hs-type text-[13px] mt-1">{t('FOR HOSING DOWN THE YARD', 'על השפרצת מים בכל החצר')}</div>
+              <div className="hs-type text-[14px] mt-3">{t('BOUNTY COLLECTED', 'השלל שנאסף')}</div>
+              <div className="text-[54px] leading-none mt-1" dir="ltr">${result.score}</div>
+              <div className="text-[16px] mt-2">{result.isBest && result.score > 0 ? t('★ NEW BEST! ★', '★ שיא חדש! ★') : <>{t('BEST:', 'שיא:')} <span dir="ltr">${result.best}</span></>}</div>
               <div className="hs-type text-[14px] mt-3 flex justify-center gap-3">
-                <span>CATS {result.stats.cats}</span>
-                <span>HENS {result.stats.chickens}</span>
-                <span>OOPS {oops}</span>
+                <span>{t('CATS', 'חתולים')} {result.stats.cats}</span>
+                <span>{t('HENS', 'תרנגולות')} {result.stats.chickens}</span>
+                <span>{t('OOPS', 'אופס')} {oops}</span>
               </div>
               <div className="mt-4 flex justify-center gap-3">
                 <button onClick={start} className="hs-wood hs-btn">
-                  RETRY
+                  {t('RETRY', 'שוב')}
                 </button>
                 <button onClick={onExit} className="hs-wood hs-btn alt">
-                  MAP
+                  {t('MAP', 'מפה')}
                 </button>
               </div>
             </Poster>
@@ -485,8 +492,8 @@ export default function Game({ onExit }: GameProps) {
         {paused && phase === 'play' && (
           <button onClick={resume} className="absolute inset-0 flex items-center justify-center bg-[rgba(46,24,8,0.5)]">
             <div className="hs-wood px-6 py-4 text-center">
-              <div className="text-[28px]">PAUSED</div>
-              <div className="hs-type text-[15px] mt-1">tap to get back in the saddle</div>
+              <div className="text-[28px]">{t('PAUSED', 'הפסקה')}</div>
+              <div className="hs-type text-[15px] mt-1">{t('tap to get back in the saddle', 'נוגעים וחוזרים לאוכף')}</div>
             </div>
           </button>
         )}

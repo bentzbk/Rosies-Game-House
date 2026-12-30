@@ -7,10 +7,11 @@ import { lightAt, type Light } from './daynight';
 import { SHOPS_EVEN, SHOPS_ODD, type Shop } from './street';
 import { pieces, segmentAt, lapU, lapOf, LAP, TRACKS_END, stationsIn, station, platformStart, PLATFORM_LEN, numberToU, LANDMARKS, hasTracks, SHAI_U, fansNear, type Segment } from './route';
 import { type Sprite, type Sprites, buildSprites, drawRosie, drawBentziArm, drawBoardUnder, fogc, shade, HAZE } from './art';
-import { t, isKidsMode } from '../../shared/kidsMode';
+import { t, isHebrew } from '../../shared/kidsMode';
+import { extra } from '../../shared/extras';
 
-/** Hebrew names for the shops whose sign data has English only (street.ts): shown in kids mode instead of the English line. */
-const KIDS_SHOP_HE: Record<string, string> = {
+/** Hebrew names for the shops whose sign data has English only (street.ts): shown in Hebrew instead of the English line. */
+const SHOP_HE: Record<string, string> = {
   'Miko Bicycles': 'אופני מיקו', Zikgar: 'זיקגר', 'Asher Toys': 'צעצועי אשר', "Rami's Bikes": 'אופני רמי',
   'Kolbo Crystal': 'כלבו קריסטל', Barbara: 'ברברה', "Teva'onela": 'טבעונלה', Alba: 'אלבה',
   'Tanus Jewellery': 'תכשיטי טאנוס', 'Perach Bar': 'פרח בר', 'Nabil Khoury Spices': 'תבליני נביל חורי',
@@ -112,7 +113,7 @@ export class Scene {
   private dpr = 1;
   private ctx: CanvasRenderingContext2D | null = null;
   private t = 0;
-  /** Fans Rosie has nipped this run (id -> run time), set by the game each frame. */
+  /** Fans whose scarf Rosie has this run (id -> run time), set by the game each frame. */
   bitten = new Map<number, number>();
   /** Screen boxes of the fans that can be tapped right now. */
   private fanHits: { id: number; x0: number; y0: number; x1: number; y1: number }[] = [];
@@ -1008,7 +1009,7 @@ export class Scene {
       // re-letter the signs once Rubik (with Hebrew) has loaded
       void document.fonts.load('800 60px Rubik', 'אבג').then(() => { this.signCache.clear(); this.textW.clear(); this.boards.clear(); }).catch(() => {});
     }
-    const key = isKidsMode() ? `${shop.en}·kids` : shop.en;
+    const key = isHebrew() ? `${shop.en}·he` : shop.en;
     let c = this.signCache.get(key);
     if (c) return c;
     c = document.createElement('canvas');
@@ -1021,9 +1022,9 @@ export class Scene {
     g.fillStyle = fgc2;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    if (isKidsMode()) {
-      // kids mode: Hebrew name only, no English line
-      const he = shop.he ?? KIDS_SHOP_HE[shop.en] ?? shop.en;
+    if (isHebrew()) {
+      // in Hebrew: the Hebrew name only, no English line
+      const he = shop.he ?? SHOP_HE[shop.en] ?? shop.en;
       g.direction = 'rtl';
       let size = 64;
       g.font = `800 ${size}px Rubik, 'Arial Hebrew', Arial, sans-serif`;
@@ -1156,7 +1157,7 @@ export class Scene {
   /** Station name board (white, red band, Hebrew + English), rendered once per station. */
   private boards = new Map<string, HTMLCanvasElement>();
   private stationBoard(name: { en: string; he: string }): HTMLCanvasElement {
-    let c = this.boards.get(isKidsMode() ? `${name.en}·kids` : name.en);
+    let c = this.boards.get(isHebrew() ? `${name.en}·he` : name.en);
     if (c) return c;
     c = document.createElement('canvas');
     c.width = 360; c.height = 150;
@@ -1170,13 +1171,13 @@ export class Scene {
       const fs = Math.min(maxFs, (324 * 100) / g.measureText(text).width);
       g.font = `${weight} ${fs}px Rubik, Arial, sans-serif`;
     };
-    if (isKidsMode()) {
+    if (isHebrew()) {
       g.direction = 'rtl'; fit(name.he, 800, 64); g.fillText(name.he, 180, 92);
     } else {
       g.direction = 'rtl'; fit(name.he, 800, 56); g.fillText(name.he, 180, 72);
       g.direction = 'ltr'; fit(name.en, 600, 32); g.fillText(name.en, 180, 122);
     }
-    this.boards.set(isKidsMode() ? `${name.en}·kids` : name.en, c);
+    this.boards.set(isHebrew() ? `${name.en}·he` : name.en, c);
     return c;
   }
 
@@ -1302,23 +1303,23 @@ export class Scene {
       items.push({ gap, fn: () => {
         const p2 = this.P(0.8, 0.12, gap);
         this.sprite(g, this.sp.shai, p2, gap, frame);
-        if (gap < 12 && gap > -3) { const q = this.P(0.8, 2.5, gap); this.pill(g, q.x, q.y, q.s, t('🐶 Puppy!', '🐶 גור!'), '#ffffff', '#c0602e'); }
+        if (gap < 12 && gap > -3) { const q = this.P(0.8, 2.5, gap); this.pill(g, q.x, q.y, q.s, t('🐶 Puppy!', '🐶 כלבלבה!'), '#ffffff', '#c0602e'); }
       } });
     }
-    // Easter egg: football fans in red along the Bloomfield Stadium stretch (tap one: Rosie nips them)
+    // Easter egg: football fans in red along the Bloomfield Stadium stretch (tap one: Rosie grabs their scarf)
     this.fanHits = [];
     for (const fan of fansNear(d - CAM_BACK + 1, d + 70)) {
       const gap = fan.d - d;
       const bitAt = this.bitten.get(fan.id);
       const since = bitAt === undefined ? -1 : this.t - bitAt;
-      const frame = since >= 0 && since < 1.2 ? 2 : (gap < 16 && Math.floor(this.t * 3 + fan.id) % 2 === 0) ? 1 : 0;
+      const frame = since >= 0 ? (since < 1.2 ? 2 : 3) : (gap < 16 && Math.floor(this.t * 3 + fan.id) % 2 === 0) ? 1 : 0;
       items.push({
         gap,
         fn: () => {
           const p = this.P(fan.x, 0, gap);
           this.sprite(g, this.sp.fans[fan.variant], p, gap, frame);
           if (bitAt === undefined && gap > -1 && gap < 28) {
-            this.pill(g, p.x, p.y - p.s * 2.45, p.s, t('🦷 BITE +200', '🦷 נשיכה +200'), '#e0a800', '#3b2400', Math.sin(this.t * 6));
+            this.pill(g, p.x, p.y - p.s * 2.45, p.s, extra('br-fan-pill', t('🧣 GRAB +200', '🧣 לחטוף \u200e+200')), '#e0a800', '#3b2400', Math.sin(this.t * 6));
           }
           if (bitAt === undefined && gap > -1 && gap < 12) {
             const w = this.sp.fans[0].w * p.s, h = this.sp.fans[0].h * p.s;
@@ -1326,14 +1327,21 @@ export class Scene {
           }
           if (since >= 0 && since < 0.8) {
             const k = Math.min(1, since / 0.12);
+            // the scarf flies over to Rosie
+            const to = this.P(this.camX / 0.42, 0.7, 0.6), q = Math.min(1, since / 0.6), sz = p.s * 0.1;
+            g.save();
+            g.translate(p.x + (to.x - p.x) * q, p.y - p.s * 1.4 + (to.y - p.y + p.s * 1.4) * q - Math.sin(q * Math.PI) * p.s * 0.5);
+            g.rotate(since * 5);
+            for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f4f1ea' : '#d22e2e'; g.fillRect((i - 4) * sz, Math.sin(i * 0.9 + since * 14) * sz * 0.6, sz * 1.05, sz * 1.3); }
+            g.restore();
             g.save();
             g.translate(p.x, p.y - p.s * 2.2 - since * 30);
             g.scale(k, k); g.rotate(-0.12);
             g.font = `900 ${Math.round(Math.max(14, p.s * 0.5))}px Rubik, system-ui, sans-serif`;
             g.textAlign = 'center';
             g.lineWidth = Math.max(3, p.s * 0.08); g.strokeStyle = '#5a2f17'; g.lineJoin = 'round';
-            g.strokeText(t('CHOMP!', 'נשיכה!'), 0, 0);
-            g.fillStyle = '#ffd23f'; g.fillText(t('CHOMP!', 'נשיכה!'), 0, 0);
+            g.strokeText(extra('br-fan-got', t('YOINK!', 'חטפנו!')), 0, 0);
+            g.fillStyle = '#ffd23f'; g.fillText(extra('br-fan-got', t('YOINK!', 'חטפנו!')), 0, 0);
             g.restore();
           }
         },

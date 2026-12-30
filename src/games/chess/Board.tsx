@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { colorOf, inCheck, legalMoves, type Move, type Pos } from './rules';
 import { Piece } from './sprites';
+import { isHebrew, t } from '../../shared/kidsMode';
 
 export const CSS = `
-.g-chess { background: #1d1a17; color: #f3ead8; font-family: 'Fredoka', system-ui, sans-serif; }
+.g-chess { background: #1d1a17; color: #f3ead8; font-family: 'Fredoka', 'Rubik', system-ui, sans-serif; }
 .g-chess .cx-sq { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; position: relative; line-height: 1; user-select: none; touch-action: manipulation; }
 .g-chess .cx-l { background: #e8d4aa; } .g-chess .cx-d { background: #a97a4f; }
 .g-chess .cx-last { box-shadow: inset 0 0 0 100px rgba(255, 214, 64, .45); }
@@ -47,10 +48,10 @@ export function Board({ pos, last, flip, canMove, onMove }: { pos: Pos; last: [n
         })}
       </div>
       {promo && (
-        <div className="flex justify-center gap-2 mt-3" role="group" aria-label="Turn the pawn into">
+        <div className="flex justify-center gap-2 mt-3" role="group" aria-label={t('Turn the pawn into', 'הכתרת הרגלי')}>
           {['q', 'r', 'b', 'n'].map((q) => (
             <button key={q} className="cx-btn" style={{ padding: 6 }} onClick={() => onMove({ ...promo, promo: q })} data-promo={q}>
-              <span style={{ display: 'inline-block', width: 44 }}><Piece ch={pos.turn === 'w' ? q.toUpperCase() : q} who="bentzi" /></span>
+              <span style={{ display: 'inline-block', width: 44, height: 44 }}><Piece ch={pos.turn === 'w' ? q.toUpperCase() : q} who="bentzi" /></span>
             </button>
           ))}
         </div>
@@ -63,8 +64,8 @@ export function Board({ pos, last, flip, canMove, onMove }: { pos: Pos; last: [n
 export function MoveList({ moves }: { moves: string[] }) {
   const from = Math.max(0, moves.length - 60);
   return (
-    <div className="mt-3 text-xs opacity-70 leading-5" dir="ltr" data-testid="moves">
-      {moves.length ? moves.slice(from).map((m, k) => `${((from + k) >> 1) + 1}${(from + k) % 2 ? '…' : '.'} ${m}`).join('  ') : 'No moves yet. White starts.'}
+    <div className="mt-3 text-xs opacity-70 leading-5" dir={moves.length || !isHebrew() ? 'ltr' : 'rtl'} data-testid="moves">
+      {moves.length ? moves.slice(from).map((m, k) => `${((from + k) >> 1) + 1}${(from + k) % 2 ? '…' : '.'} ${m}`).join('  ') : t('No moves yet. White starts.', 'עוד אין מהלכים. הלבן מתחיל.')}
     </div>
   );
 }
@@ -73,7 +74,7 @@ export function Shell({ title, children, left, right }: { title: string; left: R
   return (
     <div className="g-chess overflow-y-auto" style={{ position: 'fixed', inset: 0 }}>
       <style>{CSS}</style>
-      <div className="flex items-center gap-3 p-2">{left}<h1 className="text-lg font-bold">{title}</h1><span className="ml-auto">{right}</span></div>
+      <div className="flex items-center gap-3 p-2">{left}<h1 className="text-lg font-bold">{title}</h1><span className="ms-auto">{right}</span></div>
       {children}
     </div>
   );

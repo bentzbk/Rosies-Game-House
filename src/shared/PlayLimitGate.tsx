@@ -198,7 +198,7 @@ export function PlayLimitGate({ onExit, scope, children }: {
     overlay = panel(
       <>
         <div id="play-limit-heading" className="font-arcade text-[12px] mb-3">{tr('CORRECT!', 'נכון מאוד!')}</div>
-        <p className="text-sm mb-4">{scope ? tr('Back to the game. Your round count and timer have reset.', 'חוזרים למשחק. ספירת הסיבובים והשעון התאפסו.') : tr('You earned 3 more minutes.', 'קיבלתם עוד 3 דקות משחק.')}</p>
+        <p className="text-sm mb-4">{scope ? tr('Back to the game. Your round count and timer have reset.', 'חוזרים למשחק. ספירת הסיבובים והשעון התאפסו.') : tr('You earned 3 more minutes.', 'נוספו 3 דקות משחק.')}</p>
         <button className={btn} onClick={() => show(null)}>{tr('KEEP PLAYING', 'ממשיכים לשחק')}</button>
       </>,
     );

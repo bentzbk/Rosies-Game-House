@@ -43,6 +43,6 @@ npm run dev             # local server
 2. Register it in `src/games/registry.ts`, in both `GAMES` and `GAME_COMPONENTS`.
 3. Give it a place on the house map. Use an existing spot in `src/map/layout.ts`, or add a new one to `SPOTS` there and to the `SpotId` type in `src/shared/types.ts`.
 4. Save progress with `load`, `save` and `submitScore` from `src/shared/storage.ts`. Don't add a new storage service.
-5. Write player-facing text as `t('English', 'Hebrew')` from `src/shared/kidsMode.ts`, so kids mode stays in Hebrew. Add the game's id to `KIDS_GAME_IDS` only if it suits children.
+5. Write player-facing text as `t('English', 'Hebrew')` from `src/shared/kidsMode.ts`, in both languages, laid out right to left in Hebrew. Everyone plays every game, children too, so keep it clean: `scripts/check-clean.ts` has to pass.
 6. Add `scripts/check-<id>.ts` for the game's rules, and make sure `scripts/check-map.ts` still passes.
 7. Credit any outside sound or picture in `CREDITS.md`, and use only material whose licence allows it.

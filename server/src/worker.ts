@@ -4,6 +4,8 @@ import { Refuse, newId, open, players, table, type Env } from './env';
 import { askGoogle, readHousehold } from './google';
 import { readKinds, readSubscription } from './push';
 
+import { askedIn, say } from './words';
+
 export { Players } from './players';
 export { Table } from './table';
 
@@ -18,22 +20,23 @@ const page = (text: string, status = 400) => new Response(text, { status, header
 /** The two stops of a sign-in that the browser visits as pages: off to Google, and back from it. */
 async function google(req: Request, env: Env, step: string): Promise<Response> {
   const here = new URL(req.url), all = players(env);
+  const oops = (text: string, status = 400) => page(say(text, askedIn(req)), status);
   if (step === 'start' && req.method === 'GET') {
     let back: URL;
-    try { back = new URL(here.searchParams.get('back') ?? ''); } catch { return page('That link is broken.'); }
-    if (back.origin !== here.origin && !HOMES.test(back.origin)) return page('That link is broken.');
-    if (!env.GOOGLE_CLIENT) return page("Google sign-in isn't switched on yet.", 503);
+    try { back = new URL(here.searchParams.get('back') ?? ''); } catch { return oops('That link is broken.'); }
+    if (back.origin !== here.origin && !HOMES.test(back.origin)) return oops('That link is broken.');
+    if (!env.GOOGLE_CLIENT) return oops("Google sign-in isn't switched on yet.", 503);
     const { state, nonce } = open(await all.setOut(here.searchParams.get('c') ?? '', back.origin + back.pathname + back.search, req.headers.get('CF-Connecting-IP') ?? ''));
     return new Response(null, { status: 302, headers: { Location: askGoogle(env, here.origin, state, nonce), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
   }
   if (step === 'done' && req.method === 'POST') {
     const text = await req.text();
-    if (text.length > 20_000) return page('Too much at once.', 413);
+    if (text.length > 20_000) return oops('Too much at once.', 413);
     const f = new URLSearchParams(text), r = await all.comeBack(f.get('state') ?? '', f.get('id_token'));
-    if (!r) return page('That sign-in ran out. Go back to the game and try again.');
+    if (!r) return oops('That sign-in ran out. Go back to the game and try again.');
     return new Response(null, { status: 303, headers: { Location: `${r.back}#/signed/${r.code ?? r.why}`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
   }
-  return page('Nothing here.', 404);
+  return oops('Nothing here.', 404);
 }
 
 async function api(req: Request, env: Env, path: string[]): Promise<Response> {
@@ -42,17 +45,19 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   const all = players(env);
   const body = async () => { const s = await req.text(); if (s.length > 2000) throw new Refuse(413, 'Too much at once.'); try { return JSON.parse(s || '{}') as Record<string, unknown>; } catch { throw new Refuse(400, 'That message was garbled.'); } };
   const signed = async () => { const me = await all.whoever(token); if (!me) throw new Refuse(401, 'Sign in first.'); return me; };
-  const need = async () => { const m = await signed(); if (m.standing !== 'ok') throw new Refuse(403, m.standing === 'new' ? 'Ben or an admin has to approve you first.' : "This account can't play online here."); return { id: m.id, name: m.name }; };
+  const need = async () => { const m = await signed(); if (m.standing !== 'ok') throw new Refuse(403, m.standing === 'new' ? 'Ben or Shay has to say yes first.' : "This account can't play here."); return { id: m.id, name: m.name }; };
   const [a, id, act] = path;
 
   if (post && a === 'signin' && !id) { const b = await body(); return json(open(await all.finish(b.code, b.proof))); }
   if (post && a === 'signout' && !id) { if (token) await all.signOut(token); return json({ ok: true }); }
   if (post && a === 'name' && !id) { const me = await signed(), b = await body(); return json({ me: open(await all.rename(me.id, b.name)) }); }
+  if (post && a === 'lang' && !id) { const me = await signed(), b = await body(); return json({ me: open(await all.choose(me.id, b.lang)) }); }
+  if (!post && a === 'extras' && !id) { const me = await signed(); return json({ extras: open(await all.extras(me.id)) }); }
   if (!post && a === 'me' && !id) { const me = await signed(); return json({ me, games: me.standing === 'ok' ? await all.games(me.id) : [], asks: me.admin ? await all.asks() : 0 }); }
   if (a === 'alerts' && !id) {
     if (!post) return json({ key: await all.alertKey() });
-    const me = await need(), b = await body();
-    open(await all.alertMe(me.id, readSubscription(env, b.sub), b.off !== true, readKinds(b.kinds, ['turns', 'live', 'shopping', 'hearts'])));
+    const b = await body(), me = b.off === true ? await signed() : await need(); // whoever may no longer play can still turn them off
+    open(await all.alertMe(me.id, readSubscription(env, b.sub), b.off !== true, readKinds(b.kinds, ['turns', 'live', 'shopping', 'hearts', 'asks'])));
     if (b.off !== true) open(await all.heartsForPlayer(me.id));
     return json({ ok: true });
   }
@@ -91,11 +96,15 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
     if (!id || !/^[a-z0-9]{12}$/.test(id)) throw new Refuse(404, "This game isn't here any more.");
     if (act === 'ws') return req.headers.get('Upgrade') === 'websocket' ? (table(env, id) as unknown as { fetch(r: Request): Promise<Response> }).fetch(req) : json({ error: 'Not a page.' }, 426);
     if (!post && !act) {
-      const inv = await table(env, id).invite((await all.who(token))?.id ?? null);
+      const who = await all.who(token), inv = await table(env, id).invite(who?.id ?? null);
       if (!inv) throw new Refuse(404, "This invite isn't open any more. Ask for a new one.");
-      return json(inv);
+      // names are for people who were let in
+      return json(who ? inv : { ...inv, from: say('A friend', askedIn(req)), fromHere: false });
     }
-    if (post && act === 'join') { const me = await need(); if (!(await table(env, id).invite(null))) throw new Refuse(404, "This invite isn't open any more. Ask for a new one."); open(await table(env, id).join(me)); return json({ ok: true }); }
+    if (post && act === 'join') { const me = await need(); if (!(await table(env, id).invite(null))) throw new Refuse(404, "This invite isn't open any more. Ask for a new one."); open(await table(env, id).join(me));
+      // blocked in the same moment
+      if (!(await all.who(token))) { await table(env, id).evict(me.id); throw new Refuse(403, "This account can't play here."); }
+      return json({ ok: true }); }
     if (post && act === 'cancel') { const me = await need(); open(await table(env, id).cancel(me.id)); return json({ ok: true }); }
   }
   throw new Refuse(404, 'Nothing here.');
@@ -111,11 +120,11 @@ export default {
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const path = pathname.slice(5).split('/');
-    if (path[0] === 'google') try { return await google(req, env, path[1]); } catch (e) { if (!(e instanceof Refuse)) console.error(e); return page(e instanceof Refuse ? e.message : 'Something went wrong on our side. Try again.', e instanceof Refuse ? e.status : 500); }
+    if (path[0] === 'google') try { return await google(req, env, path[1]); } catch (e) { if (!(e instanceof Refuse)) console.error(e); return page(say(e instanceof Refuse ? e.message : 'Something went wrong on our side. Try again.', askedIn(req)), e instanceof Refuse ? e.status : 500); }
     try { return await api(req, env, path); } catch (e) {
-      if (e instanceof Refuse) return json({ error: e.message }, e.status);
+      if (e instanceof Refuse) return json({ error: say(e.message, askedIn(req)) }, e.status);
       console.error(e);
-      return json({ error: 'Something went wrong on our side. Try again.' }, 500);
+      return json({ error: say('Something went wrong on our side. Try again.', askedIn(req)) }, 500);
     }
   },
 };

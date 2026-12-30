@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { braidRows, isComplete, legalMoves, resolveDrop, ruleText, span, tryMove, type BraidState } from './logic/challah';
+import { braidRows, isComplete, legalMoves, resolveDrop, ruleText, span, strandsHe, tryMove, type BraidState } from './logic/challah';
 import { INK, P } from './art';
 import { sfx } from './sfx';
+import { t as tr } from '../../shared/kidsMode';
 
 const W = 360;
 const H = 430;
@@ -141,7 +142,9 @@ export function ChallahTask({ braid, onChange, showHint }: { braid: BraidState; 
       sfx.braid();
       setFlash({ x: fx(to), y: TOP_Y, ok: true, key: Date.now() });
       const left = r.state.target - r.state.crosses.length;
-      setMsg(left === 0 ? 'Beautiful braid!' : `Nice! ${left} more cross${left === 1 ? '' : 'es'}.`);
+      setMsg(left === 0
+        ? tr('Beautiful braid!', 'איזו צמה יפה!')
+        : tr(`Nice! ${left} more cross${left === 1 ? '' : 'es'}.`, `יופי! עוד ${left === 1 ? 'שזירה אחת' : left === 2 ? 'שתי שזירות' : `${left} שזירות`}.`));
       if (left === 0) sfx.done();
       onChange(r.state);
     } else {
@@ -153,10 +156,10 @@ export function ChallahTask({ braid, onChange, showHint }: { braid: BraidState; 
       const reason = (r as { reason: string }).reason;
       setMsg(
         reason === 'not-outer'
-          ? 'Grab an OUTSIDE strand (left or right end).'
+          ? tr('Grab an OUTSIDE strand (left or right end).', 'תופסים רצועה חיצונית, בקצה הימני או השמאלי.')
           : reason === 'wrong-side'
-            ? 'Now the other side! Alternate left and right.'
-            : `Drag it over ${k === 1 ? 'the middle strand' : `${k} strands`}, toward the middle.`,
+            ? tr('Now the other side! Alternate left and right.', 'עכשיו מהצד השני! פעם ימין, פעם שמאל.')
+            : tr(`Drag it over ${k === 1 ? 'the middle strand' : `${k} strands`}, toward the middle.`, `גוררים מעל ${strandsHe(k)}, לכיוון האמצע.`),
       );
       onChange(r.state);
     }
@@ -166,7 +169,7 @@ export function ChallahTask({ braid, onChange, showHint }: { braid: BraidState; 
   return (
     <div className="flex flex-col items-center h-full">
       <div className={`sh-msg sh-msg-sm ${shake ? 'sh-shake' : ''}`} key={shake}>
-        {hint && hintOn ? `Hint: drag the glowing ${hint.side === 'R' ? 'right' : 'left'} strand over toward the middle.` : msg}
+        {hint && hintOn ? tr(`Hint: drag the glowing ${hint.side === 'R' ? 'right' : 'left'} strand over toward the middle.`, `רמז: גוררים את הרצועה הזוהרת מצד ${hint.side === 'R' ? 'ימין' : 'שמאל'} אל האמצע.`) : msg}
       </div>
       <svg
         ref={svgRef}
@@ -252,8 +255,8 @@ export function ChallahTask({ braid, onChange, showHint }: { braid: BraidState; 
               onPointerDown={startDrag(i)}
             />
           ))}
-        <text x={W / 2} y={H - 2} textAnchor="middle" className="sh-small" fill={P.cream} data-braid-progress>
-          {done ? 'Braided!' : `${braid.crosses.length} / ${braid.target}`}
+        <text x={W / 2} y={H - 2} textAnchor="middle" direction={done ? undefined : 'ltr'} className="sh-small" fill={P.cream} data-braid-progress>
+          {done ? tr('Braided!', 'קלועה!') : `${braid.crosses.length} / ${braid.target}`}
         </text>
       </svg>
     </div>

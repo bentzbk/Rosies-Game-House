@@ -78,12 +78,12 @@ function hintText(m: Move, cast: readonly Kind[]) {
   return who ? t(`Hint: take ${who} ${where}.`, `רמז: לוקחים ${who} ${where}.`) : t(`Hint: paddle ${where} alone.`, `רמז: חותרים ${where} לבד.`);
 }
 function say(g: Game): { text: string; bad?: boolean } {
-  if (g.phase === 'paddle') return { text: t('Splash, splash…', 'פליק, פלאק…') };
+  if (g.phase === 'paddle') return { text: t('Splash, splash…', 'שפריץ, שפריץ…') };
   if (g.phase === 'oops') return { text: t('Oh no!', 'אוי לא!'), bad: true };
-  if (g.phase === 'lost') return { text: g.trouble?.eater === 'rosie' ? t('Rosie got the rabbit! It’s fine, just licked from ears to tail.', 'רוזי תפסה את הארנב! הוא בסדר, רק מלוקק מהאוזניים ועד הזנב.') : t('Burp! The rabbit had a very big salad.', 'גרפס! הארנב אכל סלט גדול מאוד.') };
+  if (g.phase === 'lost') return { text: g.trouble?.eater === 'rosie' ? t('Rosie got the rabbit! It’s fine, just licked from ears to tail.', 'רוזי תפסה את הארנב! הוא בסדר, רק מלוקק מהאוזניים ועד הזנב.') : t('Burp! The rabbit had a very big salad.', 'גרפס! הארנב אכל סלט ענקי.') };
   if (g.note === 'hint' && g.hint) return { text: hintText(g.hint, g.lv.cast) };
   if (g.note === 'other-side') return { text: t('Bentzi has to paddle over there first.', 'קודם בנצי צריך לחתור לשם.') };
-  if (g.note === 'stone-full') return { text: g.aboard.length > 1 ? t('Only one friend fits on the stone.', 'רק חבר אחד נכנס על האבן.') : t('The stone is taken, or this one is too big for it.', 'האבן תפוסה, או שזה גדול מדי בשבילה.') };
+  if (g.note === 'stone-full') return { text: g.aboard.length > 1 ? t('Only one friend fits on the stone.', 'על האבן יש מקום רק לחבר אחד.') : t('The stone is taken, or this one is too big for it.', 'האבן תפוסה, או שזה גדול מדי בשבילה.') };
   if (!g.aboard.length && g.now.float === 'near') return { text: t('Tap who comes along on the float.', 'נוגעים במי שמצטרף למצוף.') };
   const d = g.dangers, dog = d.some((x) => x.eater === 'rosie'), bun = d.some((x) => x.eater === 'rabbit');
   if (dog && bun) return { text: t('If you go now, Rosie gets the rabbit and the plants get eaten!', 'אם יוצאים עכשיו, רוזי תתפוס את הארנב והצמחים ייאכלו!'), bad: true };
@@ -252,7 +252,7 @@ export default function TurtleCrossing({ onExit }: GameProps) {
                   <div style={{ fontSize: 14.5, fontWeight: 600 }}>{g.trips <= lv.best ? (g.hinted ? t('Fewest trips! No hint next time for 3 stars.', 'הכי מעט מעברים! בלי רמז מקבלים 3 כוכבים.') : t(`${g.trips} trips. It can’t be done in fewer!`, `${g.trips} מעברים. אי אפשר בפחות!`)) : t(`${g.trips} trips. It can be done in ${lv.best}.`, `${g.trips} מעברים. אפשר גם ב־${lv.best}.`)}</div>
                 </div>
               </div>
-              {g.level + 1 < LEVELS.length ? <button className="tc-btn go" onClick={act(() => start(g.level + 1))}>{t('Next level', 'לשלב הבא')}</button> : <div className="tc-say">{t('That was the last level. The whole yard thanks you!', 'זה היה השלב האחרון. כל החצר מודה לך!')}</div>}
+              {g.level + 1 < LEVELS.length ? <button className="tc-btn go" onClick={act(() => start(g.level + 1))}>{t('Next level', 'לשלב הבא')}</button> : <div className="tc-say">{t('That was the last level. The whole yard thanks you!', 'זה היה השלב האחרון. כל החצר מודה לכם!')}</div>}
               <div className="tc-row"><button className="tc-btn small" onClick={act(() => open(g.level))}>{t('Play again', 'עוד פעם')}</button><button className="tc-btn small" onClick={act(() => setScreen('menu'))}>{t('All levels', 'כל השלבים')}</button></div>
             </>
           ) : g.phase === 'lost' ? (

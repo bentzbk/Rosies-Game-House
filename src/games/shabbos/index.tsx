@@ -19,14 +19,15 @@ import { UrnTask, boilProgress, newUrn, urnStatus, type UrnState } from './UrnTa
 import { PlataTask, newPlata, type PlataState } from './PlataTask';
 import { PhoneCall } from './PhoneCall';
 import { setMuted, sfx, startBoil, stopBoil } from './sfx';
+import { isHebrew, t as tr } from '../../shared/kidsMode';
 
 type Screen = 'start' | 'play' | 'clear' | 'over';
 type TaskId = 'challah' | 'urn' | 'plata' | 'mom';
 const TASKS: { id: TaskId; name: string }[] = [
-  { id: 'challah', name: 'Challah' },
-  { id: 'urn', name: 'Urn' },
-  { id: 'plata', name: 'Plata' },
-  { id: 'mom', name: 'Mom' },
+  { id: 'challah', name: tr('Challah', 'חלה') },
+  { id: 'urn', name: tr('Urn', 'מיחם') },
+  { id: 'plata', name: tr('Plata', 'פלטה') },
+  { id: 'mom', name: tr('Mom', 'אמא') },
 ];
 
 interface Calls {
@@ -265,19 +266,21 @@ export default function Game({ onExit }: GameProps) {
   const skyT = screen === 'start' ? 0.55 : screen === 'clear' || screen === 'over' ? 1 : Math.round((t / LEVEL_SECONDS) * 60) / 60;
   const mood: Mood = screen === 'clear' ? 'happy' : alarm || screen === 'over' ? 'worried' : 'calm';
   const showHint = level === 1;
+  const parasha = isHebrew() ? candle.info.parashaHe : candle.info.parasha;
+  const minutesLeft = result ? Math.round((result.secondsLeft / LEVEL_SECONDS) * GAME_MINUTES) : 0;
   const alerts = screen === 'play' ? attention({ t, ringing: lv.calls.ringing, urnOn: lv.urn.on, done, toppledAt }) : [];
 
   const statusText = (id: TaskId): string => {
-    if (done[id]) return 'Done!';
+    if (done[id]) return tr('Done!', 'סיימנו!');
     switch (id) {
       case 'challah':
-        return `${lv.braid.crosses.length}/${lv.braid.target} crosses`;
+        return tr(`${lv.braid.crosses.length}/${lv.braid.target} crosses`, `${lv.braid.crosses.length}/${lv.braid.target} שזירות`);
       case 'urn':
         return urnStatus(lv.urn, t);
       case 'plata':
-        return lv.plata.plugged ? `${lv.plata.placed.length}/6 on` : 'Plug in';
+        return lv.plata.plugged ? tr(`${lv.plata.placed.length}/6 on`, `${lv.plata.placed.length}/6 הונחו`) : tr('Plug in', 'לחבר לשקע');
       case 'mom':
-        return lv.calls.ringing ? 'RINGING! Tap to answer' : lv.calls.active ? 'On a call' : `${lv.calls.done}/${lv.p.calls} calls`;
+        return lv.calls.ringing ? tr('RINGING! Tap to answer', 'מצלצל! לענות') : lv.calls.active ? tr('On a call', 'בשיחה') : tr(`${lv.calls.done}/${lv.p.calls} calls`, `${lv.calls.done}/${lv.p.calls} שיחות`);
     }
   };
 
@@ -358,10 +361,10 @@ export default function Game({ onExit }: GameProps) {
           className="sh-board absolute inset-x-0 bottom-0 top-[68px] grid gap-1.5 p-1.5"
           style={{ gridTemplateColumns: '1.9fr 1fr', gridTemplateRows: 'minmax(0,1fr) minmax(0,0.92fr) auto' }}
         >
-          <Station title="Challah" status={statusText('challah')} done={done.challah} alert={alerts.includes('challah')}>
+          <Station title={tr('Challah', 'חלה')} status={statusText('challah')} done={done.challah} alert={alerts.includes('challah')}>
             <ChallahTask braid={lv.braid} showHint={showHint} onChange={(b) => setLv((s) => ({ ...s, braid: b }))} />
           </Station>
-          <Station title="Urn" status={statusText('urn')} done={done.urn} alert={alerts.includes('urn')}>
+          <Station title={tr('Urn', 'מיחם')} status={statusText('urn')} done={done.urn} alert={alerts.includes('urn')}>
             <UrnTask
               urn={lv.urn}
               t={t}
@@ -372,7 +375,7 @@ export default function Game({ onExit }: GameProps) {
               }}
             />
           </Station>
-          <Station title="Plata" status={statusText('plata')} done={done.plata} alert={alerts.includes('plata')} wide>
+          <Station title={tr('Plata', 'פלטה')} status={statusText('plata')} done={done.plata} alert={alerts.includes('plata')} wide>
             <PlataTask
               plata={lv.plata}
               plateW={lv.p.plateW}
@@ -383,25 +386,28 @@ export default function Game({ onExit }: GameProps) {
             />
           </Station>
           <button
-            className={`sh-phonestrip col-span-2 flex items-center gap-3 px-3 py-1.5 text-left ${lv.calls.ringing ? 'ringing' : ''} ${done.mom ? 'done' : ''}`}
+            className={`sh-phonestrip col-span-2 flex items-center gap-3 px-3 py-1.5 text-start ${lv.calls.ringing ? 'ringing' : ''} ${done.mom ? 'done' : ''}`}
             onClick={answerPhone}
             disabled={!lv.calls.ringing}
-            aria-label="Phone"
+            aria-label={tr('Phone', 'טלפון')}
           >
             <svg viewBox="-40 -76 80 84" width={44} height={46} className="shrink-0">
               <Phone x={0} y={0} ringing={lv.calls.ringing || !!lv.calls.active} />
             </svg>
             <div className="flex-1 leading-tight">
-              <div className="sh-title text-[17px]">{lv.calls.ringing ? 'Mom is calling!' : done.mom ? 'Mom: all caught up ✓' : lv.calls.active ? 'On the phone with Mom' : 'Phone'}</div>
+              <div className="sh-title text-[17px]">{lv.calls.ringing ? tr('Mom is calling!', 'אמא מתקשרת!') : done.mom ? tr('Mom: all caught up ✓', 'אמא: כבר דיברנו ✓') : lv.calls.active ? tr('On the phone with Mom', 'בטלפון עם אמא') : tr('Phone', 'טלפון')}</div>
               <div className="sh-tiny opacity-90">
                 {lv.calls.ringing
-                  ? 'Tap to answer. She will NOT stop ringing.'
+                  ? tr('Tap to answer. She will NOT stop ringing.', 'לוחצים כדי לענות. היא לא תוותר!')
                   : done.mom
-                    ? 'See you at lunch tomorrow.'
-                    : `Mom will call ${lv.p.calls - lv.calls.done} more time${lv.p.calls - lv.calls.done === 1 ? '' : 's'} before Shabbat.`}
+                    ? tr('See you at lunch tomorrow.', 'נתראה מחר בצהריים.')
+                    : tr(
+                        `Mom will call ${lv.p.calls - lv.calls.done} more time${lv.p.calls - lv.calls.done === 1 ? '' : 's'} before Shabbat.`,
+                        `אמא תתקשר עוד ${['', 'פעם אחת', 'פעמיים'][lv.p.calls - lv.calls.done] ?? `${lv.p.calls - lv.calls.done} פעמים`} לפני שבת.`,
+                      )}
               </div>
             </div>
-            {lv.calls.ringing && <div className="sh-answer">Answer</div>}
+            {lv.calls.ringing && <div className="sh-answer">{tr('Answer', 'לענות')}</div>}
           </button>
         </div>
       )}
@@ -432,11 +438,11 @@ export default function Game({ onExit }: GameProps) {
         <div className="flex-1 flex flex-col items-center leading-none">
           <div className={`sh-clock ${alarm ? 'alarm' : ''}`}>{hhmm(screen === 'start' ? startMinutes : gameMinutes)}</div>
           <div className="sh-tiny opacity-90 mt-0.5">
-            🕯 {candle.info.time} · {screen === 'play' || screen === 'clear' ? `Level ${level}` : 'Tel Aviv'}
+            🕯 {candle.info.time} · {screen === 'play' || screen === 'clear' ? tr(`Level ${level}`, `שלב ${level}`) : tr('Tel Aviv', 'תל אביב')}
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <button className="sh-icon" onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'}>
+          <button className="sh-icon" onClick={toggleMute} aria-label={muted ? tr('Unmute', 'להפעיל צליל') : tr('Mute', 'להשתיק')}>
             {muted ? '🔇' : '🔊'}
           </button>
         </div>
@@ -452,23 +458,31 @@ export default function Game({ onExit }: GameProps) {
         <div className="absolute inset-0 z-40 flex items-center justify-center p-4 bg-[#231c2b]/40">
           <div className="sh-card w-full max-w-[360px] p-5 flex flex-col items-center gap-3 text-center">
             <div className="sh-title text-[30px] text-[#f2d24c]">
-              Getting Ready
+              {tr('Getting Ready', 'מתארגנים')}
               <br />
-              for Shabbos
+              {tr('for Shabbos', 'לשבת')}
             </div>
             <div className="text-[15px] font-semibold leading-snug">
-              Braid the challah, boil the urn, load the plata and get Mom off the phone before candle lighting!
+              {tr(
+                'Braid the challah, boil the urn, load the plata and get Mom off the phone before candle lighting!',
+                'קולעים חלה, מרתיחים את המיחם, ממלאים את הפלטה ומסיימים את השיחה עם אמא, הכול לפני הדלקת הנרות!',
+              )}
             </div>
             <div className="w-full rounded-2xl bg-[#231c2b] px-3 py-2.5">
-              <div className="sh-tiny opacity-80">This week in Tel Aviv · {dateLabel(candle.info.date)}</div>
-              <div className="sh-title text-[24px] text-[#f2d24c]">🕯 Candles {candle.info.time}</div>
-              {candle.info.parasha && <div className="sh-tiny opacity-90">{candle.info.parasha}</div>}
+              <div className="sh-tiny opacity-80">{tr('This week in Tel Aviv', 'השבוע בתל אביב')} · {dateLabel(candle.info.date)}</div>
+              <div className="sh-title text-[24px] text-[#f2d24c]">🕯 {tr('Candles', 'הדלקת נרות')} {candle.info.time}</div>
+              {parasha && <div className="sh-tiny opacity-90">{parasha}</div>}
               <div className={`sh-tiny mt-1 ${candle.info.source === 'hebcal' ? 'text-[#9fe0a8]' : 'text-[#ffb4a6]'}`}>{candle.note}</div>
             </div>
-            <div className="sh-tiny opacity-90">The clock runs the 3 hours before candles ({hhmm(startMinutes)} → {candle.info.time}) in 60 seconds.</div>
-            <div className="sh-small text-[#9fd6cf]">Best: {best}</div>
+            <div className="sh-tiny opacity-90">
+              {tr(
+                `The clock runs the 3 hours before candles (${hhmm(startMinutes)} → ${candle.info.time}) in 60 seconds.`,
+                `השעון עובר את 3 השעות שלפני הדלקת הנרות (מ־${hhmm(startMinutes)} עד ${candle.info.time}) ב־60 שניות.`,
+              )}
+            </div>
+            <div className="sh-small text-[#9fd6cf]">{tr('Best:', 'שיא:')} {best}</div>
             <button className="sh-btn" onClick={startGame}>
-              {resume ? `CONTINUE LEVEL ${resume.level}` : 'PLAY'}
+              {resume ? tr(`CONTINUE LEVEL ${resume.level}`, `ממשיכים בשלב ${resume.level}`) : tr('PLAY', 'לשחק')}
             </button>
           </div>
         </div>
@@ -478,18 +492,18 @@ export default function Game({ onExit }: GameProps) {
       {screen === 'clear' && result && (
         <div className="absolute inset-x-0 top-[70px] z-40 flex justify-center p-4">
           <div className="sh-card w-full max-w-[360px] p-5 flex flex-col items-center gap-2 text-center">
-            <div className="sh-title text-[30px] text-[#f2d24c]">Shabbat Shalom!</div>
+            <div className="sh-title text-[30px] text-[#f2d24c]">{tr('Shabbat Shalom!', 'שבת שלום!')}</div>
             <div className="text-[15px] font-semibold">
-              Level {level} done with {Math.round((result.secondsLeft / LEVEL_SECONDS) * GAME_MINUTES)} minutes to spare.
+              {tr(`Level ${level} done with ${minutesLeft} minutes to spare.`, `סיימנו את שלב ${level}, ${minutesLeft === 0 ? 'ממש ברגע האחרון!' : minutesLeft === 1 ? 'ונשארה עוד דקה אחת.' : `ונשארו עוד ${minutesLeft} דקות.`}`)}
             </div>
-            <div className="sh-small">+{result.pts} · Score {result.total}</div>
-            <div className="sh-tiny text-[#9fd6cf]">{result.newBest ? 'New best!' : `Best: ${best}`}</div>
+            <div className="sh-small"><bdi dir="ltr">+{result.pts}</bdi> · {tr('Score', 'ניקוד')} {result.total}</div>
+            <div className="sh-tiny text-[#9fd6cf]">{result.newBest ? tr('New best!', 'שיא חדש!') : tr(`Best: ${best}`, `שיא: ${best}`)}</div>
             <div className="flex gap-3 mt-2">
               <button className="sh-btn" onClick={() => startLevel(level + 1, score)}>
-                NEXT
+                {tr('NEXT', 'הלאה')}
               </button>
               <button className="sh-btn alt" onClick={onExit}>
-                MAP
+                {tr('MAP', 'מפה')}
               </button>
             </div>
             <SocialPostButton className="sh-btn alt w-full" style={{ fontSize: 16, padding: '6px 10px' }} />
@@ -501,18 +515,18 @@ export default function Game({ onExit }: GameProps) {
       {screen === 'over' && result && (
         <div className="absolute inset-x-0 top-[70px] z-40 flex justify-center p-4">
           <div className="sh-card w-full max-w-[360px] p-5 flex flex-col items-center gap-2 text-center">
-            <div className="sh-title text-[28px] text-[#ff8a7a]">Shabbat came in!</div>
+            <div className="sh-title text-[28px] text-[#ff8a7a]">{tr('Shabbat came in!', 'השבת נכנסה!')}</div>
             <div className="text-[15px] font-semibold">
-              Still to do: {TASKS.filter((x) => !done[x.id]).map((x) => x.name).join(', ')}
+              {tr('Still to do:', 'עוד נשאר:')} {TASKS.filter((x) => !done[x.id]).map((x) => x.name).join(', ')}
             </div>
-            <div className="sh-small">Score {result.total}</div>
-            <div className="sh-tiny text-[#9fd6cf]">{result.newBest ? 'New best!' : `Best: ${best}`}</div>
+            <div className="sh-small">{tr('Score', 'ניקוד')} {result.total}</div>
+            <div className="sh-tiny text-[#9fd6cf]">{result.newBest ? tr('New best!', 'שיא חדש!') : tr(`Best: ${best}`, `שיא: ${best}`)}</div>
             <div className="flex gap-3 mt-2">
               <button className="sh-btn" onClick={() => startLevel(level, score)}>
-                RETRY
+                {tr('RETRY', 'שוב')}
               </button>
               <button className="sh-btn alt" onClick={onExit}>
-                MAP
+                {tr('MAP', 'מפה')}
               </button>
             </div>
           </div>
@@ -523,7 +537,7 @@ export default function Game({ onExit }: GameProps) {
       {paused && screen === 'play' && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#231c2b]/70">
           <div className="sh-card p-6 flex flex-col items-center gap-4">
-            <div className="sh-title text-[28px]">Paused</div>
+            <div className="sh-title text-[28px]">{tr('Paused', 'הפסקה')}</div>
             <button
               className="sh-btn"
               onClick={() => {
@@ -531,7 +545,7 @@ export default function Game({ onExit }: GameProps) {
                 if (lv.urn.on && !lv.urn.boiled) startBoil();
               }}
             >
-              RESUME
+              {tr('RESUME', 'ממשיכים')}
             </button>
           </div>
         </div>
@@ -546,7 +560,7 @@ function Station({ title, status, done, alert, wide, children }: { title: string
     <section className={`sh-station ${wide ? 'col-span-2' : ''} ${done ? 'done' : ''} ${alert && !done ? 'alert' : ''}`}>
       <header className="flex items-center justify-between gap-1 px-2 py-0.5">
         <span className="sh-title text-[14px]">{title}</span>
-        <span className="sh-tiny truncate">{done ? '✓ Done' : status}</span>
+        <span className="sh-tiny truncate">{done ? tr('✓ Done', '✓ סיימנו') : status}</span>
       </header>
       <div className="flex-1 min-h-0 relative">{children}</div>
     </section>

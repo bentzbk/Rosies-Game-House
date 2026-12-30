@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { AvatarProfiles, LevelScore } from '../../types';
-import { PUZZLE_LEVELS, PuzzleLevel, Pose, generateLevel, key, layoutKey, poseCellsAt } from '../../utils/puzzle';
+import { PUZZLE_LEVELS, PuzzleLevel, Pose, generateLevel, key, layoutKey, poseCellsAt, relabel } from '../../utils/puzzle';
 import { areAdjacent } from '../../utils/gridUtils';
 import { MobileFrame } from '../../components/MobileFrame';
 import { Bed, PersonId, PlacedPerson } from '../../components/Bed';
@@ -13,23 +13,20 @@ import { LevelSelectModal } from '../../components/LevelSelectModal';
 import { AvatarCustomizer } from '../../components/AvatarCustomizer';
 import { sound } from '../../utils/audio';
 import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
+import { editable, glue, keepHidden, shown } from '../../components/people';
+import { extra } from '../../shared/extras';
+import { isHebrew, t } from '../../shared/kidsMode';
 import { meta } from './meta';
+
+const he = isHebrew();
+/** Points lost, as the pop-ups show them. The mark keeps the minus on the left in Hebrew too. */
+const minus = (n: number, noise = '') => `${he ? '\u200e' : ''}-${n}${noise && ` ${noise}`}`;
 
 const STORAGE_PROFILES_KEY = 'bedtime_puzzle_profiles_v2';
 const STORAGE_COMPLETED_KEY = 'bedtime_puzzle_completed_v2';
 const STORAGE_CUDDLE_KEY = 'bedtime_puzzle_cuddle_v2';
 const STORAGE_SCORES_KEY = 'bedtime_puzzle_highscores_v2';
 const STORAGE_ZENTIMER_KEY = 'bedtime_puzzle_zentimer_v1';
-
-const DEFAULT_PROFILES: AvatarProfiles = {
-  boyfriendName: 'Bentzi',
-  girlfriendName: 'Shai',
-  dogName: 'Rosie',
-  boyfriendPhoto: 'assets/avatars/bentzi.jpg',
-  girlfriendPhoto: 'assets/avatars/shai.jpg',
-  dogPhoto: 'assets/avatars/rosie.jpg',
-  dogBreed: 'border_collie' as any,
-};
 
 const IDS: PersonId[] = ['boyfriend', 'girlfriend'];
 
@@ -66,13 +63,14 @@ function savedNight(): Save | null {
     if (!Number.isInteger(i) || !Array.isArray(poses[i]?.cells) ||
         (c !== undefined && (!Number.isInteger(c) || c < 0 || c + poses[i].width > s.level.cols))) return null;
   }
-  return s;
+  return { ...s, level: relabel(s.level) };
 }
 
 type Toast = { text: string; tone: 'info' | 'warn' | 'good' } | null;
 
 export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
-  const [profiles, setProfiles] = useState<AvatarProfiles>(() => ({ ...DEFAULT_PROFILES, ...load(STORAGE_PROFILES_KEY, {}) }));
+  const [savedProfiles, setProfiles] = useState<Partial<AvatarProfiles>>(() => load<Partial<AvatarProfiles> | null>(STORAGE_PROFILES_KEY, null) ?? {});
+  const profiles = shown(savedProfiles);
   const [run] = useState(savedNight);
   const restored = run?.mode === 'play' ? run : null;
   const [initialNight] = useState(() => {
@@ -176,7 +174,7 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
         await (screen.orientation as any)?.lock?.('portrait');
       } catch {}
     } catch {
-      showToast('This browser won’t go full screen here. Use the browser menu and choose “Add to Home screen” to play full screen.', 'info');
+      showToast(t('This browser won’t go full screen here. Use the browser menu and choose “Add to Home screen” to play full screen.', 'הדפדפן הזה לא עובר כאן למסך מלא. בתפריט של הדפדפן בוחרים ”הוספה למסך הבית” ומשחקים על כל המסך.'), 'info');
     }
   };
 
@@ -184,9 +182,9 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
   const currentPose = (id: PersonId) => poses[id][poseIdx[id]];
   const names: Record<PersonId, string> = { boyfriend: profiles.boyfriendName, girlfriend: profiles.girlfriendName };
   const photos = {
-    boyfriend: profiles.boyfriendPhoto || DEFAULT_PROFILES.boyfriendPhoto!,
-    girlfriend: profiles.girlfriendPhoto || DEFAULT_PROFILES.girlfriendPhoto!,
-    dog: profiles.dogPhoto || DEFAULT_PROFILES.dogPhoto!,
+    boyfriend: profiles.boyfriendPhoto!,
+    girlfriend: profiles.girlfriendPhoto!,
+    dog: profiles.dogPhoto!,
   };
 
   const placed: Partial<Record<PersonId, PlacedPerson>> = {};
@@ -285,7 +283,10 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
     if (empty > 0) {
       sound.playDogGrumble();
       showToast(
-        `${empty} empty square${empty > 1 ? 's' : ''} left, and Rosie will sprawl into ${empty > 1 ? 'them' : 'it'}. Get someone out and try another pose.`,
+        t(
+          `${empty} empty square${empty > 1 ? 's' : ''} left, and ${profiles.dogName} will sprawl into ${empty > 1 ? 'them' : 'it'}. Get someone out and try another pose.`,
+          `${empty > 1 ? `נשארו ${empty} משבצות ריקות` : 'נשארה משבצת ריקה אחת'}, ${glue('ו', profiles.dogName)} תשתרע ${empty > 1 ? 'עליהן' : 'עליה'}. מוציאים מישהו מהמיטה ומנסים תנוחה אחרת.`
+        ),
         'warn'
       );
       return;
@@ -313,7 +314,7 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
     solved.current = true;
     writeLocalRun(meta.id, { mode: 'checkpoint', night: Math.min(PUZZLE_LEVELS.length, level.id + 1) } satisfies Save);
     // Calm 'lights out' bell, then the two of them snore until the next night starts.
-    pop('PERFECT FIT!', 'neon-yellow');
+    pop(t('PERFECT FIT!', 'יצא בול!'), 'neon-yellow');
     sound.playBedtimeBell();
     sound.startSnoring(2.6);
     timers.current.push(window.setTimeout(() => setIsWinModalOpen(true), 900));
@@ -339,9 +340,9 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
       const farter = Math.random() < 0.5 ? id : other;
       sound.playFart();
       setPenalty((p) => p + 50);
-      pop('-50 PFFRT!', 'neon-green');
+      pop(minus(50, t('PFFRT!', 'פררררט!')), 'neon-green');
       setFart({ key: Date.now(), cells: squished.map((k) => ({ r: +k.split(',')[0], c: +k.split(',')[1] })) });
-      showToast(`Pfffrt! ${names[farter]} farted.`, 'warn');
+      showToast(t(`Pfffrt! ${names[farter]} farted.`, `פררררט! פלוץ של ${names[farter]}.`), 'warn');
       pending.current.anger++;
       pending.current.penalty += 100;
       const t1 = window.setTimeout(() => {
@@ -351,13 +352,13 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
         setGrumpiness(g);
         setShakeKey((k) => k + 1);
         setPenalty((p) => p + 100);
-        pop('-100', 'neon-red');
+        pop(minus(100), 'neon-red');
         if (g >= 3) {
           loseNight();
         } else {
           sound.playDogGrowl();
           setGrowling(true);
-          showToast(`Pfffrt! ${names[farter]} farted, and ${profiles.dogName} growls at the smell.`, 'warn');
+          showToast(t(`Pfffrt! ${names[farter]} farted, and ${profiles.dogName} growls at the smell.`, `פררררט! פלוץ של ${names[farter]}, והריח גורם ${glue('ל', profiles.dogName)} לנהום.`), 'warn');
           timers.current.push(window.setTimeout(() => setGrowling(false), 1800));
         }
       }, 750);
@@ -370,20 +371,20 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
       setShakeKey((k) => k + 1);
       if (g >= 3) {
         setPenalty((p) => p + 300);
-        pop('-300', 'neon-red');
+        pop(minus(300), 'neon-red');
         loseNight();
       } else if (g === 2) {
         sound.playDogGrowl();
         setPenalty((p) => p + 150);
-        pop('-150 GRRR', 'neon-red');
+        pop(minus(150, t('GRRR', 'גררר')), 'neon-red');
         setGrumpiness(2);
         setWarningModal('growl');
       } else {
         sound.playDogGrumble();
         setPenalty((p) => p + 100);
-        pop('-100', 'neon-red');
+        pop(minus(100), 'neon-red');
         setGrumpiness(1);
-        showToast(`${profiles.dogName} grumbles. That's her spot!`, 'warn');
+        showToast(t(`${profiles.dogName} grumbles. That's her spot!`, `${profiles.dogName} רוטנת. זה המקום שלה!`), 'warn');
       }
       return;
     }
@@ -391,13 +392,13 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
     if (hit) {
       // Each item makes its own noise when someone lies on it.
       setPenalty((p) => p + 25);
-      pop(hit.type === 'phone' ? '-25 BZZT' : hit.type === 'tissues' ? '-25 CRINKLE' : hit.type.startsWith('treat') ? '-25 CRUNCH' : '-25 SQUEAK', 'neon-yellow');
+      pop(minus(25, hit.type === 'phone' ? t('BZZT', 'בזזז') : hit.type === 'tissues' ? t('CRINKLE', 'רשרוש') : hit.type.startsWith('treat') ? t('CRUNCH', 'קראנץ׳') : t('SQUEAK', 'ציוץ')), 'neon-yellow');
       const who = names[id];
       if (hit.type === 'phone') {
         sound.playPhoneBuzz();
-        showToast(`Bzzzt! ${who} rolled onto a phone and it buzzed. ${profiles.dogName} stirs.`, 'warn');
+        showToast(t(`Bzzzt! ${who} rolled onto a phone and it buzzed. ${profiles.dogName} stirs.`, `בזזזז! הטלפון מזמזם מתחת ${glue('ל', who)}, ${glue('ו', profiles.dogName)} זזה מתוך שינה.`), 'warn');
         pending.current.anger++;
-        const t = window.setTimeout(() => {
+        const timer = window.setTimeout(() => {
           pending.current.anger--;
           const g = Math.min(3, grumpRef.current + 1);
           setGrumpiness(g);
@@ -405,24 +406,24 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
             loseNight();
           } else sound.playDogGrumble();
         }, 650);
-        timers.current.push(t);
+        timers.current.push(timer);
       } else if (hit.type === 'squeaky_toy') {
         sound.playSqueak();
-        showToast(`SQUEAK! ${who} lay on the... novelty toy. Awkward. Try somewhere else.`, 'warn');
+        showToast(extra('toy-lie', t('SQUEAK! {who} lay on the rubber carrot. Try somewhere else.', 'ציוווץ! יש גזר גומי מתחת ל{who}. מנסים מקום אחר.')).replace(/(ל?)\{who\}/, (_, to: string) => (to ? glue(to, who) : who)), 'warn');
       } else if (hit.type === 'tissues') {
         sound.playCrinkle();
-        showToast(`Crinkle crinkle. ${who} squashed the tissue box.`, 'warn');
+        showToast(t(`Crinkle crinkle. ${who} squashed the tissue box.`, `רשרוש, רשרוש. קופסת הטישו נמעכה מתחת ${glue('ל', who)}.`), 'warn');
       } else if (hit.type === 'treat_bone' || hit.type === 'treat_bacon') {
         sound.playCrunch();
-        showToast(`Crunch! ${who} lay on one of ${profiles.dogName}’s treats.`, 'warn');
+        showToast(t(`Crunch! ${who} lay on one of ${profiles.dogName}’s treats.`, `קראנץ׳! יש חטיף של ${profiles.dogName} מתחת ${glue('ל', who)}.`), 'warn');
       } else {
         sound.playSqueak();
-        showToast(`Squeak! ${who} lay on one of ${profiles.dogName}’s toys.`, 'warn');
+        showToast(t(`Squeak! ${who} lay on one of ${profiles.dogName}’s toys.`, `ציוץ! יש צעצוע של ${profiles.dogName} מתחת ${glue('ל', who)}.`), 'warn');
       }
       return;
     }
     sound.playPop();
-    pop('NICE!', 'neon-cyan');
+    pop(t('NICE!', 'יופי!'), 'neon-cyan');
     const next = { ...placedCol, [id]: col };
     setPlacedCol(next);
     const other: PersonId = id === 'boyfriend' ? 'girlfriend' : 'boyfriend';
@@ -499,14 +500,14 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
     return level.rows * level.cols - t.size;
   })();
 
-  const mood = ['Sound asleep', 'Grumbling', 'Snarling', 'AWAKE!'][grumpiness];
+  const mood = [t('Sound asleep', 'ישנה עמוק'), t('Grumbling', 'רוטנת'), t('Snarling', 'נוהמת'), t('AWAKE!', 'ערה!')][grumpiness];
 
   return (
     <MobileFrame
       onExit={onExit}
       levelNumber={level.id}
       totalLevels={PUZZLE_LEVELS.length}
-      levelTitle={level.title}
+      levelTitle={level.name}
       storyNote={level.storyNote}
       isNightLamp={isNightLamp}
       soundEnabled={soundEnabled}
@@ -530,19 +531,19 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
         {/* Arcade HUD */}
         <div className="grid grid-cols-3 gap-1.5">
           {[
-            ['SCORE', String(liveScore).padStart(6, '0'), 'neon-yellow'],
-            ['TIME', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`, 'neon-cyan'],
-            ['HI', String(highScores[level.id] || 0).padStart(6, '0'), 'neon-pink'],
+            [t('SCORE', 'ניקוד'), String(liveScore).padStart(6, '0'), 'neon-yellow'],
+            [t('TIME', 'זמן'), `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`, 'neon-cyan'],
+            [t('HI', 'שיא'), String(highScores[level.id] || 0).padStart(6, '0'), 'neon-pink'],
           ].map(([label, value, cls]) => (
             <div key={label} className="pixel-panel px-1.5 py-1 text-center">
-              <div className="font-arcade text-[7px] text-[#8f86d6]">{label}</div>
+              <div className={`font-arcade ${he ? 'text-[10px] leading-none' : 'text-[7px]'} text-[#8f86d6]`}>{label}</div>
               <div className={`font-arcade text-[11px] mt-1 ${cls}`}>{value}</div>
             </div>
           ))}
         </div>
         <div className="flex items-center gap-2 px-0.5">
-          <span className="font-arcade text-[8px] text-[#8f86d6] uppercase">{profiles.dogName}</span>
-          <div className="flex gap-1" aria-label={`Wake meter ${grumpiness} of 3`}>
+          <span className={`font-arcade ${he ? 'text-[12px]' : 'text-[8px]'} text-[#8f86d6] uppercase truncate max-w-[45%]`}>{profiles.dogName}</span>
+          <div className="flex gap-1 shrink-0" role="img" aria-label={t(`Wake meter ${grumpiness} of 3`, `מד ההתעוררות: ${grumpiness} מתוך 3`)}>
             {[0, 1, 2].map((i) => (
               <span
                 key={i}
@@ -555,8 +556,8 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
             ))}
           </div>
           <span className={`font-pixel text-[13px] truncate ${grumpiness ? 'neon-red' : 'neon-green'}`}>{mood}</span>
-          <span className="ml-auto font-arcade text-[7px] text-[#8f86d6] text-right leading-tight whitespace-nowrap">
-            EMPTY
+          <span className={`ms-auto font-arcade ${he ? 'text-[10px]' : 'text-[7px]'} text-[#8f86d6] text-end leading-tight whitespace-nowrap`}>
+            {t('EMPTY', 'ריקות')}
             <br />
             <span className={`text-[11px] ${emptyCount === 0 ? 'neon-green' : 'neon-cyan'}`}>{emptyCount}</span>
           </span>
@@ -602,9 +603,9 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
                   transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                   className="font-arcade text-[20px] neon-yellow text-outline"
                 >
-                  NIGHT {String(level.id).padStart(2, '0')}
+                  {t('NIGHT', 'לילה')} {String(level.id).padStart(2, '0')}
                 </motion.div>
-                <div className="font-pixel text-[16px] font-semibold text-[#e9e5ff] mt-2 px-4 text-center">{level.title.replace(/^Night \d+:\s*/, '')}</div>
+                <div className="font-pixel text-[16px] font-semibold text-[#e9e5ff] mt-2 px-4 text-center">{level.name}</div>
                 <div className="font-pixel text-[13px] text-[#cfc8ff] mt-1.5 px-6 text-center leading-snug">{level.storyNote}</div>
                 <motion.div
                   key={intro}
@@ -613,7 +614,7 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
                   transition={{ type: 'spring', stiffness: 600, damping: 18 }}
                   className={`font-arcade mt-4 text-outline ${intro === 'go' ? 'text-[28px] neon-green' : 'text-[14px] neon-pink blink'}`}
                 >
-                  {intro === 'go' ? 'GO!' : 'READY?'}
+                  {intro === 'go' ? t('GO!', 'קדימה!') : t('READY?', 'מוכנים?')}
                 </motion.div>
               </motion.div>
             )}
@@ -625,7 +626,7 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
               className="absolute left-2 right-2 bottom-2 z-20 pixel-panel px-3 py-2 font-pixel text-[14px] leading-snug text-[#f4f1ff]"
               style={{ borderColor: toast.tone === 'warn' ? 'var(--neon-orange)' : 'var(--neon-cyan)' }}
             >
-              <span className={`font-arcade text-[8px] mr-1.5 ${toast.tone === 'warn' ? 'neon-yellow' : 'neon-cyan'}`}>{toast.tone === 'warn' ? '!' : '▶'}</span>
+              <span className={`font-arcade text-[8px] me-1.5 ${toast.tone === 'warn' ? 'neon-yellow' : 'neon-cyan'}`}>{toast.tone === 'warn' ? '!' : t('▶', '◀')}</span>
               {toast.text}
             </div>
           )}
@@ -682,10 +683,11 @@ export default function BedPuzzle({ onExit }: { onExit?: () => void } = {}) {
 
       <AvatarCustomizer
         isOpen={isCustomizerOpen}
-        profiles={profiles}
+        profiles={editable(savedProfiles)}
         onUpdateProfiles={(updated) => {
-          setProfiles(updated);
-          save(STORAGE_PROFILES_KEY, updated);
+          const kept = keepHidden(savedProfiles, updated);
+          setProfiles(kept);
+          save(STORAGE_PROFILES_KEY, kept);
         }}
         onClose={() => setIsCustomizerOpen(false)}
       />

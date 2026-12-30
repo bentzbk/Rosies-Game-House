@@ -1,14 +1,15 @@
 /** Sends an alert to a phone, by the web's own standard (RFC 8291 and 8292). Only the phone can read it: the company that delivers it can't. */
 import { Refuse, type Env } from './env';
+import type { Both, Lang } from './words';
 
 /** What a browser hands over when someone turns alerts on. */
 export interface Subscription { endpoint: string; p256dh: string; auth: string }
 /** `page` is a page of the site, such as `#/t/abc` or `home/`. A later alert with the same `tag` replaces the earlier one. */
 /** The pair of keys that alerts are signed with. The server makes them itself, once, and the private one never leaves it (`Players`). */
 export interface Keys { pub: string; key: string }
-export interface Alert { title: string; body: string; page: string; tag: string }
-/** What a phone can choose to hear about: a player's games, and the home lists. */
-export type AlertKind = 'turns' | 'live' | 'shopping' | 'hearts';
+export interface Alert { title: Both; body: Both; page: string; tag: string }
+/** What a phone can choose to hear about: a player's games, the home lists, and for admins someone new who asks to come in. */
+export type AlertKind = 'turns' | 'live' | 'shopping' | 'hearts' | 'asks';
 /** The phone's choice, or null from a page that doesn't offer one yet: then it gets them all. */
 export const readKinds = (raw: unknown, may: AlertKind[]): AlertKind[] | null => (Array.isArray(raw) ? may.filter((k) => raw.includes(k)) : null);
 
@@ -60,10 +61,10 @@ async function pass(env: Env, keys: Keys, endpoint: string): Promise<string> {
 }
 
 /** 'gone' when that phone no longer wants alerts, so its address can be forgotten. */
-export async function send(env: Env, keys: Keys, s: Subscription, a: Alert): Promise<'ok' | 'gone' | 'failed'> {
+export async function send(env: Env, keys: Keys, s: Subscription, a: Alert, lang: Lang): Promise<'ok' | 'gone' | 'failed'> {
   try {
     const r = await fetch(s.endpoint, {
-      method: 'POST', redirect: 'manual', body: (await lock(s, JSON.stringify(a))) as BodyInit,
+      method: 'POST', redirect: 'manual', body: (await lock(s, JSON.stringify({ ...a, title: a.title[lang], body: a.body[lang] }))) as BodyInit,
       headers: { Authorization: await pass(env, keys, s.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' },
     });
     if (r.status === 404 || r.status === 410) return 'gone';

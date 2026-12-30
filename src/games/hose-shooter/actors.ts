@@ -1,7 +1,8 @@
 /** Cut-paper actors: cats, the chicken, the three bunnies and the two turtles. */
-import type { Ent, Layout } from './logic';
+import { W, type Ent, type Layout } from './logic';
 import { blob, ellipsePath, eyes, limb, mix, noShadow, paperShadow, poly, FONT, type Ctx } from './paper';
 import { CHARACTERS } from '../../shared/characters';
+import { isHebrew, t as say } from '../../shared/kidsMode';
 
 interface CatColors {
   body: string;
@@ -76,7 +77,8 @@ export function shout(ctx: Ctx, x: number, y: number, text: string, t: number, p
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-0.08);
-  ctx.font = `${size}px ${FONT}`;
+  ctx.font = `${isHebrew() ? '800 ' : ''}${size}px ${FONT}`;
+  ctx.direction = isHebrew() ? 'rtl' : 'ltr';
   const w = Math.max(34, ctx.measureText(text).width + 18);
   const h = size + 14;
   paperShadow(ctx, px, 0.8);
@@ -260,7 +262,7 @@ export function drawCat(ctx: Ctx, e: Ent, t: number, px: number) {
   ctx.restore();
   if (e.state === 'soaked' || (e.state === 'flee' && e.stateT < 0.35)) {
     const age = e.state === 'soaked' ? e.stateT : 1;
-    shout(ctx, e.x + 32, e.y - e.lift - 78 * e.s - 6, e.shout, age, px);
+    shout(ctx, Math.max(44, Math.min(W - 44, e.x + 32)), e.y - e.lift - 78 * e.s - 6, e.shout, age, px);
   }
 }
 
@@ -325,7 +327,7 @@ export function drawChicken(ctx: Ctx, e: Ent, t: number, px: number, L: Layout) 
   ctx.restore();
   noShadow(ctx);
   ctx.restore();
-  if (hit) shout(ctx, e.x + 40, L.wallTop - 92 * s, 'BAWK!', e.stateT, px);
+  if (hit) shout(ctx, e.x + 40, L.wallTop - 92 * s, say('BAWK!', 'פקאאאק!'), e.stateT, px);
 }
 
 // ------------------------------------------------------------------ bunnies
@@ -444,5 +446,5 @@ export function drawTurtle(ctx: Ctx, e: Ent, t: number, px: number) {
   blob(ctx, 0, -7, 33, 3.5, mix(shell, '#e3cf4a', 0.35), seed + 10, 0.03);
   noShadow(ctx);
   ctx.restore();
-  if (inShell && e.stateT < 1.1) shout(ctx, e.x + 30, e.y - 50 * e.s - 6, e.shout === '!' ? 'OUCH!' : e.shout, e.stateT, px);
+  if (inShell && e.stateT < 1.1) shout(ctx, e.x + 30, e.y - 50 * e.s - 6, e.shout === '!' ? say('BRRR!', 'בררר!') : e.shout, e.stateT, px);
 }

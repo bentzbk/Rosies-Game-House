@@ -4,6 +4,7 @@ import { Devices } from './devices';
 import { Refuse, answer, newId, type Env } from './env';
 import { readGoogle, type GoogleAccount } from './google';
 import { makeKeys, send, type Alert, type AlertKind, type Keys, type Subscription } from './push';
+import { both, readLang, type Lang } from './words';
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 180;
@@ -44,6 +45,14 @@ export class Players extends DurableObject<Env> {
     if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('alerts') WHERE name = 'kinds'").toArray().length) ctx.storage.sql.exec('ALTER TABLE alerts ADD COLUMN kinds TEXT');
     // accounts made before there were admins
     if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'admin'").toArray().length) ctx.storage.sql.exec('ALTER TABLE users ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
+    // which language someone chose, and who said yes or no to them
+    if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'lang'").toArray().length) {
+      for (const c of ['lang TEXT', 'decider TEXT', 'decided INTEGER']) ctx.storage.sql.exec(`ALTER TABLE users ADD COLUMN ${c}`);
+      // admins who already have alerts on hear about new people from now on, without having to open the app first
+      for (const u of ctx.storage.sql.exec('SELECT id, email, admin FROM users').toArray()) if (u.admin === 1 || this.owners().has(u.email as string)) ctx.storage.sql.exec("UPDATE alerts SET kinds = kinds || 'asks,' WHERE who = ? AND kinds IS NOT NULL", u.id as string);
+    }
+    // what only the owners' own version of the games has (src/shared/extras.ts); it is put here by hand and never in the repository
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS extras (one INTEGER PRIMARY KEY CHECK (one = 1), json TEXT NOT NULL)');
     this.devices = new Devices(ctx, (q, ...a) => this.rows(q, ...a), Number(env.LINE_MS) || undefined);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
@@ -113,15 +122,19 @@ export class Players extends DurableObject<Env> {
     const now = Date.now(), full = a.full.slice(0, 100);
     const old = this.rows('SELECT id FROM users WHERE sub = ?', a.sub)[0];
     if (old) { this.rows('UPDATE users SET email = ?, google = ?, seen = ? WHERE id = ?', a.email, full, now, old.id); return old.id; }
-    this.limit('ask', 100, DAY, 'Too many new players today. Try again tomorrow.');
+    if (!this.owns(a.email)) this.limit('ask', 100, DAY, 'Too many new players today. Try again tomorrow.');
     const id = newId(), name = [a.given, a.full].map((n) => cleanName(n).slice(0, 20).trim()).find((n) => NAME_RULE.test(n)) ?? 'Player';
     this.rows("INSERT INTO users (id, sub, email, google, name, standing, asked, seen) VALUES (?, ?, ?, ?, ?, 'new', ?, ?)", id, a.sub, a.email, full, name, now, now);
+    if (!this.owners().has(a.email)) this.ctx.waitUntil(this.someoneAsks(id, full || name, a.email).catch((e) => console.error(e)));
     return id;
   }
 
   // ---------------------------------------------------------------- who is who
 
-  private owns(email: string) { return (this.env.OWNERS ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean).includes(email); }
+  /** Ben and Shay's addresses, each with the language it starts in. */
+  private owners(): Map<string, Lang | null> { return new Map((this.env.OWNERS ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const [email, l] = x.split(':'); return [email, readLang(l)]; })); }
+  private owns(email: string) { return this.owners().has(email); }
+  private lang(u: Record<string, any>): Lang | null { return readLang(u.lang) ?? this.owners().get(u.email) ?? null; }
   /** What an account may do. Only the server's own setting makes an owner, and only an approved player counts as an admin. */
   private rank(u: Record<string, any>): { standing: Standing; admin: boolean; owner: boolean } {
     const owner = this.owns(u.email), standing: Standing = owner ? 'ok' : u.standing;
@@ -130,7 +143,7 @@ export class Players extends DurableObject<Env> {
   private mine(uid: string): Mine | null {
     const u = this.rows('SELECT * FROM users WHERE id = ?', uid)[0];
     if (!u) return null;
-    return { id: u.id, name: u.name, ...this.rank(u) };
+    return { id: u.id, name: u.name, ...this.rank(u), lang: this.lang(u) };
   }
   /** Whoever is signed in on that device, approved or not. */
   async whoever(token: string | null): Promise<Mine | null> {
@@ -156,11 +169,28 @@ export class Players extends DurableObject<Env> {
     });
   }
 
+  choose(uid: string, raw: unknown) {
+    return answer(() => {
+      const l = readLang(raw);
+      if (!l) throw new Refuse(400, 'Nothing to do.');
+      this.rows('UPDATE users SET lang = ? WHERE id = ?', l, uid);
+      return this.mine(uid)!;
+    });
+  }
+  /** The owners' own version of the games, for them alone. Null when there is none. */
+  extras(uid: string) {
+    return answer(() => {
+      if (!this.mine(uid)?.owner) throw new Refuse(403, "Only the house's owners can do this.");
+      const r = this.rows('SELECT json FROM extras')[0];
+      return r ? (JSON.parse(r.json as string) as unknown) : null;
+    });
+  }
+
   // ---------------------------------------------------------------- the admins' list
 
   asks(): number { return this.rows("SELECT email FROM users WHERE standing = 'new'").filter((u) => !this.owns(u.email)).length; }
   accounts(): Account[] {
-    return this.rows("SELECT id, name, google, email, standing, admin, asked, seen FROM users ORDER BY standing <> 'new', asked DESC").map((u) => ({ ...u, ...this.rank(u) }) as Account);
+    return this.rows("SELECT id, name, google, email, standing, admin, asked, seen, decider, decided FROM users ORDER BY standing <> 'new', asked DESC").map((u) => ({ ...u, ...this.rank(u) }) as Account);
   }
   /** `by` is the signed-in player who asks for it. Returns the games to take someone out of who may no longer play. */
   decide(by: string, uid: string, what: unknown) {
@@ -170,13 +200,14 @@ export class Players extends DurableObject<Env> {
       if (!u) throw new Refuse(404, "That player isn't here any more.");
       if (what !== 'ok' && what !== 'no' && what !== 'forget' && what !== 'admin' && what !== 'player') throw new Refuse(400, 'Nothing to do.');
       const d: Decision = what, them = this.rank(u);
-      if (them.owner) throw new Refuse(409, "The owner's account can't be changed.");
-      if (!boss.owner && (d === 'admin' || d === 'player' || d === 'forget')) throw new Refuse(403, 'Only the owner can do this.');
-      if (!boss.owner && them.admin) throw new Refuse(403, 'Only the owner can change another admin.');
-      if (d === 'admin' && them.standing !== 'ok') throw new Refuse(409, 'Approve them first.');
+      if (them.owner) throw new Refuse(409, "The accounts of the house's owners can't be changed.");
+      if (!boss.owner && (d === 'admin' || d === 'player' || d === 'forget')) throw new Refuse(403, "Only the house's owners can do this.");
+      if (!boss.owner && them.admin) throw new Refuse(403, "Only the house's owners can change another admin.");
+      if (d === 'admin' && them.standing !== 'ok') throw new Refuse(409, 'Allow them first.');
       if (d === 'admin' || d === 'player') { this.rows('UPDATE users SET admin = ? WHERE id = ?', d === 'admin' ? 1 : 0, uid); return [] as string[]; }
+      if (d !== 'forget') this.rows('UPDATE users SET decider = ?, decided = ? WHERE id = ?', boss.name, Date.now(), uid);
       if (d === 'ok') { this.rows("UPDATE users SET standing = 'ok' WHERE id = ?", uid); return [] as string[]; }
-      const games = this.rows("SELECT id FROM games WHERE (a = ? OR b = ?) AND phase <> 'over'", uid, uid).map((g) => g.id as string);
+      const games = this.rows('SELECT id FROM games WHERE a = ? OR b = ?', uid, uid).map((g) => g.id as string);
       // someone let back in later starts as an ordinary player
       if (d === 'no') this.rows("UPDATE users SET standing = 'no', admin = 0 WHERE id = ?", uid);
       else { this.rows('DELETE FROM alerts WHERE who = ?', uid); this.rows('DELETE FROM users WHERE id = ?', uid); this.rows('DELETE FROM sessions WHERE uid = ?', uid); }
@@ -208,8 +239,8 @@ export class Players extends DurableObject<Env> {
   }
   /** What a browser needs to turn alerts on. */
   async alertKey() { return (await this.keys()).pub; }
-  /** Tells every device of theirs that wants this kind. Returns how many of those took it. */
-  alert(who: string[], a: Alert, kind: AlertKind) { return this.ring(who.flatMap((w) => this.rows('SELECT * FROM alerts WHERE who = ? AND (kinds IS NULL OR instr(kinds, ?))', w, `,${kind},`)), a); }
+  /** Tells every device of theirs that wants this kind, as long as they may come in. Returns how many of those took it. */
+  alert(who: string[], a: Alert, kind: AlertKind) { return this.ring(who.filter((w) => this.mine(w)?.standing === 'ok').flatMap((w) => this.rows('SELECT * FROM alerts WHERE who = ? AND (kinds IS NULL OR instr(kinds, ?))', w, `,${kind},`)), a); }
   /**
    * The phones in the household that want this kind: those of everyone but `email`, or with `own` only theirs.
    * A phone counts by its Google account, whether it was signed up from the lists or from the games. Where both were, what it said for the lists holds.
@@ -219,11 +250,24 @@ export class Players extends DurableObject<Env> {
     return this.rows(`SELECT a.* FROM alerts a WHERE (a.kinds IS NULL OR instr(a.kinds, ?)) AND ((a.who LIKE 'home:%' AND a.who ${is} ?)
       OR (a.who IN (SELECT u.id FROM users u JOIN home h ON h.email = u.email WHERE h.email ${is} ?) AND NOT EXISTS (SELECT 1 FROM alerts b WHERE b.endpoint = a.endpoint AND b.who LIKE 'home:%')))`, `,${kind},`, `home:${email}`, email);
   }
+  /** Someone new signed in: every admin's phone that wants to know. */
+  private async someoneAsks(id: string, said: string, email: string) {
+    this.limit('asks', 30, DAY, 'Enough alerts for today.');
+    // the name is whatever they call themselves at Google: one short line of it, without letters that turn the text around
+    const name = cleanName(said.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ')).slice(0, 40);
+    const who = this.rows('SELECT * FROM users').filter((u) => this.rank(u).admin).map((u) => u.id as string);
+    await this.alert(who, { title: both(`${name} wants to come in`, `בקשת כניסה חדשה: ${name}`), body: both(`${email}. Say yes or no under Users.`, `\u2068${email}\u2069. אפשר לאשר או לחסום בדף המשתמשים.`), page: '#/players', tag: `asks-${id}` }, 'asks');
+  }
+  /** The language of whoever a phone belongs to: a player's id, or home:<address>. */
+  private tongue(who: string): Lang {
+    const u = who.startsWith('home:') ? this.rows('SELECT lang, email FROM users WHERE email = ?', who.slice(5))[0] ?? { email: who.slice(5) } : this.rows('SELECT lang, email FROM users WHERE id = ?', who)[0];
+    return u ? this.lang(u) ?? 'en' : 'en';
+  }
   private async ring(phones: Record<string, unknown>[], a: Alert): Promise<number> {
     const keys = await this.keys();
     let reached = 0;
     await Promise.all(phones.map(async (r) => {
-      const how = await send(this.env, keys, { endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth } as Subscription, a);
+      const how = await send(this.env, keys, { endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth } as Subscription, a, this.tongue(r.who as string));
       if (how === 'gone') this.rows('DELETE FROM alerts WHERE endpoint = ?', r.endpoint as string);
       if (how === 'ok') reached++;
     }));
@@ -233,8 +277,8 @@ export class Players extends DurableObject<Env> {
   added(by: string, first: string, items: string[]) {
     return answer(async () => {
       this.limit(`added:${await sha(by)}`, 100, DAY, 'Enough alerts for today.');
-      const list = items.length > 4 ? `${items.slice(0, 3).join(', ')} and ${items.length - 3} more` : items.join(', ');
-      await this.ring(this.phones(by, 'shopping'), { title: `${first} added to the shopping list`, body: list, page: 'home/#lists/Shopping', tag: 'shopping' });
+      const few = items.slice(0, items.length > 4 ? 3 : 4).join(', '), more = items.length - 3;
+      await this.ring(this.phones(by, 'shopping'), { title: both(`${first} added to the shopping list`, `תוספת לרשימת הקניות מ${/^[א-ת]/.test(first) ? '' : '־'}${first}`), body: both(items.length > 4 ? `${few} and ${more} more` : few, items.length > 4 ? `${few} ועוד ${more}` : few), page: 'home/#lists/Shopping', tag: 'shopping' });
       return true;
     });
   }
@@ -242,7 +286,7 @@ export class Players extends DurableObject<Env> {
   // ---------------------------------------------------------------- hearts, between the people of the home lists
 
   private met(email: string, first: string) { this.rows('INSERT INTO home (email, first, at) VALUES (?, ?, ?) ON CONFLICT (email) DO UPDATE SET first = excluded.first, at = excluded.at', email, first, Date.now()); }
-  private heartAlert(first: string, n: number, tag: string): Alert { return { title: `${first} sent you ${n === 1 ? 'a heart' : `${n} hearts`} \u2764\uFE0F`, body: 'Tap to send one back.', page: 'home/?send', tag }; }
+  private heartAlert(first: string, n: number, tag: string): Alert { const from = /^[א-ת]/.test(first) ? `מ${first}` : `מ־${first}`; return { title: both(`${first} sent you ${n === 1 ? 'a heart' : `${n} hearts`} \u2764\uFE0F`, `${n === 1 ? 'קיבלת לב' : `קיבלת ${n} לבבות`} ${from} \u2764\uFE0F`), body: both('Tap to send one back.', 'אפשר ללחוץ ולשלוח לב בחזרה.'), page: 'home/?send', tag }; }
 
   /**
    * Sends a heart to everyone else on the lists, or with no `id` only says how things stand.
@@ -306,6 +350,7 @@ export class Players extends DurableObject<Env> {
   /** Called before a new table is made. */
   mayStart(uid: string, friend?: Me) {
     return answer(() => {
+      if (this.mine(uid)?.standing !== 'ok') throw new Refuse(403, "This account can't play here.");
       if (friend && this.mine(friend.id)?.standing !== 'ok') throw new Refuse(409, `${friend.name} doesn't play online here any more.`);
       this.limit(`new:${uid}`, 40, DAY, "That's a lot of new games for one day. Finish a few first.");
       if (this.rows("SELECT COUNT(*) AS n FROM games WHERE (a = ? OR b = ?) AND phase <> 'over'", uid, uid)[0].n >= 60) throw new Refuse(429, 'You have 60 games going. Finish or cancel a few first.');

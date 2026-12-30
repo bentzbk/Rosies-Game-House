@@ -29,14 +29,16 @@ import {
   type Particle,
 } from './art';
 import { Sfx } from './audio';
-import { t } from '../../shared/kidsMode';
+import { isHebrew, t } from '../../shared/kidsMode';
 import { SocialPostButton } from '../../shared/socialPost';
 
 const ID = meta.id;
-const HINT = t('Tap & hold a hedge to water it', 'נוגעים ומחזיקים שיח כדי להשקות אותו');
-const HUNGRIER = [t('The bunnies are getting hungrier…', 'הארנבים נעשים רעבים יותר…'), t('The bunnies are hopping faster!', 'הארנבים קופצים מהר יותר!'), t('Greedier and greedier!', 'יותר ויותר חמדנים!'), t('The bunnies are ravenous!', 'הארנבים רעבים מאוד!')];
+const HINT = t('Tap & hold a hedge to water it', 'נוגעים בשיח ומחזיקים כדי להשקות');
+const HUNGRIER = [t('The bunnies are getting hungrier…', 'הארנבים נעשים רעבים יותר…'), t('The bunnies are hopping faster!', 'הארנבים מקפצים מהר יותר!'), t('Greedier and greedier!', 'איזה ארנבים גרגרנים!'), t('The bunnies are ravenous!', 'לארנבים אין שובע!')];
 const STEP = 1 / 60;
-const FONT = '"Shippori Mincho B1", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif';
+const MINCHO = '"Shippori Mincho B1", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif';
+// Mincho has no Hebrew letters. Rubik goes first there, so that digits and punctuation match the words.
+const FONT = isHebrew() ? `Rubik, "Arial Hebrew", system-ui, ${MINCHO}` : MINCHO;
 
 const fmt = (sec: number) => {
   const s = Math.floor(sec);
@@ -55,7 +57,7 @@ function useFont() {
     const l = document.createElement('link');
     l.id = id;
     l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;800&display=swap';
+    l.href = 'https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;800&family=Rubik:wght@400;600;800&display=swap';
     document.head.appendChild(l);
   }, []);
 }
@@ -223,16 +225,16 @@ export default function Game({ onExit }: GameProps) {
         } else if (ev.type === 'tall') {
           sfx.current.tall();
           const tall = g.plants.filter((p) => p.height >= 1).length;
-          say(t(`A hedge reached the line! (${tall} of 5)`, `שיח הגיע לקו! (${tall} מתוך 5)`));
+          say(t(`A hedge reached the line! (${tall} of 5)`, `עוד שיח הגיע לקו! (${tall} מתוך 5)`));
         } else if (ev.type === 'bloom') {
           e.bloomAt[ev.plant][ev.flower] = e.now;
           sfx.current.grow();
         } else if (ev.type === 'frisky') {
           sfx.current.frisky();
-          say(t('Frisky bunnies! Spray them before the heart fills!', 'ארנבים שובבים! משפריצים עליהם לפני שהלב מתמלא!'));
+          say(t('Bunnies in love! Spray them before the heart fills!', 'ארנבים מאוהבים! משפריצים עליהם מים לפני שהלב מתמלא!'));
         } else if (ev.type === 'splash') {
           sfx.current.splash();
-          say(t('Splash! Romance cancelled.', 'שפריץ! האהבה בוטלה.'));
+          say(t('Splash! Romance cancelled.', 'שפריץ! הדייט בוטל.'));
           for (const b of g.bunnies.filter((q) => q.wetAt === g.t))
             for (let i = 0; i < 14; i++) {
               const ang = Math.random() * Math.PI * 2;
@@ -252,7 +254,7 @@ export default function Game({ onExit }: GameProps) {
             }
         } else if (ev.type === 'baby') {
           sfx.current.pop();
-          say(t(`A baby bunny! Now there are ${g.bunnies.length}.`, `ארנב תינוק! עכשיו יש ${g.bunnies.length}.`));
+          say(t(`A baby bunny! Now there are ${g.bunnies.length}.`, `נולד ארנבון! עכשיו יש ${g.bunnies.length} ארנבים.`));
           const b = g.bunnies[ev.bunny];
           for (let i = 0; i < 8; i++)
             e.particles.push({
@@ -359,7 +361,7 @@ export default function Game({ onExit }: GameProps) {
         if (timeRef.current) timeRef.current.textContent = fmt(g.t);
         if (tallRef.current) {
           const tall = g.plants.filter((p) => p.alive && p.height >= 1).length;
-          const txt = t(`${tall} OF 5 TALL · ${g.bunnies.length} BUNNIES`, `${tall} מתוך 5 גבוהים · ${g.bunnies.length} ארנבים`);
+          const txt = t(`${tall} OF 5 TALL · ${g.bunnies.length} BUNNIES`, `${tall} מתוך 5 שיחים · ${g.bunnies.length} ארנבים`);
           if (tallRef.current.textContent !== txt) tallRef.current.textContent = txt;
         }
         // Every 40 s the bunnies step up a gear: say so.
@@ -513,6 +515,7 @@ export default function Game({ onExit }: GameProps) {
       <style>{`
         .g-garden-defense .gd-card { background: rgba(248,242,228,0.94); box-shadow: 2px 3px 0 rgba(60,40,20,0.18), 0 10px 30px rgba(60,40,20,0.18); }
         .g-garden-defense .gd-btn { font-family: ${FONT}; font-weight: 800; letter-spacing: 0.08em; border: 2px solid ${ink}; padding: 10px 22px; border-radius: 3px; background: #f7f0df; box-shadow: 2px 3px 0 rgba(43,36,32,0.35); }
+        html[lang='he'] .g-garden-defense, html[lang='he'] .g-garden-defense * { letter-spacing: 0 !important; }
         .g-garden-defense .gd-btn:active { transform: translate(1px,2px); box-shadow: 1px 1px 0 rgba(43,36,32,0.35); }
         .g-garden-defense .gd-btn.primary { background: #b73a2e; color: #fbf3e4; border-color: #7d2219; }
         .g-garden-defense .gd-seal { background: #b73a2e; color: #fbefe0; border-radius: 4px; transform: rotate(-4deg); box-shadow: inset 0 0 0 2px rgba(251,239,224,0.5); }
@@ -545,7 +548,7 @@ export default function Game({ onExit }: GameProps) {
             <div ref={timeRef} className="text-[34px] leading-none font-extrabold" style={{ textShadow: '0 1px 0 rgba(255,255,255,0.5)' }}>
               0:00
             </div>
-            <div ref={tallRef} className="text-[11px] tracking-[0.18em] opacity-80 mt-1 font-extrabold" />
+            <div ref={tallRef} className={`${isHebrew() ? 'text-[13px]' : 'text-[11px]'} tracking-[0.18em] opacity-80 mt-1 font-extrabold`} />
           </div>
           <button
             className="pointer-events-auto w-9 h-9 rounded-full border-2 flex items-center justify-center text-[16px] bg-[#f7f0df]"
@@ -561,12 +564,14 @@ export default function Game({ onExit }: GameProps) {
         </div>
 
         {phase === 'play' && (
-          <div
-            ref={hintRef}
-            className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center pointer-events-none text-[15px] font-extrabold px-3 py-1 rounded"
-            style={{ top: '44%', transition: 'opacity 0.3s', background: 'rgba(248,242,228,0.88)', boxShadow: '1px 2px 0 rgba(60,40,20,0.15)' }}
-          >
-            {HINT}
+          <div className="absolute inset-x-0 flex justify-center px-3 pointer-events-none" style={{ top: '44%' }}>
+            <div
+              ref={hintRef}
+              className="text-center text-[15px] leading-tight font-extrabold px-3 py-1 rounded"
+              style={{ transition: 'opacity 0.3s', background: 'rgba(248,242,228,0.88)', boxShadow: '1px 2px 0 rgba(60,40,20,0.15)', textWrap: 'balance' }}
+            >
+              {HINT}
+            </div>
           </div>
         )}
 
@@ -576,13 +581,13 @@ export default function Game({ onExit }: GameProps) {
               <div className="gd-seal absolute -top-3 -right-2 w-12 h-12 flex items-center justify-center text-[26px] font-extrabold">庭</div>
               <div className="text-[13px] tracking-[0.3em] opacity-60">{t('THE YARD', 'החצר')}</div>
               <h1 className="text-[34px] font-extrabold leading-tight mt-1">{t('Garden Defense', 'הגנת הגינה')}</h1>
-              <p className="text-[15px] mt-3 leading-snug">{t('Grow all five hedges up to the red line to hide the nosy neighbours, before the bunnies eat one.', 'מגדלים את כל חמשת השיחים עד הקו האדום כדי להסתיר את השכנים הסקרנים, לפני שהארנבים אוכלים שיח.')}</p>
+              <p className="text-[15px] mt-3 leading-snug">{t('Grow all five hedges up to the red line to hide the nosy neighbours, before the bunnies eat one.', 'מגדלים את כל חמשת השיחים עד הקו האדום כדי להסתתר מהשכנים הסקרנים, לפני שהארנבים מחסלים שיח שלם.')}</p>
               <p className="text-[13px] mt-2 opacity-75 leading-snug">
-                {t('Tap or hold a hedge to water it. If two bunnies get frisky, spray them before the heart fills, or there will be more bunnies!', 'נוגעים או מחזיקים שיח כדי להשקות אותו. אם שני ארנבים נעשים שובבים, משפריצים עליהם לפני שהלב מתמלא, אחרת יהיו עוד ארנבים!')}
+                {t('Tap or hold a hedge to water it. If two bunnies fall in love, spray them before the heart fills, or there will be more bunnies!', 'נוגעים בשיח ומחזיקים כדי להשקות אותו. שני ארנבים התאהבו? משפריצים עליהם מים לפני שהלב מתמלא, אחרת יהיו עוד ארנבים!')}
               </p>
-              {best > 0 && <p className="text-[13px] mt-3 tracking-[0.12em]">{t(`BEST ${fmt(best)}`, `הכי טוב ${fmt(best)}`)}</p>}
+              {best > 0 && <p className="text-[13px] mt-3 tracking-[0.12em]">{t(`BEST ${fmt(best)}`, `שיא: ${fmt(best)}`)}</p>}
               <button className="gd-btn primary mt-4 text-[18px]" onClick={startGame}>
-                {t('PLAY', 'מתחילים')}
+                {t('PLAY', 'לשחק')}
               </button>
             </div>
           </div>
@@ -594,15 +599,15 @@ export default function Game({ onExit }: GameProps) {
               <div className="gd-seal absolute -top-3 -right-2 w-12 h-12 flex items-center justify-center text-[26px] font-extrabold">
                 {result.won ? '勝' : '兎'}
               </div>
-              <h2 className="text-[28px] font-extrabold leading-tight">{result.won ? t('The view is hidden!', 'הנוף מוסתר!') : t('They can see in!', 'הם יכולים לראות פנימה!')}</h2>
+              <h2 className="text-[28px] font-extrabold leading-tight mt-3">{result.won ? t('The view is hidden!', 'הגינה מוסתרת!') : t('Hello, neighbours!', 'שלום, שכנים!')}</h2>
               <p className="text-[14px] mt-2 opacity-75 leading-snug">
-                {result.won ? t('All five hedges reached the line in', 'כל חמשת השיחים הגיעו לקו תוך') : t('The bunnies ate a hedge and the neighbours are peeking through the gap. You lasted', 'הארנבים אכלו שיח והשכנים מציצים דרך החור. החזקתם מעמד')}
+                {result.won ? t('All five hedges reached the line in', 'כל חמשת השיחים הגיעו לקו בתוך') : t('The bunnies ate a hedge and the neighbours are waving through the gap. You lasted', 'הארנבים חיסלו שיח, ועכשיו השכנים מנופפים לשלום דרך החור. החזקתם מעמד')}
               </p>
               <div className="text-[46px] font-extrabold leading-none mt-1">{fmt(result.time)}</div>
               <p className="text-[13px] mt-2 opacity-75">
-                {result.bunnies > 3 ? t(`The bunnies multiplied to ${result.bunnies}.`, `הארנבים התרבו ל-${result.bunnies}.`) : result.won ? t('No baby bunnies. Well sprayed!', 'אין ארנבים תינוקות. שפריץ מצוין!') : ''}
+                {result.bunnies > 3 ? t(`The bunnies multiplied to ${result.bunnies}.`, `בסוף היו כבר ${result.bunnies} ארנבים.`) : result.won ? t('No baby bunnies. Well sprayed!', 'לא נולד אף ארנבון. שפריץ מצוין!') : ''}
               </p>
-              <p className="text-[13px] mt-2 tracking-[0.12em]">{result.newBest ? t('NEW BEST!', 'שיא חדש!') : best > 0 ? t(`BEST ${fmt(best)}`, `הכי טוב ${fmt(best)}`) : t('Win to set a best.', 'מנצחים וקובעים שיא.')}</p>
+              <p className="text-[13px] mt-2 tracking-[0.12em]">{result.newBest ? t('NEW BEST!', 'שיא חדש!') : best > 0 ? t(`BEST ${fmt(best)}`, `שיא: ${fmt(best)}`) : t('Win to set a best.', 'הניצחון הראשון קובע שיא.')}</p>
               <div className="flex flex-wrap justify-center gap-3 mt-4">
                 <button className="gd-btn primary text-[16px]" onClick={startGame}>
                   {t('RETRY', 'שוב')}
@@ -620,7 +625,7 @@ export default function Game({ onExit }: GameProps) {
           <button className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(242,234,217,0.6)' }} onClick={resume}>
             <div className="gd-card px-8 py-6 text-center">
               <div className="text-[26px] font-extrabold">{t('Paused', 'הפסקה')}</div>
-              <div className="text-[14px] mt-1 opacity-75">{t('Tap to continue', 'נוגעים וממשיכים')}</div>
+              <div className="text-[14px] mt-1 opacity-75">{t('Tap to continue', 'נוגעים כדי להמשיך')}</div>
             </div>
           </button>
         )}

@@ -1,5 +1,8 @@
 import React from 'react';
 import { CHARACTERS } from '../../shared/characters';
+import { extraImage } from '../../shared/extras';
+import { t } from '../../shared/kidsMode';
+import { HEAD, HEAD_WEIGHT } from './styles';
 import { COLS, DC, DR, EXIT_ROW, ROWS, type Dir, type ExitId, type Furniture } from './sim';
 
 /** SVG geometry (viewBox units). */
@@ -112,12 +115,12 @@ export function Room({ open, source, acOn }: { open: Record<ExitId, boolean>; so
           </g>
         ))}
         <circle className="gl-hiss" cx={x1 + 4} cy={Y0 + source * CELL + CELL / 2} r="5" fill="url(#gl-gas)" />
-        <text x={x1 + 30} y={Y0 + source * CELL - 3} fontSize="7" fontFamily="'Bangers', sans-serif" fill="#5fa82c" textAnchor="end" className="gl-hiss-text">
-          SSSS
+        <text x={x1 + 20} y={Y0 + source * CELL - 3} fontSize={t('7', '8')} fontFamily={HEAD} fontWeight={HEAD_WEIGHT} direction={t('ltr', 'rtl')} fill="#5fa82c" textAnchor="middle" className="gl-hiss-text">
+          {t('SSSS', 'פססס')}
         </text>
       </g>
-      <text x={x1 + WALL + OUT_R / 2} y={Y0 + ROWS * CELL - 30} fontSize="7" fontFamily="'Fredoka', sans-serif" fontWeight="700" fill="#8a949c" textAnchor="middle" transform={`rotate(-90 ${x1 + WALL + OUT_R / 2} ${Y0 + ROWS * CELL - 30})`}>
-        KITCHEN
+      <text x={x1 + WALL + OUT_R / 2} y={Y0 + ROWS * CELL - 30} fontSize={t('7', '9')} fontFamily="'Fredoka', Rubik, sans-serif" fontWeight="700" fill="#8a949c" textAnchor="middle" transform={`rotate(-90 ${x1 + WALL + OUT_R / 2} ${Y0 + ROWS * CELL - 30})`}>
+        {t('KITCHEN', 'מטבח')}
       </text>
       {/* left wall openings */}
       <Window y={exitY('window')} open={open.window} />
@@ -397,8 +400,8 @@ export function Shai({ x, y, mood }: { x: number; y: number; mood: 'calm' | 'wor
         </>
       )}
       {mood === 'calm' && (
-        <text x="9" y="-16" fontSize="7" fontFamily="'Bangers', sans-serif" fill="#8a6fb0" className="gl-zzz">
-          om
+        <text x="14" y="-16" fontSize="7" fontFamily={HEAD} fontWeight={HEAD_WEIGHT} direction={t('ltr', 'rtl')} textAnchor="middle" fill="#8a6fb0" className="gl-zzz">
+          {t('om', 'אום')}
         </text>
       )}
     </g>
@@ -708,21 +711,25 @@ export function Bentzi({ r, c, mood }: { r: number; c: number; mood: 'chill' | '
       ) : (
         <path d="M-6 0.5 q6 7 12 0z" fill="#fff" stroke="#5a1f1a" strokeWidth="1" />
       )}
-      {/* joint */}
-      {!soot && (
-        <g transform="translate(15 1) rotate(-25)">
-          <rect x="-1" y="-9" width="3" height="10" rx="1" fill="#f6f1e4" stroke="#c9bfa6" strokeWidth="0.5" />
-          <circle cx="0.5" cy="-9.5" r="1.8" fill="#ff6a2b" className="gl-ember" />
+      {/* his birthday cupcake with one lit candle, in his hand */}
+      {!soot && (extraImage('gas-hand') ? <image href={extraImage('gas-hand')!} x="5" y="-35" width="25" height="40" /> : (
+        <g transform="translate(17 2)">
+          <circle cx="0" cy="-15.5" r="7" fill="url(#gl-flameglow)" className="gl-glow" />
+          <path d="M-5 -1 h10 l-1.8 8 h-6.4z" fill="#e2574c" stroke="#8f2f28" strokeWidth="0.7" strokeLinejoin="round" />
+          <path d="M-2.2 0 l0.6 6.4 M2.2 0 l-0.6 6.4" stroke="#f6b3ad" strokeWidth="0.8" />
+          <path d="M-6 -0.5 q-1.4 -4 2.4 -4.4 q0.6 -3 3.6 -3 q3 0 3.6 3 q3.8 0.4 2.4 4.4z" fill="#fff3f6" stroke="#d9a5b3" strokeWidth="0.7" />
+          <circle cx="-3" cy="-2.4" r="0.7" fill="#3d7ea6" />
+          <circle cx="3.2" cy="-2.6" r="0.7" fill="#f2b705" />
+          <rect x="-1" y="-13" width="2" height="6" rx="0.5" fill="#7fc8d6" stroke="#1f6f7a" strokeWidth="0.4" />
+          <g className="gl-flame" style={{ transformOrigin: '0px -13.5px' }}>
+            <path d="M0 -19 q3 3.6 0 5.8 q-3 -2.2 0 -5.8z" fill="#ffb02e" />
+            <path d="M0 -16.8 q1.5 2 0 3.2 q-1.5 -1.2 0 -3.2z" fill="#fff4b0" />
+          </g>
         </g>
-      )}
-      {!soot && (
-        <g className="gl-smoke" fill="none" stroke="#cfd6dc" strokeWidth="1.6" strokeLinecap="round" opacity="0.8">
-          <path d="M20 -12 q-4 -5 1 -9 q4 -4 -1 -9" />
-        </g>
-      )}
+      ))}
       {mood === 'relieved' && (
-        <text x="-15" y="-24" fontSize="9" fontFamily="'Bangers', sans-serif" fill="#2f7d32">
-          PHEW!
+        <text x="-4" y="-24" fontSize="9" fontFamily={HEAD} fontWeight={HEAD_WEIGHT} direction={t('ltr', 'rtl')} textAnchor="middle" fill="#2f7d32">
+          {t('PHEW!', 'פיוו!')}
         </text>
       )}
     </g>
@@ -763,8 +770,8 @@ export function Boom({ r, c }: { r: number; c: number }) {
       <polygon points={pts(14, 120, 70)} fill="#d7261e" />
       <polygon points={pts(12, 95, 55)} fill="#ff8a1f" />
       <polygon points={pts(10, 68, 42)} fill="#ffe14a" />
-      <text textAnchor="middle" y="14" fontSize="44" fontFamily="'Bangers', 'Impact', sans-serif" fill="#fff" stroke="#7a1410" strokeWidth="3" paintOrder="stroke" transform="rotate(-8)">
-        BOOM!
+      <text textAnchor="middle" y="14" fontSize="44" fontFamily={HEAD} fontWeight={HEAD_WEIGHT} direction={t('ltr', 'rtl')} fill="#fff" stroke="#7a1410" strokeWidth="3" paintOrder="stroke" transform="rotate(-8)">
+        {t('BOOM!', 'בום!')}
       </text>
     </g>
   );

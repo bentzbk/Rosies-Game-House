@@ -631,7 +631,7 @@ export function drawTargetLine(ctx: CanvasRenderingContext2D, L: Layout, now: nu
   ctx.font = `800 ${10.5 * s}px ${font}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(t('hide the view', 'מסתירים את הנוף'), fx - fw / 2 - 1 * s, y + 0.5 * s);
+  ctx.fillText(t('hide the view', 'עד לכאן!'), fx - fw / 2 - 1 * s, y + 0.5 * s);
 }
 
 /** The low green wire fence in front of the bed (drawn above the bed but below yard bunnies). */
@@ -1086,12 +1086,12 @@ export function bunnyPose(b: Bunny, now: number, biteAge: number, hopHeight: num
     };
   }
   if (b.mode === 'frisky') {
-    // Love-struck: a comic wiggle and bounce, ears up, nuzzling forward.
-    const w = Math.sin(now * 16 + b.id * 1.7);
+    // Love-struck: a dreamy sway, ears up, rubbing noses.
+    const w = Math.sin(now * 6 + b.id * 1.7);
     return {
-      bodyRot: -0.12 + w * 0.09,
-      hindRot: -0.15 + w * 0.15,
-      frontRot: -0.3 - w * 0.2,
+      bodyRot: -0.08 + w * 0.04,
+      hindRot: 0,
+      frontRot: -0.15 - w * 0.08,
       headRot: 0.05 + Math.sin(now * 8 + b.id) * 0.12,
       earRot: -0.35 + w * 0.12,
       earFarRot: -0.2 - w * 0.12,

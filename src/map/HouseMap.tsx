@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GAMES, ROOMS } from '../games/registry';
-import { isKidsGame, t } from '../shared/kidsMode';
-import { isTestCopy, phoneBadge } from '../shared/testCopy';
+import { isHebrew, t } from '../shared/kidsMode';
+import { isTestCopy, phoneBadge, usesHomeLists } from '../shared/testCopy';
 import type { GameMeta, RoomId, SpotId } from '../shared/types';
 import { load, save } from '../shared/storage';
-import { useGames } from '../online/api';
+import { useGames, useMe } from '../online/api';
 import {
   COLS, ROWS, TILE, DIRS, SPOTS, START, ROOM_AT, findPath, spotAt, tapTarget, walkable,
   type Dir, type Pt,
@@ -16,8 +16,6 @@ import { DPad, ABButton } from './Controls';
 import { HeartButton } from './HeartButton';
 
 interface Props {
-  /** Kids mode (?kids=1): only the kids' games show, and no dashboard link. */
-  kids?: boolean;
   room: RoomId | null;
   onSelectRoom: (room: RoomId | null) => void;
   onPlay: (gameId: string) => void;
@@ -31,9 +29,8 @@ interface Walker { x: number; y: number; dir: Dir; from: Pt | null; steps: numbe
 interface Dialog { spot: SpotId; games: GameMeta[]; sel: number }
 
 /** The phone on the living room's side table. It is picked up like a game is played, and opens the home dashboard (home/2-index.html). */
-const PHONE: GameMeta = { id: 'phone', title: 'The phone', room: 'living-room', spot: 'living-phone', status: 'ready', blurb: 'Lists, to-dos, trips and hearts for Ben and Shay.' };
+const PHONE: GameMeta = { id: 'phone', title: t('The phone', 'הטלפון'), room: 'living-room', spot: 'living-phone', status: 'ready', blurb: t('Lists, to-dos, trips and hearts for Ben and Shay.', 'הרשימות, המשימות, הטיולים והלבבות של בן ושי.') };
 const roomName = (id: RoomId | null) => ROOMS.find((r) => r.id === id)?.name ?? '';
-const visibleGames = (kids: boolean) => (kids ? GAMES.filter((g) => isKidsGame(g.id)) : GAMES);
 
 function loadStart(): { x: number; y: number; dir: Dir } {
   const s = load<{ x: number; y: number; dir: Dir } | null>(STORE, 'pos', null);
@@ -52,9 +49,11 @@ const dirTo = (a: Pt, b: Pt): Dir => (b.x > a.x ? 'right' : b.x < a.x ? 'left' :
  * Game Boy style house map: Bentzi walks the plan with Rosie one tile behind. D-pad or tap to walk;
  * stepping onto a game spot opens a dialog. The room list below keeps every game two taps away.
  */
-export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
-  const games = visibleGames(kids);
-  const gamesAt = (spot: SpotId) => (spot === PHONE.spot ? (kids ? [] : [PHONE]) : games.filter((g) => g.spot === spot));
+export function HouseMap({ room, onSelectRoom, onPlay }: Props) {
+  const me = useMe(), phone = !!me?.owner || usesHomeLists(), phoneRef = useRef(phone);
+  phoneRef.current = phone; // the drawing loop outlives a render
+  const games = GAMES;
+  const gamesAt = (spot: SpotId) => (spot === PHONE.spot ? (phoneRef.current ? [PHONE] : []) : games.filter((g) => g.spot === spot));
   const spotIds = (Object.keys(SPOTS) as SpotId[]).filter((s) => gamesAt(s).length > 0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -265,7 +264,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const drawR = () => { shadow(p, rx - cx, ry - cy - 1); ctx.drawImage(rosieSprite(s.r.dir, rFrame), rx - cx, ry - cy - 1); };
     if (ry <= by) { drawR(); drawB(); } else { drawB(); drawR(); }
     drawCanopy(p, cx, cy, now);
-    if (!kids) drawPhone(p, SPOTS[PHONE.spot].objects[0].x * TILE - cx, SPOTS[PHONE.spot].objects[0].y * TILE - cy, now, badgeRef.current > 0);
+    if (phoneRef.current) drawPhone(p, SPOTS[PHONE.spot].objects[0].x * TILE - cx, SPOTS[PHONE.spot].objects[0].y * TILE - cy, now, badgeRef.current > 0);
     // spot arrows bob over every game spot
     const bob = Math.floor(now / 350) % 2;
     for (const id of spotIds) {
@@ -371,7 +370,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const here = { x: s.b.x, y: s.b.y };
     const tappedSpot = spotAt(tx, ty, 'object') ?? spotAt(tx, ty, 'trigger');
     if (tappedSpot && SPOTS[tappedSpot].trigger.x === here.x && SPOTS[tappedSpot].trigger.y === here.y && !s.b.from) {
-      if (tappedSpot === PHONE.spot && !kids) pickUp(); else openSpot(tappedSpot);
+      if (tappedSpot === PHONE.spot && phone) pickUp(); else openSpot(tappedSpot);
       return;
     }
     const goal = tapTarget(here, tx, ty);
@@ -380,7 +379,7 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     const path = findPath(here, goal);
     if (!path) return;
     s.held = null;
-    s.reach = !kids && spotAt(tx, ty, 'object') === PHONE.spot; // tapped on the phone itself: no need to ask
+    s.reach = phone && spotAt(tx, ty, 'object') === PHONE.spot; // tapped on the phone itself: no need to ask
     s.path = path;
     s.target = path.length ? goal : null;
   };
@@ -393,25 +392,19 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
     <div className="gb-screen h-[100dvh] w-full flex justify-center overflow-hidden select-none" style={{ touchAction: 'manipulation' }}>
       <div className="w-full max-w-[460px] h-full flex flex-col px-3 pt-2 pb-3 gap-2">
         <header className="flex items-center gap-2 text-center shrink-0">
-          {kids ? (
-            <h1 className="flex-1 font-arcade text-[15px] leading-relaxed">בית המשחקים של <span className="text-[#f0c040]">רוזי</span> — <span className="text-[#7ee787]">ילדים</span></h1>
-          ) : (
-            <h1 className="flex-1 font-arcade text-[11px] leading-relaxed">ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</h1>
-          )}
-          {!kids && !isTestCopy() && <PlayerChip />}
-          {!kids && <HeartButton />}
-          {!kids && (
-            <a href="home/" aria-label={badge ? `The phone, ${badge} new` : 'The phone: the home dashboard'} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pickUp(); }}
+          <h1 className={`flex-1 font-arcade ${t('text-[11px]', 'text-[15px]')} leading-relaxed`}>{isHebrew() ? <>בית המשחקים <span className="text-[#f0c040]">של רוזי</span></> : <>ROSIE'S <span className="text-[#f0c040]">GAME</span> HOUSE</>}</h1>
+          {!isTestCopy() && <PlayerChip />}
+          <HeartButton />
+          {phone && (
+            <a href="home/" aria-label={badge ? t(`The phone, ${badge} new`, `הטלפון, ${badge} חדשים`) : t('The phone: the home dashboard', 'הטלפון: לוח הבית')} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pickUp(); }}
               className="gb-dialog relative shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               <svg viewBox="0 0 9 14" className="h-[17px] w-[14px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M1 0h7v1h1v12H8v1H1v-1H0V1h1z" /><path fill="#7fd4f2" d="M1 2h7v9H1z" /><path fill="#f0c040" d="M2 3h2v2H2z" /><path fill="#56a03c" d="M5 3h2v2H5z" /><path fill="#e86848" d="M2 6h2v2H2z" /><path fill="#a04870" d="M5 6h2v2H5z" /></svg>
               {badge > 0 && <span className="absolute -top-2 -end-2 min-w-[20px] px-1 py-1 text-center font-arcade text-[8px] rounded-full bg-[#ff4a5e] text-white border-2 border-[#1c1a30]">{badge > 9 ? '9+' : badge}</span>}
             </a>
           )}
-          {!kids && (
-            <a href="#/settings" aria-label="Settings" className="gb-dialog shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+          <a href="#/settings" aria-label={t('Settings', 'הגדרות')} className="gb-dialog shrink-0 px-2 py-1.5 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               <svg viewBox="0 0 11 11" className="h-[17px] w-[17px]" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1c1a30" d="M4 0h3v2h1V1h2v2H9v1h2v3H9v1h1v2H8V9H7v2H4V9H3v1H1V8h1V7H0V4h2V3H1V1h2v1h1zM4 4v3h3V4z" /></svg>
-            </a>
-          )}
+          </a>
         </header>
 
         <div className="gb-bezel p-1.5 flex-1 min-h-[220px] flex flex-col">
@@ -423,16 +416,16 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
               onPointerDown={onMapTap}
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
               style={{ width: view.w * SCALE, height: view.h * SCALE, imageRendering: 'pixelated', touchAction: 'none' }}
-              aria-label={t('House map. Walk Bentzi to a glowing arrow to play a game.', 'מפת הבית. הולכים עם בנצי לחץ הזוהר כדי לשחק.')}
+              aria-label={t('House map. Walk Bentzi to a glowing arrow to play a game.', 'מפת הבית. הולכים עם בנצי אל חץ זוהר כדי לשחק.')}
             />
             {banner && !dialog && (
-              <div className="absolute start-2 top-2 gb-dialog px-2 py-1 font-arcade text-[8px] pointer-events-none">{banner}</div>
+              <div className={`absolute start-2 top-2 gb-dialog px-2 py-1 font-arcade ${t('text-[8px]', 'text-[12px]')} pointer-events-none`}>{banner}</div>
             )}
             {dialog && <DialogBox d={dialog} onPick={(i) => { setDialog({ ...dialog, sel: i }); dialogRef.current = { ...dialog, sel: i }; confirm(); }} />}
           </div>
         </div>
 
-        <RoomBar games={kids ? games : [PHONE, ...games]} selected={selected?.id ?? null} onSelectRoom={onSelectRoom} onPlay={play} />
+        <RoomBar games={phone ? [PHONE, ...games] : games} selected={selected?.id ?? null} onSelectRoom={onSelectRoom} onPlay={play} />
 
         <div className="shrink-0 flex items-center justify-between px-2 pt-1">
           <DPad onDir={press} />
@@ -453,15 +446,15 @@ export function HouseMap({ kids = false, room, onSelectRoom, onPlay }: Props) {
   );
 }
 
-/** Guest or signed in, and whether a friend is waiting for your move. */
+/** Who is playing, whether a friend waits for your move, and for the admins whether someone waits for a yes. */
 function PlayerChip() {
   const { me, games, asks } = useGames();
   const turns = games?.filter((g) => g.phase === 'play' && g.myTurn).length ?? 0;
   return (
-    <a href={asks ? '#/players' : '#/online'} aria-label={asks ? `${asks} asking to play` : me ? `Online games, signed in as ${me.name}${turns ? `, ${turns} waiting for you` : ''}` : 'Playing as a guest. Sign in to play friends online'}
-      className="gb-dialog shrink-0 px-3 py-2 font-arcade text-[9px] max-w-[130px] truncate focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+    <a href={asks ? '#/players' : '#/online'} aria-label={asks ? t(`${asks} waiting for a yes`, `מחכים לאישור: ${asks}`) : t(`Online games, signed in as ${me?.name}${turns ? `, ${turns} waiting for you` : ''}`, `משחקים ברשת, השם שלך: ${me?.name}${turns ? `, משחקים שמחכים לך: ${turns}` : ''}`)}
+      className={`gb-dialog shrink-0 px-3 py-2 font-arcade ${t('text-[9px]', 'text-[13px]')} max-w-[130px] truncate focus-visible:outline focus-visible:outline-2 focus-visible:outline-white`}
       style={turns || asks ? { background: '#f0c040' } : undefined}>
-      {asks ? `${asks} to approve` : me ? (turns ? `Your turn${turns > 1 ? ` ×${turns}` : ''}` : me.name) : 'Sign in'}
+      {asks ? t(`${asks} to allow`, `${asks} לאישור`) : turns ? `${t('Your turn', 'התור שלך')}${turns > 1 ? ` ×${turns}` : ''}` : me?.name}
     </a>
   );
 }
@@ -479,7 +472,7 @@ function DialogBox({ d, onPick }: { d: Dialog; onPick: (i: number) => void }) {
       key={label}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={() => onPick(i)}
-      className="font-arcade text-[10px] px-1 py-2 flex items-center gap-1"
+      className={`font-arcade ${t('text-[10px]', 'text-[15px]')} px-1 py-2 flex items-center gap-1`}
     >
       <span className="gb-cursor w-[10px] inline-block">{d.sel === i ? t('▶', '◀') : ''}</span>
       {label}
@@ -489,14 +482,14 @@ function DialogBox({ d, onPick }: { d: Dialog; onPick: (i: number) => void }) {
     <div className="absolute left-2 right-2 bottom-2 gb-dialog px-3 pt-2 pb-1" role="dialog" aria-label={single ? g.title : t('Games here', 'משחקים כאן')}>
       {single ? (
         <>
-          <div className="font-arcade text-[10px] leading-relaxed">{g.title.toUpperCase()}</div>
-          <div className="font-pixel text-[13px] leading-tight mt-1 opacity-90">{g.blurb}</div>
+          <div className={`font-arcade ${t('text-[10px]', 'text-[16px]')} leading-relaxed`}>{g.title.toUpperCase()}</div>
+          <div className={`font-pixel ${t('text-[13px]', 'text-[14px]')} leading-tight mt-1 opacity-90`}>{g.blurb}</div>
           <div className="flex items-center gap-4 mt-1">
             {g.status === 'ready' ? (
-              <>{opt(g.id === PHONE.id ? 'PICK UP' : t('PLAY', 'לשחק'), 0)}{opt(t('BACK', 'חזרה'), 1)}</>
+              <>{opt(g.id === PHONE.id ? t('PICK UP', 'להרים') : t('PLAY', 'לשחק'), 0)}{opt(t('BACK', 'חזרה'), 1)}</>
             ) : (
               <>
-                <span className="font-arcade text-[9px] animate-pulse">{t('COMING SOON', 'בקרוב')}</span>
+                <span className={`font-arcade ${t('text-[9px]', 'text-[13px]')} animate-pulse`}>{t('COMING SOON', 'בקרוב')}</span>
                 {opt(t('BACK', 'חזרה'), 0)}
               </>
             )}
@@ -522,7 +515,7 @@ function RoomBar({ games, selected, onSelectRoom, onPlay }: { games: GameMeta[];
             key={r.id}
             onClick={() => onSelectRoom(selected === r.id ? null : r.id)}
             aria-pressed={selected === r.id}
-            className={`font-arcade text-[7px] py-2 border-2 border-[#1c1a30] ${selected === r.id ? 'bg-[#2a3570] text-[#faf6e6]' : 'bg-[#faf6e6] text-[#1c1a30]'}`}
+            className={`font-arcade ${t('text-[7px] py-2', 'text-[11px] py-1.5')} border-2 border-[#1c1a30] ${selected === r.id ? 'bg-[#2a3570] text-[#faf6e6]' : 'bg-[#faf6e6] text-[#1c1a30]'}`}
           >
             {short[r.id]}
           </button>
@@ -532,7 +525,7 @@ function RoomBar({ games, selected, onSelectRoom, onPlay }: { games: GameMeta[];
         <ul className="flex flex-col gap-1 mt-1.5">
           {games.filter((g) => g.room === selected).map((g) => (
             <li key={g.id}>
-              <button onClick={() => onPlay(g.id)} className="gb-btn w-full text-start px-2 py-1.5 font-arcade text-[9px] flex justify-between gap-2">
+              <button onClick={() => onPlay(g.id)} className={`gb-btn w-full text-start px-2 py-1.5 font-arcade ${t('text-[9px]', 'text-[14px]')} flex justify-between gap-2`}>
                 <span>{t('▶', '◀')} {g.title.toUpperCase()}</span>
                 {g.status !== 'ready' && <span className="opacity-70">{t('SOON', 'בקרוב')}</span>}
               </button>

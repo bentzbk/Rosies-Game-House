@@ -13,6 +13,17 @@
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const test = /^home-dashboard-bs--/.test(location.hostname); // a copy at a test address, never the real site
   const changed = () => window.dispatchEvent(new Event('gamehouse'));
+  // the language chosen in the house (src/shared/kidsMode.ts), else the browser's
+  const kept = mem.get('gh-lang'), lang = kept === 'he' || kept === 'en' ? kept : /^(he|iw)\b/i.test(navigator.language ?? '') ? 'he' : 'en';
+  const t = (en, he) => (lang === 'he' ? he : en);
+  /** The player signed in on this device, as the game server last described them. */
+  const player = () => { try { return JSON.parse(mem.get('rg-player') ?? 'null')?.me ?? null; } catch { return null; } };
+  // Guests come for the games. The phone and the dashboards hold nothing for them (the lists have locks of their own), so their way leads to the house.
+  // `lang` is there once the server has said who this is since owners became equal, so nobody is sent away because of an old note on the device.
+  { const p = player(); if (/^(home|dashboards)\//.test(here) && p && 'lang' in p && !p.owner && mem.get('gh-home') !== 'in') { location.replace(root.href); return; } }
+  if (/^dashboards\/(index\.html)?$/.test(here) && !player() && mem.get('gh-home') !== 'in') { location.replace(root.href); return; }
+  // Ben and Shay's installed app has shortcuts to the lists; everybody else's has only the house.
+  if (mem.get('gh-home') === 'in') { const m = document.querySelector('link[rel=manifest]'); if (m) m.href = new URL('manifest-home.webmanifest', root).href; }
 
   // ---------------------------------------------------------------- a line at the bottom of the screen
 
@@ -21,11 +32,11 @@
     if (behind || !document.body) return;
     bar?.remove(); clearTimeout(timer);
     bar = document.createElement('div');
-    bar.className = onGames ? 'gh-bar gh-top' : 'gh-bar'; bar.setAttribute('role', 'status');
+    bar.className = onGames ? 'gh-bar gh-top' : 'gh-bar'; bar.setAttribute('role', 'status'); bar.dir = t('ltr', 'rtl'); bar.lang = lang;
     const p = document.createElement('span'); p.textContent = text; bar.append(p);
     const add = (label, f, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', () => { bar?.remove(); bar = null; f?.(); }); bar.append(b); };
     if (button) add(button, tap, 'gh-main');
-    if (close) add('Not now', close);
+    if (close) add(t('Not now', 'לא עכשיו'), close);
     document.body.append(bar);
     if (ms) timer = setTimeout(() => { bar?.remove(); bar = null; }, ms);
   }
@@ -44,17 +55,18 @@
     house: '<path d="M3 11 12 3l9 8"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
     phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
     lists: '<path d="m4 6 1.5 1.5L8 5"/><path d="m4 12.5 1.5 1.5L8 11.5"/><path d="M11.5 6.5H20M11.5 13H20M11.5 19.5H20"/><circle cx="6" cy="19.5" r="1"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2 .8 3.2 2.6 3.6 5.5"/>',
     trips: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M8 7v13M16 7v13"/>',
   };
-  const PLACES = [['house', 'House', './'], ['phone', 'Phone', 'home/'], ['lists', 'Lists', 'home/#lists'], ['trips', 'Trips', 'home/#trips']];
+  const PLACES = [['house', t('House', 'הבית'), './'], ['phone', t('Phone', 'הטלפון'), 'home/'], ['lists', t('Lists', 'רשימות'), 'home/#lists'], ['trips', t('Trips', 'טיולים'), 'home/#trips'], ['users', t('Users', 'משתמשים'), './#/players']];
   let places = null;
   /** The bar at the bottom of every page but the house itself and a running game: the first button always leads to the house. */
   function showPlaces() {
-    if (behind || !document.body || /[?&]kids=1/.test(location.search)) return;
-    if (!places) { places = document.createElement('nav'); places.className = `gh-nav${onGames ? ' gh-games' : ''}`; places.setAttribute('aria-label', 'House and phone'); document.body.append(places); document.documentElement.classList.toggle('gh-with-nav', !onGames); }
-    const mine = mem.get('gh-home') === 'in', h = location.hash;
-    const now = here !== 'home/' && here !== 'home/index.html' ? '' : /^#lists/.test(h) ? 'lists' : /^#trips/.test(h) ? 'trips' : 'phone';
-    places.replaceChildren(...PLACES.filter(([id]) => id === 'house' || mine).map(([id, label, to]) => {
+    if (behind || !document.body) return;
+    if (!places) { places = document.createElement('nav'); places.className = `gh-nav${onGames ? ' gh-games' : ''}`; places.setAttribute('aria-label', t('House and phone', 'הבית והטלפון')); places.dir = t('ltr', 'rtl'); places.lang = lang; document.body.append(places); document.documentElement.classList.toggle('gh-with-nav', !onGames); }
+    const mine = mem.get('gh-home') === 'in', admin = !test && !!player()?.admin, h = location.hash;
+    const now = onGames ? (/^#\/players/.test(h) ? 'users' : '') : here !== 'home/' && here !== 'home/index.html' ? '' : /^#lists/.test(h) ? 'lists' : /^#trips/.test(h) ? 'trips' : 'phone';
+    places.replaceChildren(...PLACES.filter(([id]) => id === 'house' || (id === 'users' ? admin : mine)).map(([id, label, to]) => {
       const a = document.createElement('a'); a.href = new URL(to, root).href; a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg><span>${label}</span>`;
       if (id === now) a.setAttribute('aria-current', 'page');
       a.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); goTo(to); });
@@ -127,7 +139,7 @@
   let offer = null;
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault(); offer = e; changed();
-    if (onGames && calm() && !/[?&]kids=/.test(location.search) && !mem.get('gh-no-install')) say('Keep the games and lists on this device, also offline.', { button: 'Install', tap: install, close: () => mem.set('gh-no-install', '1') });
+    if (onGames && calm() && player()?.standing === 'ok' && !mem.get('gh-no-install')) say(t('Keep the house on this device, also offline.', 'אפשר לשמור את הבית על המכשיר, גם בלי חיבור.'), { button: t('Install', 'להתקין'), tap: install, close: () => mem.set('gh-no-install', '1') });
   });
   window.addEventListener('appinstalled', () => { offer = null; changed(); });
   async function install() { const o = offer; offer = null; if (o) { await o.prompt(); await o.userChoice.catch(() => {}); } changed(); }
@@ -139,22 +151,22 @@
   const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const canAlert = () => !!reg && 'PushManager' in window && 'Notification' in window;
   const tell = async (path, token, body) => {
-    const r = await fetch(`${SERVER}/api/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${await token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(20_000) });
+    const r = await fetch(`${SERVER}/api/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${await token}`, 'Content-Type': 'application/json', 'Accept-Language': lang }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(20_000) });
     const a = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(a.error || "Alerts couldn't be changed. Try again."), { status: r.status });
+    if (!r.ok) throw Object.assign(new Error(a.error || t("Alerts couldn't be changed. Try again.", 'לא הצלחנו לשנות את ההתראות. אפשר לנסות שוב.')), { status: r.status });
     return a;
   };
   // One switch for this device, and a choice of what it is for. A player's sign-in carries all of it, because Ben or Shay may be signed in on a phone
-  // for the games only and still wants hearts there; the server sends the lists' kinds to nobody else. The household's sign-in carries its own two.
-  const HALF = { player: ['turns', 'live', 'shopping', 'hearts'], home: ['shopping', 'hearts'] };
+  // for the games only and still wants hearts there; the server sends the lists' kinds to nobody else, and `asks` (someone new wants to come in) only to admins. The household's sign-in carries its own two.
+  const HALF = { player: ['turns', 'live', 'shopping', 'hearts', 'asks'], home: ['shopping', 'hearts'] };
   function choice() {
     let c = null;
     try { c = JSON.parse(mem.get('gh-alerts')); } catch { /* none yet */ }
-    if (c?.kinds && c.v === 2) return c;
+    if (c?.kinds && c.v === 2) return { ...c, kinds: { asks: true, ...c.kinds } };
     // Before there was one switch, the games and the lists had one each. Whoever had either on has alerts on, for everything:
     // the first version of the one switch left the other half off without saying so, and hearts never arrived.
     const k = c?.kinds, pair = (a, b) => (k && (k[a] || k[b]) ? { [a]: !!k[a], [b]: !!k[b] } : { [a]: true, [b]: true });
-    return { v: 2, on: k ? !!c.on : !!(mem.get('gh-alerts-turns') || mem.get('gh-alerts-home')), kinds: { ...pair('turns', 'live'), ...pair('shopping', 'hearts') } };
+    return { v: 2, on: k ? !!c.on : !!(mem.get('gh-alerts-turns') || mem.get('gh-alerts-home')), kinds: { ...pair('turns', 'live'), ...pair('shopping', 'hearts'), asks: true } };
   }
   const wanted = (half, c) => (c.on ? HALF[half].filter((k) => c.kinds[k]) : []);
   /** Tells the server what this device wants, unless it knows. */
@@ -173,7 +185,7 @@
       if (Notification.permission === 'denied') return 'blocked';
       return Notification.permission === 'granted' && choice().on ? 'on' : 'off';
     },
-    /** What is chosen, whether or not the switch is on: { turns, live, shopping, hearts }. */
+    /** What is chosen, whether or not the switch is on: { turns, live, shopping, hearts, asks }. */
     get kinds() { return { ...choice().kinds }; },
     wants: (kind) => alerts.state() === 'on' && !!choice().kinds[kind],
     /** Changes the switch or a choice. `who` has a sign-in for each half that is signed in: { player, home }. */
@@ -183,13 +195,13 @@
       if (c.on) {
         // first, because phones only show the question straight after a tap
         const yes = await Notification.requestPermission();
-        if (yes !== 'granted') { changed(); throw new Error('Alerts are blocked for this app. Allow notifications for it in your phone settings.'); }
+        if (yes !== 'granted') { changed(); throw new Error(t('Alerts are blocked for this app. Allow notifications for it in your phone settings.', 'ההתראות חסומות לאפליקציה הזאת. אפשר לאשר אותן בהגדרות הטלפון.')); }
         sub = await subscribe();
       } else sub = await reg?.pushManager.getSubscription();
       for (const half of ['player', 'home']) await register(half, who[half], c, sub);
       mem.set('gh-alerts', JSON.stringify(c)); mem.set('gh-alerts-turns', null); mem.set('gh-alerts-home', null);
       // shows at once that this phone lets them through
-      if (c.on && !old.on) reg.showNotification('Alerts are on', { body: 'This is what they look like.', tag: 'alerts', icon: new URL('app/icons/rosie-192.png', root).href, badge: new URL('app/icons/badge.png', root).href }).catch(() => {});
+      if (c.on && !old.on) reg.showNotification(t('Alerts are on', 'ההתראות פועלות'), { body: t('This is what they look like.', 'ככה הן נראות.'), dir: t('ltr', 'rtl'), lang, tag: 'alerts', icon: new URL('app/icons/rosie-192.png', root).href, badge: new URL('app/icons/badge.png', root).href }).catch(() => {});
       changed();
     },
     /** Signing out: this device hears nothing more for that half. The choice stays for the next sign-in. */
@@ -208,7 +220,7 @@
   };
   async function subscribe() {
     const { key } = await (await fetch(`${SERVER}/api/alerts`)).json().catch(() => ({}));
-    if (!key) throw new Error("Alerts aren't switched on yet.");
+    if (!key) throw new Error(t("Alerts aren't switched on yet.", 'ההתראות עוד לא זמינות.'));
     let sub = await reg.pushManager.getSubscription();
     if (sub && !same(sub.options.applicationServerKey, bytes(key))) { await sub.unsubscribe(); sub = null; }
     return sub ?? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
@@ -250,7 +262,13 @@
             try { a = await tell('home/heart', token(), { id }); } catch (e) { if (e.status === 403 || e.status === 429) { drop(); return { bad: true, text: e.message }; } throw e; }
             drop(); sent++;
           }
-        } catch (e) { return { bad: true, text: !queue().length ? '' : e.status === 401 ? 'Open the phone and sign in once. Your heart goes out then.' : 'No connection right now. Your heart is safe on this phone and goes out the next time the app is open with a connection.' }; }
+        } catch (e) { return { bad: true, text: !queue().length ? '' : e.status === 401 ? t('Open the phone and sign in once. Your heart goes out then.', 'צריך לפתוח את הטלפון ולהיכנס פעם אחת. הלב יישלח אז.') : t('No connection right now. Your heart is safe on this phone and goes out the next time the app is open with a connection.', 'אין חיבור כרגע. הלב שמור בטלפון ויישלח בפעם הבאה שהאפליקציה תיפתח עם חיבור.') }; }
+        if (lang === 'he') {
+          const them = a.to || 'הצד השני', it = sent > 1 ? `${sent} הלבבות` : 'הלב', wait = sent > 1 ? 'מחכים' : 'מחכה';
+          return { ...a, sent, bad: false, text: !sent ? '' : a.told ? `${it} בדרך${a.to ? ` אל ${a.to}` : ''}.`
+            : a.on ? `ההתראה לא הגיעה לטלפון של ${them}. ${it} ${wait} באפליקציה, לפעם הבאה שהיא תיפתח.`
+            : `לטלפון של ${them} אין התראות פעילות. ${it} ${wait} באפליקציה, עד שהיא תיפתח או עד שיפעילו בה התראות בהגדרות.` };
+        }
         const them = a.to || 'The other one', it = sent > 1 ? `${sent} hearts` : 'Your heart', is = sent > 1 ? 'are' : 'is';
         return { ...a, sent, bad: false, text: !sent ? '' : a.told ? `${it} ${is} on the way${a.to ? ` to ${a.to}` : ''}.`
           : a.on ? `${them}'s phone didn't take the alert. ${it} ${is} in the app, to see when it's next opened.`
@@ -273,7 +291,7 @@
   function fetchLists() {
     if (!onGames || behind || !navigator.onLine || mem.get('gh-home') !== 'in' || Date.now() - Number(mem.get('gh-home-at') ?? 0) < FRESH || document.querySelector('iframe[data-gh]')) return;
     const f = document.createElement('iframe');
-    f.dataset.gh = ''; f.hidden = true; f.title = 'Refreshing the home lists'; f.src = new URL('home/?behind', root).href;
+    f.dataset.gh = ''; f.hidden = true; f.title = t('Refreshing the home lists', 'מרעננים את הרשימות'); f.src = new URL('home/?behind', root).href;
     document.body.append(f);
     const done = () => f.remove();
     window.addEventListener('message', (e) => { if (e.origin === location.origin && e.source === f.contentWindow && e.data === 'gh-lists-kept') setTimeout(done, 1500); });
@@ -283,9 +301,9 @@
   function start() {
     if (behind) return;
     showPlaces(); pagesBehind();
-    if (mem.get('gh-updated')) { mem.set('gh-updated', null); say('Updated to the newest version.', { ms: 4000 }); }
-    else if (!navigator.onLine) say(hearts.waiting && !onGames ? "You're offline. Your heart is safe on this phone and goes out when there's a connection." : onGames ? "You're offline. The games still work, except playing a friend online." : "You're offline. This is the last copy on this device.", { ms: 5000 });
-    window.addEventListener('offline', () => { if (calm()) say("You're offline. The last copy on this device still works.", { ms: 5000 }); });
+    if (mem.get('gh-updated')) { mem.set('gh-updated', null); say(t('Updated to the newest version.', 'עודכן לגרסה החדשה ביותר.'), { ms: 4000 }); }
+    else if (!navigator.onLine) say(hearts.waiting && !onGames ? t("You're offline. Your heart is safe on this phone and goes out when there's a connection.", 'אין חיבור. הלב שמור בטלפון ויישלח כשיהיה חיבור.') : onGames ? t("You're offline. The games still work, except playing a friend online.", 'אין חיבור. המשחקים עובדים, חוץ ממשחק ברשת.') : t("You're offline. This is the last copy on this device.", 'אין חיבור. זה העותק האחרון שנשמר במכשיר.'), { ms: 5000 });
+    window.addEventListener('offline', () => { if (calm()) say(t("You're offline. The last copy on this device still works.", 'אין חיבור. העותק האחרון שנשמר במכשיר עובד.'), { ms: 5000 }); });
     window.addEventListener('online', () => { look(); setTimeout(fetchLists, 2000); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fetchLists, 2000); });
     setTimeout(fetchLists, 4000);
@@ -294,12 +312,12 @@
 
   /** "Dec 26, 20:41", or how fresh it is when that is easier. */
   function ago(ms) {
-    if (!ms) return 'never';
+    if (!ms) return t('never', 'עוד לא');
     const m = Math.round((Date.now() - ms) / 60_000);
-    if (m < 1) return 'just now';
-    if (m < 60) return `${m} min ago`;
-    const d = new Date(ms), time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return d.toDateString() === new Date().toDateString() ? `today at ${time}` : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${time}`;
+    if (m < 1) return t('just now', 'ממש עכשיו');
+    if (m < 60) return t(`${m} min ago`, m === 1 ? 'לפני דקה' : `לפני ${m} דקות`);
+    const d = new Date(ms), time = d.toLocaleTimeString(t([], 'he-IL'), { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? t(`today at ${time}`, `היום ב־${time}`) : t(`${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${time}`, `${d.toLocaleDateString('he-IL', { month: 'long', day: 'numeric' })} ב־${time}`);
   }
 
   window.GameHouse = {

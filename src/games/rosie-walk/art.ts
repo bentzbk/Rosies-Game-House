@@ -1,7 +1,7 @@
 /** Rosie's Big Walk drawing: flat, warm, vintage travel-poster Yafo. One unit = one tile. */
 import { G, H, W, blocked, ground, idx, type Building, type Prop, type Sign } from './world';
 import type { Look } from './dogs';
-import { isKidsMode } from '../../shared/kidsMode';
+import { isHebrew } from '../../shared/kidsMode';
 
 type Ctx = CanvasRenderingContext2D;
 export const C = {
@@ -578,12 +578,12 @@ export function drawScooter(c: Ctx, x: number, y: number, vertical: boolean, dir
 /** A street sign on a post: blue for streets, green for gardens. */
 export function drawSign(c: Ctx, s: Sign): void {
   const { x, y } = s, font = (z: number) => `700 ${z}px "Rubik", system-ui, sans-serif`;
-  const kids = isKidsMode(); // kids mode: Hebrew line only, like the Hebrew UI around it
+  const he = isHebrew(); // in Hebrew the sign has its Hebrew line only
   c.font = font(0.36);
   let w = c.measureText(s.he).width;
-  if (!kids) { c.font = font(0.25); w = Math.max(w, c.measureText(s.en).width); }
+  if (!he) { c.font = font(0.25); w = Math.max(w, c.measureText(s.en).width); }
   w += 0.3;
-  const t = y - 1.75, h = kids ? 0.55 : 0.82;
+  const t = y - 1.75, h = he ? 0.55 : 0.82;
   c.fillStyle = C.shadow;
   ell(c, x, y, 0.2, 0.08); c.fill();
   c.fillStyle = '#6a6f78';
@@ -597,7 +597,7 @@ export function drawSign(c: Ctx, s: Sign): void {
   c.textBaseline = 'middle';
   c.font = font(0.36);
   c.fillText(s.he, x, t + 0.28);
-  if (!kids) { c.font = font(0.25); c.fillText(s.en, x, t + 0.62); }
+  if (!he) { c.font = font(0.25); c.fillText(s.en, x, t + 0.62); }
 }
 
 /** The light rail: a long red-and-white car seen from above. */
@@ -834,6 +834,7 @@ export function drawBubble(c: Ctx, x: number, y: number, icon: Icon, left: numbe
 
 export function text(c: Ctx, str: string, x: number, y: number, size: number, color: string, outline = C.cream): void {
   c.font = `700 ${size}px "Secular One", system-ui, sans-serif`;
+  c.direction = /[\u05d0-\u05ea]/.test(str) ? 'rtl' : 'ltr'; // so "+60" and "-1" keep their sign in front on a Hebrew page
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.lineJoin = 'round';

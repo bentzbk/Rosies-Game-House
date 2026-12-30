@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { GAMES } from '../games/registry';
 import { useApp } from '../online/Alerts';
-import { rename, session, signOut, useMe, type AlertKind } from '../online/api';
-import { Pending, SignIn } from '../online/SignIn';
-import { Btn, Oops, Page, Panel } from '../online/ui';
+import { cleanHere, rename, session, setCleanHere, signOut, useMe, type AlertKind } from '../online/api';
+import { Languages } from '../online/Gate';
+import { Btn, Head, Oops, Page, Panel } from '../online/ui';
 import { household, householdPass, householdSignIn } from '../shared/household';
+import { lang, t } from '../shared/kidsMode';
 import { load, save } from '../shared/storage';
 import { usesHomeLists } from '../shared/testCopy';
-
-const Head = ({ children }: { children: React.ReactNode }) => <h2 className="font-arcade text-[10px]">{children}</h2>;
 
 function Switch({ label, note, on, disabled, onFlip, small }: { label: string; note?: string; on: boolean; disabled?: boolean; onFlip: (on: boolean) => void; small?: boolean }) {
   return (
@@ -23,30 +22,37 @@ function Switch({ label, note, on, disabled, onFlip, small }: { label: string; n
 export default function Settings() {
   const app = useApp(), me = useMe();
   // the home lists' sign-in: undefined while it is being looked up
-  const [home, setHome] = useState<string | null | undefined>(usesHomeLists() ? undefined : null);
-  useEffect(() => { if (app?.kept || app?.build) household().then(setHome).catch(() => setHome(null)); else setHome(null); }, [app?.kept]);
+  const [home, setHome] = useState<string | null | undefined>(me?.owner || usesHomeLists() ? undefined : null);
+  useEffect(() => { if ((app?.kept || app?.build) && (me?.owner || usesHomeLists())) household().then(setHome).catch(() => setHome(null)); else setHome(null); }, [app?.kept, me?.owner]);
   return (
-    <Page title="SETTINGS" onBack={() => { window.location.hash = '#/'; }} back="HOUSE">
+    <Page title={t('SETTINGS', 'הגדרות')} onBack={() => { window.location.hash = '#/'; }} back={t('HOUSE', 'הבית')}>
+      <Panel><Head>{lang() === 'he' ? 'שפה · LANGUAGE' : 'LANGUAGE · שפה'}</Head><Languages /></Panel>
       <Account home={home} onHome={setHome} />
-      {me && me.standing !== 'ok' && <Pending />}
-      <Alerts player={me?.standing === 'ok'} home={!!home && usesHomeLists()} />
+      <Alerts admin={!!me?.admin} home={!!home && usesHomeLists()} />
+      {me?.owner && <Version />}
       {!!home && usesHomeLists() && 'geolocation' in navigator && <Place />}
       <Sound />
-      <Panel>
-        <Head>LANGUAGE</Head>
-        <p>The house speaks English. The kids' version is in Hebrew, with the kids' games only.</p>
-        <Btn onClick={() => window.location.assign('?kids=1#/')}>Open the kids' version</Btn>
-      </Panel>
       {app && (
         <Panel>
-          <Head>THIS APP</Head>
-          <p>{app.kept ? 'Everything is kept on this device and opens without a connection. New versions arrive by themselves.' : 'Getting the offline copy ready…'}</p>
-          {app.canInstall && <Btn main onClick={() => void app.install()}>Install the app</Btn>}
-          {!app.installed && app.apple && <p>To install it on an iPhone, tap Share, then Add to Home Screen.</p>}
-          {app.build && <p className="text-[15px] opacity-80">Version {app.build}</p>}
+          <Head>{t('THIS APP', 'האפליקציה')}</Head>
+          <p>{app.kept ? t('Everything is kept on this device and opens without a connection. New versions arrive by themselves.', 'הכול שמור על המכשיר ונפתח גם בלי חיבור. גרסאות חדשות מגיעות מעצמן.') : t('Getting the offline copy ready…', 'מכינים עותק שעובד בלי חיבור…')}</p>
+          {app.canInstall && <Btn main onClick={() => void app.install()}>{t('Install the app', 'להתקין את האפליקציה')}</Btn>}
+          {!app.installed && app.apple && <p>{t('To install it on an iPhone, tap Share, then Add to Home Screen.', 'כדי להתקין באייפון, לוחצים על שיתוף ואז על הוספה למסך הבית.')}</p>}
+          {app.build && <p className="text-[15px] opacity-80">{t('Version', 'גרסה')} <bdi>{app.build}</bdi></p>}
         </Panel>
       )}
     </Page>
+  );
+}
+
+/** For Ben and Shay only. Everyone else has the clean version and never hears of another. */
+function Version() {
+  const [clean, setClean] = useState(cleanHere);
+  return (
+    <Panel>
+      <Head>{t('YOUR VERSION', 'הגרסה שלכם')}</Head>
+      <Switch label={t('Clean version on this phone', 'גרסה נקייה בטלפון הזה')} note={t('For when children or guests play on it. Off: the two of you see your own jokes.', 'לזמן שילדים או אורחים משחקים בו. כשזה כבוי, אתם רואים את הבדיחות שלכם.')} on={clean} onFlip={(yes) => { setCleanHere(yes); setClean(yes); }} />
+    </Panel>
   );
 }
 
@@ -55,62 +61,53 @@ function Account({ home, onHome }: { home: string | null | undefined; onHome: (e
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const run = async (f: () => Promise<unknown>) => { setBusy(true); setErr(''); try { await f(); } catch (e) { setErr(/popup-closed|cancelled/.test(String((e as { code?: string }).code)) ? 'You closed Google before it was done.' : (e as Error).message); } setBusy(false); };
-  // Ben and Shay: one sign-in for the phone's lists and for playing online
-  const both = () => run(async () => { await householdSignIn(); onHome(await household()); await app?.join(householdPass()); window.location.href = 'home/'; });
-  const out = () => run(async () => { if (me) await signOut(); if (home) window.location.href = 'home/#signout'; });
-  if (!me && !home) {
-    return (
-      <>
-        <Panel>
-          <Head>ACCOUNT</Head>
-          <p>You're a guest. Every game in the house works without signing in.</p>
-          {app && !app.test && <><p><b>Ben and Shay:</b> one sign-in opens the phone and online play.</p><Btn main disabled={busy || home === undefined} onClick={() => void both()}>{busy ? 'One moment…' : 'Sign in with Google'}</Btn><Oops>{err}</Oops></>}
-        </Panel>
-        <SignIn why="Friends sign in here to play online." />
-      </>
-    );
-  }
+  const run = async (f: () => Promise<unknown>) => { setBusy(true); setErr(''); try { await f(); } catch (e) { setErr(/popup-closed|cancelled/.test(String((e as { code?: string }).code)) ? t('You closed Google before it was done.', 'החלון של Google נסגר לפני הסוף.') : (e as Error).message); } setBusy(false); };
+  // Ben and Shay's lists keep a sign-in of their own
+  const lists = () => run(async () => { await householdSignIn(); onHome(await household()); window.location.href = 'home/'; });
+  const out = () => run(async () => { await signOut(); if (home || usesHomeLists()) window.location.href = 'home/#signout'; else window.location.hash = '#/'; });
+  if (!me) return null;
   return (
     <Panel>
-      <Head>ACCOUNT</Head>
-      {me ? <p>You play online as <b>{me.name}</b></p> : home && <p>Not signed in for online play yet. Opening the phone does that.</p>}
-      {home && <p className="break-words">The phone is signed in as <b>{home}</b></p>}
-      {me && draft !== null && (
+      <Head>{t('ACCOUNT', 'חשבון')}</Head>
+      <p>{t('You play as', 'השם שלך במשחק:')} <b>{me.name}</b></p>
+      {home && <p className="break-words">{t('The phone is signed in as', 'הטלפון מחובר לחשבון')} <b><bdi>{home}</bdi></b></p>}
+      {draft !== null && (
         <form onSubmit={(e) => { e.preventDefault(); void run(async () => { await rename(draft); setDraft(null); }); }} className="flex flex-col gap-2">
-          <label className="flex flex-col gap-1">The name other players see
-            <input className="w-full min-h-11 px-3 py-2 bg-white border-[3px] border-[#1c1a30] text-[17px] text-[#1c1a30]" name="nickname" autoComplete="nickname" maxLength={20} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <label className="flex flex-col gap-1">{t('The name other players see', 'השם ששאר השחקנים רואים')}
+            <input className="w-full min-h-11 px-3 py-2 bg-white border-[3px] border-[#1c1a30] text-[17px] text-[#1c1a30]" dir="auto" name="nickname" autoComplete="nickname" maxLength={20} value={draft} onChange={(e) => setDraft(e.target.value)} />
           </label>
-          <Btn main type="submit" disabled={busy}>Save name</Btn>
+          <Btn main type="submit" disabled={busy}>{t('Save name', 'לשמור את השם')}</Btn>
         </form>
       )}
+      {me.owner && home === null && app && !app.test && <Btn main disabled={busy} onClick={() => void lists()}>{busy ? t('One moment…', 'רק רגע…') : t('Sign in to your lists', 'כניסה לרשימות שלכם')}</Btn>}
       <Oops>{err}</Oops>
       <div className="flex gap-2">
-        {me && <Btn className="flex-1" onClick={() => { setDraft(draft === null ? me.name : null); setErr(''); }}>{draft === null ? 'Change name' : 'Never mind'}</Btn>}
-        <Btn className="flex-1" disabled={busy} onClick={() => void out()}>Sign out</Btn>
+        <Btn className="flex-1" onClick={() => { setDraft(draft === null ? me.name : null); setErr(''); }}>{draft === null ? t('Change name', 'לשנות שם') : t('Never mind', 'ביטול')}</Btn>
+        <Btn className="flex-1" disabled={busy} onClick={() => void out()}>{t('Sign out', 'יציאה מהחשבון')}</Btn>
       </div>
-      {me?.admin && <Btn onClick={() => { window.location.hash = '#/players'; }}>Who can play</Btn>}
-      <a className="underline text-[15px]" href="privacy.html">What we keep about players</a>
+      {me.admin && <Btn onClick={() => { window.location.hash = '#/players'; }}>{t('Users', 'משתמשים')}</Btn>}
+      <a className="underline text-[15px]" href="privacy.html">{t('What we keep about players', 'איזה מידע נשמר על שחקנים')}</a>
     </Panel>
   );
 }
 
-const KINDS: { id: AlertKind; label: string; half: 'player' | 'home' }[] = [
-  { id: 'turns', label: "Your turn in a game", half: 'player' }, { id: 'live', label: 'A friend waiting in a live game', half: 'player' },
-  { id: 'shopping', label: 'New things on the shopping list', half: 'home' }, { id: 'hearts', label: 'Hearts', half: 'home' },
+const KINDS: { id: AlertKind; label: string; half: 'player' | 'home' | 'admin' }[] = [
+  { id: 'asks', label: t('Someone new asks to come in', 'בקשת כניסה חדשה'), half: 'admin' },
+  { id: 'turns', label: t('Your turn in a game', 'התור שלך במשחק'), half: 'player' }, { id: 'live', label: t('A friend waiting in a live game', 'מחכים לך במשחק חי'), half: 'player' },
+  { id: 'shopping', label: t('New things on the shopping list', 'דברים חדשים ברשימת הקניות'), half: 'home' }, { id: 'hearts', label: t('Hearts', 'לבבות'), half: 'home' },
 ];
-/** One switch for this device, and under it what it is for. Hearts and shopping are only there for the household. */
-function Alerts({ player, home }: { player: boolean; home: boolean }) {
+/** One switch for this device, and under it what it is for. Hearts and shopping are only there for the household, new people only for the admins. */
+function Alerts({ admin, home }: { admin: boolean; home: boolean }) {
   const app = useApp();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const mine = KINDS.filter((k) => (k.half === 'home' ? home : player));
-  useEffect(() => { const s = session(); if (player && s) void app?.alerts.mend('player', s.token); if (home) void app?.alerts.mend('home', householdPass); }, [player, home]);
+  const mine = KINDS.filter((k) => (k.half === 'home' ? home : k.half === 'admin' ? admin : true));
+  useEffect(() => { const s = session(); if (s) void app?.alerts.mend('player', s.token); if (home) void app?.alerts.mend('home', householdPass); }, [home]);
   const how = app?.alerts.state() ?? 'no', on = how === 'on', kinds = app?.alerts.kinds;
   const set = async (change: { on?: boolean; kinds?: Partial<Record<AlertKind, boolean>> }) => {
     const s = session();
     setBusy(true); setErr('');
-    try { await app!.alerts.set(change, { ...(player && s ? { player: s.token } : {}), ...(home ? { home: householdPass } : {}) }); } catch (e) { setErr((e as Error).message); }
+    try { await app!.alerts.set(change, { ...(s ? { player: s.token } : {}), ...(home ? { home: householdPass } : {}) }); } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   };
   // the switch can't be on with nothing chosen
@@ -118,14 +115,13 @@ function Alerts({ player, home }: { player: boolean; home: boolean }) {
   const all = (yes: boolean) => void set({ on: yes, ...(yes && !mine.some((k) => kinds?.[k.id]) ? { kinds: Object.fromEntries(mine.map((k) => [k.id, true])) } : {}) });
   return (
     <Panel>
-      <Head>ALERTS</Head>
-      {!mine.length ? <p>Sign in first, and this phone can tell you when it's your turn.</p>
-        : how === 'no' ? <p>{app ? "This browser can't show alerts." : 'Alerts come with the installed app.'}</p>
-          : how === 'install' ? <p>Add the app to your home screen first: tap Share, then Add to Home Screen. Then turn alerts on here.</p>
-            : how === 'blocked' ? <p>Alerts are blocked. Allow notifications for this app in your phone's settings, then come back.</p>
+      <Head>{t('ALERTS', 'התראות')}</Head>
+      {how === 'no' ? <p>{app ? t("This browser can't show alerts.", 'הדפדפן הזה לא יכול להציג התראות.') : t('Alerts come with the installed app.', 'ההתראות מגיעות עם האפליקציה המותקנת.')}</p>
+          : how === 'install' ? <p>{t('Add the app to your home screen first: tap Share, then Add to Home Screen. Then turn alerts on here.', 'קודם מוסיפים את האפליקציה למסך הבית: לוחצים על שיתוף ואז על הוספה למסך הבית. אחר כך מפעילים כאן את ההתראות.')}</p>
+            : how === 'blocked' ? <p>{t("Alerts are blocked. Allow notifications for this app in your phone's settings, then come back.", 'ההתראות חסומות. מאשרים התראות לאפליקציה הזאת בהגדרות הטלפון, וחוזרים לכאן.')}</p>
               : (
                 <>
-                  <Switch label="Alerts on this phone" on={on} disabled={busy} onFlip={all} />
+                  <Switch label={t('Alerts on this phone', 'התראות בטלפון הזה')} on={on} disabled={busy} onFlip={all} />
                   {on && <div className="flex flex-col gap-1 border-t-2 border-[#1c1a30]/20 pt-2">{mine.map((k) => <React.Fragment key={k.id}><Switch small label={k.label} on={!!kinds?.[k.id]} disabled={busy} onFlip={(yes) => flip(k.id, yes)} /></React.Fragment>)}</div>}
                 </>
               )}
@@ -147,12 +143,12 @@ function Place() {
     navigator.geolocation.getCurrentPosition((p) => {
       localStorage.setItem('gh-where', 'me'); localStorage.setItem('gh-spot', JSON.stringify([near(p.coords.latitude), near(p.coords.longitude)]));
       setBusy(false); setOn(true);
-    }, (e) => { setBusy(false); setErr(e.code === 1 ? "Location is blocked for this app. Allow it in your phone's settings, then come back." : "This phone couldn't find where it is. Try again in a moment."); }, { maximumAge: 1_800_000, timeout: 15_000 });
+    }, (e) => { setBusy(false); setErr(e.code === 1 ? t("Location is blocked for this app. Allow it in your phone's settings, then come back.", 'המיקום חסום לאפליקציה הזאת. מאשרים אותו בהגדרות הטלפון, וחוזרים לכאן.') : t("This phone couldn't find where it is. Try again in a moment.", 'הטלפון לא הצליח למצוא את המיקום. אפשר לנסות שוב בעוד רגע.')); }, { maximumAge: 1_800_000, timeout: 15_000 });
   };
   return (
     <Panel>
-      <Head>WEATHER</Head>
-      <Switch label="Use this phone's location" note="Off: the weather is for your place on a trip, or home." on={on} disabled={busy} onFlip={flip} />
+      <Head>{t('WEATHER', 'מזג אוויר')}</Head>
+      <Switch label={t("Use this phone's location", 'לפי המיקום של הטלפון')} note={t('Off: the weather is for your place on a trip, or home.', 'כבוי: מזג האוויר הוא לפי היעד בטיול, או לפי הבית.')} on={on} disabled={busy} onFlip={flip} />
       <Oops>{err}</Oops>
     </Panel>
   );
@@ -167,9 +163,9 @@ function Sound() {
   const [mixed, setMixed] = useState(() => !quiet() && some());
   return (
     <Panel>
-      <Head>SOUND</Head>
-      <Switch label="Sound in the games" note={mixed ? 'Off in some games. Each game has its own button too.' : 'Each game has its own button too.'} on={on} onFlip={(yes) => { for (const id of ids.current) save(id, 'muted', !yes); setOn(yes); setMixed(false); }} />
-      {mixed && <Btn onClick={() => { for (const id of ids.current) save(id, 'muted', false); setOn(true); setMixed(false); }}>Turn it on in all of them</Btn>}
+      <Head>{t('SOUND', 'צלילים')}</Head>
+      <Switch label={t('Sound in the games', 'צלילים במשחקים')} note={mixed ? t('Off in some games. Each game has its own button too.', 'כבויים בחלק מהמשחקים. יש גם כפתור בכל משחק.') : t('Each game has its own button too.', 'יש גם כפתור בכל משחק.')} on={on} onFlip={(yes) => { for (const id of ids.current) save(id, 'muted', !yes); setOn(yes); setMixed(false); }} />
+      {mixed && <Btn onClick={() => { for (const id of ids.current) save(id, 'muted', false); setOn(true); setMixed(false); }}>{t('Turn it on in all of them', 'להפעיל בכולם')}</Btn>}
     </Panel>
   );
 }

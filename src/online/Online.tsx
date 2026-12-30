@@ -1,41 +1,33 @@
 import React, { useState } from 'react';
+import { t } from '../shared/kidsMode';
 import { AlertOffer } from './Alerts';
 import { newTable, useGames } from './api';
-import { Pending, SignIn } from './SignIn';
 import { MINUTES, type GameRow, type Kind } from './protocol';
-import { Btn, Oops, Page, Panel, Pick } from './ui';
+import { Btn, Head, Oops, Page, Panel, Pick } from './ui';
 
 const go = (hash: string) => { window.location.hash = hash; };
-export const KIND: Record<Kind, string> = { chess: 'Chess', slugs: 'Slugs' };
-const MAPS: [string, string][] = [['bathroom', 'Bathroom'], ['kitchen', 'Kitchen'], ['living-room', 'Living room'], ['yard', 'Yard']];
+export const KIND: Record<Kind, string> = { chess: t('Chess', 'שחמט'), slugs: t('Slugs', 'חשופיות') };
+const MAPS: [string, string][] = [['bathroom', t('Bathroom', 'אמבטיה')], ['kitchen', t('Kitchen', 'מטבח')], ['living-room', t('Living room', 'סלון')], ['yard', t('Yard', 'חצר')]];
 const ONLINE_KINDS: Kind[] = ['chess', 'slugs'];
 
 /** #/online: your games, and a new one. */
 export default function Online({ kind }: { kind: Kind | null }) {
   const { me, games, asks, error } = useGames(15_000);
-  if (!me) {
-    return (
-      <Page title="PLAY ONLINE" onBack={() => go('#/')}>
-        <SignIn why="Sign in to play a friend on another phone, live or a turn at a time." />
-        <Panel><p>As a guest you can still play every game in the house on this device.</p><Btn onClick={() => go('#/')}>Keep playing as a guest</Btn></Panel>
-      </Page>
-    );
-  }
-  if (me.standing !== 'ok') return <Page title="PLAY ONLINE" onBack={() => go('#/')}><Pending /><Panel><p>You can play every game in the house on this device meanwhile.</p><Btn onClick={() => go('#/')}>Go to the map</Btn></Panel></Page>;
+  if (!me) return null; // the front door (Gate.tsx) is closed
   const now = games?.filter((g) => g.phase !== 'over') ?? [], done = games?.filter((g) => g.phase === 'over').slice(0, 12) ?? [];
   return (
-    <Page title="PLAY ONLINE" onBack={() => go('#/')}>
+    <Page title={t('PLAY ONLINE', 'משחק ברשת')} onBack={() => go('#/')}>
       <Oops>{error && <span className="text-[#ffb3c1]">{error}</span>}</Oops>
-      {asks > 0 && <Panel><p>{asks === 1 ? 'Someone is' : `${asks} people are`} asking to play.</p><Btn main onClick={() => go('#/players')}>See who</Btn></Panel>}
+      {asks > 0 && <Panel><p>{asks === 1 ? t('Someone is waiting for a yes.', 'יש בקשת כניסה אחת.') : t(`${asks} people are waiting for a yes.`, `יש ${asks} בקשות כניסה.`)}</p><Btn main onClick={() => go('#/players')}>{t('See who', 'מי מחכה?')}</Btn></Panel>}
       <AlertOffer />
-      {now.length > 0 && <Panel><h2 className="font-arcade text-[10px]">YOUR GAMES</h2><List games={now} /></Panel>}
+      {now.length > 0 && <Panel><Head>{t('YOUR GAMES', 'המשחקים שלך')}</Head><List games={now} /></Panel>}
       <NewGame first={kind} />
-      {done.length > 0 && <Panel><h2 className="font-arcade text-[10px]">FINISHED</h2><List games={done} /></Panel>}
+      {done.length > 0 && <Panel><Head>{t('FINISHED', 'משחקים שנגמרו')}</Head><List games={done} /></Panel>}
       <Panel>
-        <p>You play as <b>{me.name}</b></p>
+        <p>{t('You play as', 'השם שלך במשחק:')} <b>{me.name}</b></p>
         <div className="flex gap-2">
-          <Btn className="flex-1" onClick={() => go('#/settings')}>Settings</Btn>
-          {me.admin && <Btn className="flex-1" onClick={() => go('#/players')}>Who can play</Btn>}
+          <Btn className="flex-1" onClick={() => go('#/settings')}>{t('Settings', 'הגדרות')}</Btn>
+          {me.admin && <Btn className="flex-1" onClick={() => go('#/players')}>{t('Users', 'משתמשים')}</Btn>}
         </div>
       </Panel>
     </Page>
@@ -43,18 +35,18 @@ export default function Online({ kind }: { kind: Kind | null }) {
 }
 
 const line = (g: GameRow) =>
-  g.phase === 'open' ? (g.live ? 'Go in and wait for your friend' : 'Waiting for someone to take your invite')
-    : g.phase === 'wait' ? 'Go in. It starts when you have both come'
-      : g.phase === 'over' ? (g.won === null ? 'Draw' : g.won ? 'You won' : 'They won')
-        : g.myTurn ? 'Your turn' : 'Their turn';
+  g.phase === 'open' ? (g.live ? t('Go in and wait for your friend', 'אפשר להיכנס ולחכות בפנים') : t('Waiting for someone to take your invite', 'ההזמנה עוד מחכה לתשובה'))
+    : g.phase === 'wait' ? t('Go in. It starts when you have both come', 'אפשר להיכנס. מתחילים כששניכם בפנים')
+      : g.phase === 'over' ? (g.won === null ? t('Draw', 'תיקו') : g.won ? t('You won', 'ניצחת') : t('They won', 'הפסדת'))
+        : g.myTurn ? t('Your turn', 'התור שלך') : t('Their turn', 'התור של הצד השני');
 function List({ games }: { games: GameRow[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {games.map((g) => (
         <li key={g.id}>
           <button onClick={() => go(`#/t/${g.id}`)} className="gb-btn w-full min-h-11 px-3 py-2 text-start flex items-center justify-between gap-3" style={g.phase === 'play' && g.myTurn ? { background: '#f0c040' } : undefined}>
-            <span className="min-w-0"><b className="block truncate">{KIND[g.kind]}{g.opponent ? ` with ${g.opponent}` : ''}</b><span className="text-[15px]">{line(g)}</span></span>
-            <span className="text-[14px] opacity-75 shrink-0">{g.live ? 'Live' : 'By turns'}</span>
+            <span className="min-w-0"><b className="block truncate">{KIND[g.kind]}{g.opponent ? t(` with ${g.opponent}`, ` עם ${g.opponent}`) : ''}</b><span className="text-[15px]">{line(g)}</span></span>
+            <span className="text-[14px] opacity-75 shrink-0">{g.live ? t('Live', 'משחק חי') : t('By turns', 'בתורות')}</span>
           </button>
         </li>
       ))}
@@ -77,15 +69,15 @@ function NewGame({ first }: { first: Kind | null }) {
   };
   return (
     <Panel>
-      <h2 className="font-arcade text-[10px]">INVITE A FRIEND</h2>
-      {ONLINE_KINDS.length > 1 && <Pick label="Game" value={kind} options={ONLINE_KINDS.map((k) => [k, KIND[k]])} onPick={setKind} />}
-      <Pick label="How" value={pace} options={[['turns', 'A turn at a time'], ['live', 'Live']]} onPick={setPace} />
-      <p className="text-[15px] -mt-1">{live ? 'You play it through together. Go in and wait: it starts by itself when your friend comes.' : 'Each of you plays when you have a minute, over hours or days.'}</p>
-      {kind === 'chess' && live && <Pick label="Time for each player" value={minutes} options={MINUTES.map((m) => [m, `${m} min`])} onPick={setMinutes} />}
-      {kind === 'chess' && <Pick label="You play" value={side} options={[['any', 'Either'], ['w', 'White'], ['b', 'Black']]} onPick={setSide} />}
-      {kind === 'slugs' && <Pick label="Where" value={map} options={MAPS} onPick={setMap} />}
+      <Head>{t('INVITE A FRIEND', 'להזמין למשחק')}</Head>
+      {ONLINE_KINDS.length > 1 && <Pick label={t('Game', 'משחק')} value={kind} options={ONLINE_KINDS.map((k) => [k, KIND[k]])} onPick={setKind} />}
+      <Pick label={t('How', 'איך משחקים')} value={pace} options={[['turns', t('A turn at a time', 'בתורות')], ['live', t('Live', 'משחק חי')]]} onPick={setPace} />
+      <p className="text-[15px] -mt-1">{live ? t('You play it through together. Go in and wait: it starts by itself when your friend comes.', 'משחקים יחד ברצף, עד הסוף. נכנסים ומחכים, והמשחק מתחיל מעצמו כששניכם בפנים.') : t('Each of you plays when you have a minute, over hours or days.', 'משחקים כשיש רגע פנוי, לאורך שעות או ימים.')}</p>
+      {kind === 'chess' && live && <Pick label={t('Time for each player', 'זמן לכל שחקן')} value={minutes} options={MINUTES.map((m) => [m, t(`${m} min`, `${m} דק׳`)])} onPick={setMinutes} />}
+      {kind === 'chess' && <Pick label={t('You play', 'הצבע שלך')} value={side} options={[['any', t('Either', 'לא משנה')], ['w', t('White', 'לבן')], ['b', t('Black', 'שחור')]]} onPick={setSide} />}
+      {kind === 'slugs' && <Pick label={t('Where', 'איפה')} value={map} options={MAPS} onPick={setMap} />}
       <Oops>{err}</Oops>
-      <Btn main disabled={busy} onClick={() => void start()}>{busy ? 'One moment…' : 'Open the game and invite'}</Btn>
+      <Btn main disabled={busy} onClick={() => void start()}>{busy ? t('One moment…', 'רק רגע…') : t('Open the game and invite', 'לפתוח משחק ולהזמין')}</Btn>
     </Panel>
   );
 }

@@ -27,7 +27,7 @@ export const BONUS_COMBO = 6;
 export const EMPTY = -1;
 /** Item types 0..4; the bonus item is a separate value that never sits in the grid. */
 export const BONUS = 9;
-export const ITEM_NAMES = ['shirt', 'jeans', 'sock', 'towel', 'boxers'] as const;
+export const ITEM_NAMES = ['shirt', 'jeans', 'sock', 'towel', 'swim shorts'] as const;
 
 export interface LevelDef {
   /** Number of clothing types in play (3..5). */
@@ -42,12 +42,12 @@ export interface LevelDef {
 }
 
 const LEVELS: LevelDef[] = [
-  { types: 3, rows: 5, dropEvery: 8, clump: 0.3, name: t('Sunday morning', 'בוקר יום ראשון') },
+  { types: 3, rows: 5, dropEvery: 8, clump: 0.3, name: t('Sunday morning', 'שבת בבוקר') },
   { types: 3, rows: 6, dropEvery: 8, clump: 0.25, name: t('After the gym', 'אחרי האימון') },
   { types: 3, rows: 7, dropEvery: 8, clump: 0.2, name: t('Laundry day', 'יום כביסה') },
   { types: 4, rows: 6, dropEvery: 7, clump: 0.3, name: t('Towel avalanche', 'מפולת מגבות') },
   { types: 4, rows: 8, dropEvery: 7, clump: 0.25, name: t('Sock mountain', 'הר גרביים') },
-  { types: 4, rows: 9, dropEvery: 7, clump: 0.2, name: t('Guests are coming', 'האורחים באים') },
+  { types: 4, rows: 9, dropEvery: 7, clump: 0.2, name: t('Guests are coming', 'אורחים בדרך') },
 ];
 
 /** Level i (zero-based). Past the table the pile keeps growing and the rod drops sooner. */
@@ -60,7 +60,7 @@ export function levelDef(i: number): LevelDef {
     dropEvery: Math.max(4, 6 - Math.floor(k / 3)),
    
     clump: 0.2,
-    name: t(`Closet chaos #${k + 1}`, `בלאגן בארון מספר ${k + 1}`),
+    name: t(`Closet chaos #${k + 1}`, `בלגן מספר ${k + 1} בארון`),
   };
 }
 

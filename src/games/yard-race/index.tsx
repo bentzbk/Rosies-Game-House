@@ -8,12 +8,12 @@ import { FOOD, LAP, WORLD, nextFood, pointAt } from './track';
 import { CPU_BUNNY, CPU_TURTLE, bunnyBrain, mulberry, turtleBrain, type Brain } from './ai';
 import { C, drawBunny, drawFood, drawParticles, drawTurtle, paintYard, stepParticles, type Particle } from './art';
 import { Sfx } from './audio';
-import { isKidsMode, t } from '../../shared/kidsMode';
+import { isHebrew, t } from '../../shared/kidsMode';
 import { SoloPlayGate, type SoloPlayControls } from '../../shared/PlayLimitGate';
 import { SocialPostButton } from '../../shared/socialPost';
 
 const ID = meta.id;
-const FONT = '"Fredoka", "Baloo 2", "Trebuchet MS", system-ui, sans-serif';
+const FONT = '"Fredoka", "Rubik", "Baloo 2", "Trebuchet MS", system-ui, sans-serif';
 const STEP = 1 / 120;
 const PANEL_MIN = 196;
 const LANE = 9; // sideways offset of each racer from the centre line
@@ -198,7 +198,6 @@ function drawRacers(g: CanvasRenderingContext2D, e: Engine) {
 }
 
 export default function Game(props: GameProps) {
-  if (isKidsMode()) return <RaceGame {...props} />;
   return <SoloPlayGate game="yard-race" onExit={props.onExit}>{(solo) => <RaceGame {...props} solo={solo} />}</SoloPlayGate>;
 }
 
@@ -408,11 +407,12 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
       g.font = `700 15px ${FONT}`;
       g.fillStyle = '#ffdf6a';
       g.textAlign = 'right';
+      g.direction = isHebrew() ? 'rtl' : 'ltr';
       g.fillText(fmt(r.racers[winner].finishT), pw - 10, ph - 10);
       e.photo = c;
       const loser = r.racers[1 - winner];
       const eta = (LAP - loser.s) / (loser.kind === 'turtle' ? 28 : TUNING.bunnySpeed);
-      e.photoCaption = eta < 1.2 ? t('PHOTO FINISH!', 'סיום צמוד!') : t(`${names[winner].toUpperCase()} WINS!`, `${names[winner]} ניצח!`);
+      e.photoCaption = eta < 1.2 ? t('PHOTO FINISH!', 'סיום צמוד!') : t(`${names[winner].toUpperCase()} WINS!`, `ה${names[winner]} ניצח!`);
     };
 
     const handleEvents = () => {
@@ -484,13 +484,13 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
           if (mark) mark.style.opacity = '0';
           const pace = rc.v / TUNING.turtleMax;
           if (rc.finished) status = t('Finished!', 'סיים!');
-          else if (e.phase === 'count') status = t('Get ready to tap fast!', 'להתכונן ללחוץ מהר!');
-          else if (rc.v < 4) status = t('Tap to walk!', 'ללחוץ כדי ללכת!');
+          else if (e.phase === 'count') status = t('Get ready to tap fast!', 'מתכוננים ללחוץ מהר!');
+          else if (rc.v < 4) status = t('Tap to walk!', 'לוחצים כדי ללכת!');
           else if (pace < 0.72) {
-            status = t('Faster! Tap tap tap!', 'יותר מהר! טאפ טאפ טאפ!');
+            status = t('Faster! Tap tap tap!', 'מהר יותר! עוד ועוד!');
             tone = 'warn';
           } else if (pace < 0.88) {
-            status = t('Good pace, keep it up', 'קצב טוב, להמשיך ככה');
+            status = t('Good pace, keep it up', 'קצב מעולה, ממשיכים ככה');
             tone = 'good';
           } else {
             status = t('Top speed! ✓', 'מהירות שיא! ✓');
@@ -506,7 +506,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
             mark.style.opacity = rc.finished || need > 1 || e.phase === 'menu' ? '0' : '1';
           }
           if (rc.finished) status = t('Finished!', 'סיים!');
-          else if (e.phase === 'count') status = t('Hold to run, let go on food', 'להחזיק כדי לרוץ, לשחרר על אוכל');
+          else if (e.phase === 'count') status = t('Hold to run, let go on food', 'לחיצה ארוכה = ריצה');
           else if (rc.state === 'flop') {
             status = t('Flopped! Recovering…', 'נפל! מתאושש…');
             tone = 'bad';
@@ -514,14 +514,14 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
             status = t(`Munching… ${Math.round(rc.energy * 100)}%`, `אוכל… ${Math.round(rc.energy * 100)}%`);
             tone = 'good';
           } else if (rc.state === 'sit') status = t('Sitting down to eat…', 'מתיישב לאכול…');
-          else if (rc.state === 'wait') status = rc.energy < 0.99 ? t('No food here: hold to run', 'אין כאן אוכל: להחזיק כדי לרוץ') : t('Hold to run', 'להחזיק כדי לרוץ');
+          else if (rc.state === 'wait') status = rc.energy < 0.99 ? t('No food here: hold to run', 'אין פה אוכל, רצים הלאה') : t('Hold to run', 'מחזיקים כדי לרוץ');
           else if (rc.energy < need && nf >= 0) {
             status = t("Won't reach the food!", 'לא יגיע לאוכל!');
             tone = 'bad';
           } else if (rc.energy < 0.25) {
-            status = t('Hungry! Stop on food', 'רעב! לעצור על אוכל');
+            status = t('Hungry! Stop on food', 'רעב! עוצרים על אוכל');
             tone = 'warn';
-          } else status = t('Zoom!', 'זום!');
+          } else status = t('Zoom!', 'טס כמו רוח!');
         }
         const st = U.status[i];
         if (st && st.textContent !== status) {
@@ -682,7 +682,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
         ctx.globalAlpha = 1 - r.t / 0.8;
         ctx.translate(W * 0.26, H * 0.42);
         ctx.scale(1 + r.t, 1 + r.t);
-        ctx.font = `700 64px ${FONT}`;
+        ctx.font = `700 ${isHebrew() ? 38 : 64}px ${FONT}`; // a longer word in Hebrew
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineWidth = 8;
@@ -775,13 +775,14 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
     return (
       <div
         key={who}
+        dir={isHebrew() ? 'rtl' : 'ltr'}
         className={`yr-panel ${turtle ? 'turtle' : 'bunny'} flex flex-col min-w-0`}
         style={{ flex: wide ? (mode === '2p' ? 1 : 2.2) : 1 }}
       >
         <div className="flex items-center gap-1.5 px-2 pt-1.5">
           <img src={turtle ? icons.turtle : icons.bunny} alt="" className="w-7 h-7 -my-1" />
           <div className="font-bold text-[15px] leading-none">{turtle ? t('TURTLE', 'צב') : t('BUNNY', 'ארנב')}</div>
-          <div className="ml-auto text-[11px] font-bold opacity-70 tracking-wider">{mode === '2p' ? (turtle ? t('P1', 'שחקן 1') : t('P2', 'שחקן 2')) : isHuman ? t('YOU', 'אני') : t('CPU', 'מחשב')}</div>
+          <div className="ms-auto text-[11px] font-bold opacity-70 tracking-wider">{mode === '2p' ? (turtle ? t('P1', 'שחקן 1') : t('P2', 'שחקן 2')) : isHuman ? t('YOU', 'אתם') : t('CPU', 'מחשב')}</div>
         </div>
         <div className="px-2 pt-1">
           <div className="yr-bar">
@@ -799,10 +800,10 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
             onPointerCancel={turtle ? undefined : onBunnyUp}
             onLostPointerCapture={turtle ? undefined : onBunnyUp}
             onContextMenu={(ev) => ev.preventDefault()}
-            aria-label={turtle ? t('Turtle: tap to step', 'צב: ללחוץ כדי לצעוד') : t('Bunny: hold to run', 'ארנב: להחזיק כדי לרוץ')}
+            aria-label={turtle ? t('Turtle: tap to step', 'צב: לוחצים כדי לצעוד') : t('Bunny: hold to run', 'ארנב: מחזיקים כדי לרוץ')}
           >
-            <span className="yr-big-label">{turtle ? t('TAP', 'ללחוץ') : t('HOLD', 'להחזיק')}</span>
-            <span className="yr-big-sub">{turtle ? t('tap fast & keep going', 'ללחוץ מהר ולהמשיך') : t('let go on food to eat', 'לשחרר על אוכל כדי לאכול')}</span>
+            <span className="yr-big-label">{turtle ? t('TAP', 'לוחצים') : t('HOLD', 'מחזיקים')}</span>
+            <span className="yr-big-sub">{turtle ? t('tap fast & keep going', 'מהר, ובלי להפסיק') : t('let go on food to eat', 'מגיעים לאוכל? משחררים')}</span>
           </button>
         ) : (
           <div className="flex-1 flex items-center justify-center text-[13px] font-bold opacity-60 px-2 text-center">{t('Computer', 'מחשב')}</div>
@@ -812,7 +813,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
   };
 
   const winnerName = result ? names[result.winner] : '';
-  /** A human win carries the fake share button; the online table and kids mode do not. */
+  /** For the household, a human win carries the fake share button; the online table never does. */
   const socialWin = !!solo && !!result && human(mode, result.winner);
   const ink = C.ink;
   return (
@@ -848,7 +849,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
             <button
               className="w-9 h-9 rounded-full border-[3px] flex items-center justify-center text-[15px] bg-[#fbf3e2]"
               style={{ borderColor: ink, boxShadow: `0 3px 0 ${ink}` }}
-              aria-label={muted ? t('Unmute', 'להדליק צליל') : t('Mute', 'להשתיק')}
+              aria-label={muted ? t('Unmute', 'להפעיל צליל') : t('Mute', 'להשתיק')}
               onClick={() => {
                 sfx.current.unlock();
                 setMuted((m) => !m);
@@ -860,11 +861,12 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
           </div>
           {phase === 'after' && (
             <button className="yr-btn gold absolute left-1/2 -translate-x-1/2 text-[14px] !py-1.5" style={{ bottom: 10 }} onClick={skipAfter}>
-              {t('SKIP TO RESULTS ▸', 'לדלג לתוצאות ◂')}
+              {t('SKIP TO RESULTS ▸', 'ישר לתוצאות ◂')}
             </button>
           )}
         </div>
-        <div className="flex flex-1 min-h-0">{[T, B].map(panelFor)}</div>
+        {/* the turtle is always on the left: in Hebrew too, so that two players know their side */}
+        <div className="flex flex-1 min-h-0" dir="ltr">{[T, B].map(panelFor)}</div>
 
         {phase === 'menu' && (
           <div className="absolute inset-0 flex items-center justify-center px-4" style={{ background: 'rgba(40,24,12,0.35)' }}>
@@ -876,15 +878,15 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
               </div>
               <h1 className="text-[30px] font-bold leading-none">{t('Turtle vs Bunny', 'צב נגד ארנב')}</h1>
               <div className="text-[13px] font-semibold tracking-[0.25em] opacity-60 mt-1">{t('ONE LAP OF THE YARD', 'סיבוב אחד בחצר')}</div>
-              <p className="text-[14px] leading-snug mt-3 text-left">
-                <b>{t('Turtle:', 'צב:')}</b> {t('tap tap tap! The faster you keep tapping, the faster it walks, and it never runs out of energy.', 'טאפ טאפ טאפ! ככל שלוחצים מהר יותר, הוא הולך מהר יותר, והכוח שלו לא נגמר אף פעם.')}
+              <p className="text-[14px] leading-snug mt-3 text-start">
+                <b>{t('Turtle:', 'צב:')}</b> {t('tap tap tap! The faster you keep tapping, the faster it walks, and it never runs out of energy.', 'לוחצים בלי הפסקה! ככל שלוחצים מהר יותר הוא הולך מהר יותר, והכוח שלו לא נגמר אף פעם.')}
               </p>
-              <p className="text-[14px] leading-snug mt-1.5 text-left">
-                <b>{t('Bunny:', 'ארנב:')}</b> {t('hold to zoom. Let go on a food patch to stop and eat. Run dry and you flop!', 'להחזיק כדי לזנק. לשחרר על אוכל כדי לעצור ולאכול. אם הכוח נגמר — נופלים!')}
+              <p className="text-[14px] leading-snug mt-1.5 text-start">
+                <b>{t('Bunny:', 'ארנב:')}</b> {t('hold to zoom. Let go on a food patch to stop and eat. Run dry and you flop!', 'מחזיקים כדי לטוס קדימה. כשמגיעים לאוכל, משחררים כדי לעצור ולאכול. נגמר הכוח? נופלים!')}
               </p>
               <div className="flex flex-col gap-2 mt-4">
                 <button className="yr-btn gold text-[18px]" onClick={() => startRace('2p')}>
-                  {t('2 PLAYERS · ONE PHONE', '2 שחקנים · טלפון אחד')}
+                  {t('2 PLAYERS · ONE PHONE', 'שני שחקנים · טלפון אחד')}
                 </button>
                 <div className="text-[12px] font-bold tracking-[0.15em] opacity-60 mt-1">{t('OR VS THE COMPUTER, AS…', 'או נגד המחשב, בתור…')}</div>
                 <div className="flex gap-2">
@@ -909,9 +911,9 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
           <div className="absolute inset-0 flex items-center justify-center px-4" style={{ background: 'rgba(40,24,12,0.45)' }}>
             <div className="yr-card w-full max-w-[340px] px-5 pt-4 pb-5 text-center">
               <img src={result.winner === T ? icons.turtle : icons.bunny} alt="" className="w-16 h-16 mx-auto" />
-              <h2 className="text-[30px] font-bold leading-none">{t(`${winnerName} wins!`, `${winnerName} ניצח!`)}</h2>
+              <h2 className="text-[30px] font-bold leading-none">{t(`${winnerName} wins!`, `ה${winnerName} ניצח!`)}</h2>
               <div className="text-[14px] font-semibold mt-1 opacity-75">
-                {result.margin !== null ? (result.margin < 0.3 ? t(`By a whisker: ${fmt(result.margin)}`, `ממש בקצת: ${fmt(result.margin)}`) : t(`By ${fmt(result.margin)}`, `בהפרש ${fmt(result.margin)}`)) : t('The other one never made it home', 'השני לא הגיע הביתה')}
+                {result.margin !== null ? (result.margin < 0.3 ? t(`By a whisker: ${fmt(result.margin)}`, `ממש על הקשקש: ${fmt(result.margin)}`) : t(`By ${fmt(result.margin)}`, `בהפרש ${fmt(result.margin)}`)) : t('The other one never made it home', 'השני לא הגיע לקו הסיום')}
               </div>
               <div className="mt-3 flex flex-col gap-1 text-[16px]">
                 {[T, B].map((i) => (
@@ -919,7 +921,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
                     <img src={i === T ? icons.turtle : icons.bunny} alt="" className="w-7 h-7" />
                     <span className="font-bold">{names[i]}</span>
                     {!human(mode, i) && <span className="text-[11px] font-bold opacity-60">{t('CPU', 'מחשב')}</span>}
-                    <span className="ml-auto font-bold tabular-nums">{result.times[i] !== null ? fmt(result.times[i]!) : t('DNF', 'לא סיים')}</span>
+                    <span className="ms-auto font-bold tabular-nums">{result.times[i] !== null ? fmt(result.times[i]!) : t('DNF', 'לא סיים')}</span>
                     {result.newBest[i] && <span className="text-[11px] font-bold text-[#b3261e]">{t('BEST!', 'שיא!')}</span>}
                   </div>
                 ))}
@@ -930,7 +932,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
               {socialWin && <SocialPostButton className="yr-btn w-full text-[15px] mt-3" />}
               <div className="flex gap-2 mt-4">
                 <button className="yr-btn gold flex-1 text-[16px]" onClick={() => startRace(mode)}>
-                  {t('REMATCH', 'משחק חוזר')}
+                  {t('REMATCH', 'עוד מרוץ')}
                 </button>
                 <button
                   className="yr-btn flex-1 text-[16px]"
@@ -940,7 +942,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
                     setPhase('menu');
                   }}
                 >
-                  {t('MODES', 'בחירת מצב')}
+                  {t('MODES', 'תפריט')}
                 </button>
               </div>
             </div>
@@ -951,7 +953,7 @@ function RaceGame({ onExit, solo }: GameProps & { solo?: SoloPlayControls }) {
           <button className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(40,24,12,0.45)' }} onClick={resume}>
             <div className="yr-card px-8 py-5 text-center">
               <div className="text-[28px] font-bold">{t('Paused', 'הפסקה')}</div>
-              <div className="text-[14px] mt-1 opacity-75">{t('Tap to continue', 'ללחוץ כדי להמשיך')}</div>
+              <div className="text-[14px] mt-1 opacity-75">{t('Tap to continue', 'לוחצים כדי להמשיך')}</div>
             </div>
           </button>
         )}
@@ -984,7 +986,7 @@ function drawRoof(g: CanvasRenderingContext2D, e: Engine) {
   g.fillText(clock.toFixed(1), x0 + w / 2, y0 + 52);
   g.fillStyle = 'rgba(255,255,240,0.55)';
   g.font = `600 10px ${FONT}`;
-  const lead = r.winner >= 0 ? t(`${names[r.winner]} won!`, `${names[r.winner]} ניצח!`) : r.racers[T].s === r.racers[B].s ? t('One lap · first home wins', 'סיבוב אחד · הראשון בבית מנצח') : t(`${names[r.racers[T].s > r.racers[B].s ? T : B]} leads`, `${names[r.racers[T].s > r.racers[B].s ? T : B]} מוביל`);
+  const lead = r.winner >= 0 ? t(`${names[r.winner]} won!`, `ה${names[r.winner]} ניצח!`) : r.racers[T].s === r.racers[B].s ? t('One lap · first home wins', 'סיבוב אחד · הראשון לסיום מנצח') : t(`${names[r.racers[T].s > r.racers[B].s ? T : B]} leads`, `ה${names[r.racers[T].s > r.racers[B].s ? T : B]} מוביל`);
   g.fillText(lead, x0 + w / 2, y0 + 78);
   // progress strip
   const py = 180;

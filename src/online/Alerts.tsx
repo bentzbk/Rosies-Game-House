@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { t } from '../shared/kidsMode';
 import { householdPass } from '../shared/household';
 import { usesHomeLists } from '../shared/testCopy';
 import { appScript, session, type AlertState } from './api';
-import { Btn, Oops, Page, Panel } from './ui';
+import { Btn, Head, Oops, Page, Panel } from './ui';
 
 /** The offer of turn alerts, where people play. The switches themselves are in the settings (src/settings/Settings.tsx). */
 const LATER = 'rg-alerts-later', WEEK = 7 * 86_400_000;
@@ -36,12 +37,12 @@ export function AlertOffer() {
   const can = how === 'off' || how === 'on';
   return (
     <Panel>
-      <h2 className="font-arcade text-[10px]">TURN ALERTS</h2>
-      <p>{can ? "Want an alert on this phone when it's your turn?" : how === 'install' ? "To get an alert when it's your turn, add the app first: tap Share, then Add to Home Screen." : 'Alerts are blocked. Allow notifications for this app in your phone settings.'}</p>
+      <Head>{t('TURN ALERTS', 'התראות על התור שלך')}</Head>
+      <p>{can ? t("Want an alert on this phone when it's your turn?", 'לקבל התראה בטלפון הזה כשמגיע התור שלך?') : how === 'install' ? t("To get an alert when it's your turn, add the app first: tap Share, then Add to Home Screen.", 'כדי לקבל התראה כשמגיע התור שלך, קודם מוסיפים את האפליקציה: לוחצים על שיתוף, ואז על הוספה למסך הבית.') : t('Alerts are blocked. Allow notifications for this app in your phone settings.', 'ההתראות חסומות. אפשר לאשר התראות לאפליקציה הזאת בהגדרות הטלפון.')}</p>
       <Oops>{err}</Oops>
       <div className="flex gap-2">
-        {can && <Btn main className="flex-1" disabled={busy} onClick={() => void on()}>{busy ? 'One moment…' : 'Turn alerts on'}</Btn>}
-        <Btn className="flex-1" onClick={later}>Not now</Btn>
+        {can && <Btn main className="flex-1" disabled={busy} onClick={() => void on()}>{busy ? t('One moment…', 'רק רגע…') : t('Turn alerts on', 'להפעיל התראות')}</Btn>}
+        <Btn className="flex-1" onClick={later}>{t('Not now', 'לא עכשיו')}</Btn>
       </div>
     </Panel>
   );
@@ -51,6 +52,6 @@ export function AlertOffer() {
 export function AlertsFirst({ onBack, children }: { onBack: () => void; children: React.ReactNode }) {
   const [ask] = useState(worthOffering);
   useApp(); // draws again when the answer changes
-  if (ask && worthOffering()) return <Page title="BEFORE YOU PLAY" onBack={onBack} back="GAMES"><AlertOffer /></Page>;
+  if (ask && worthOffering()) return <Page title={t('BEFORE YOU PLAY', 'רגע לפני שמשחקים')} onBack={onBack} back={t('GAMES', 'משחקים')}><AlertOffer /></Page>;
   return <>{children}</>;
 }

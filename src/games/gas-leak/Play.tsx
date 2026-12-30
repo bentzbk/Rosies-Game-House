@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExitButton } from '../../shared/ExitButton';
 import { SocialPostButton } from '../../shared/socialPost';
+import { extra } from '../../shared/extras';
+import { isHebrew, t } from '../../shared/kidsMode';
 import { LEVELS } from './levels';
 import { meta } from './meta';
 import { readLocalRun, watchLocalRun, writeLocalRun } from '../../shared/localRun';
@@ -268,12 +270,12 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
       const piece = level.furniture.find((f) => r >= f.r && r < f.r + f.h && c >= f.c && c < f.c + f.w);
       const why =
         fansLeft <= 0
-          ? 'No fans left. Tap a fan to re-aim it.'
+          ? t('No fans left. Tap a fan to re-aim it.', 'נגמרו המאווררים. נוגעים במאוורר כדי לכוון אותו מחדש.')
           : piece
-            ? `Can't put a fan on the ${FURNITURE_NAME[piece.kind]}. Fans go on free floor (blue dots).`
+            ? t(`Can't put a fan on the ${FURNITURE_NAME[piece.kind]}. Fans go on free floor (blue dots).`, `אי אפשר לשים מאוורר על ${FURNITURE_NAME[piece.kind]}. מאווררים עומדים רק על רצפה פנויה (נקודות כחולות).`)
             : level.ceilingFans.some((f) => f.r === r && f.c === c)
-              ? "Can't put a fan under the ceiling fan."
-              : "Can't block the kitchen doorway.";
+              ? t("Can't put a fan under the ceiling fan.", 'אי אפשר לשים מאוורר מתחת למאוורר התקרה.')
+              : t("Can't block the kitchen doorway.", 'אי אפשר לחסום את הכניסה למטבח.');
       setBlocked((b) => ({ r, c, n: (b?.n ?? 0) + 1, why }));
       return;
     }
@@ -382,14 +384,14 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
       <div className="gl-top">
         <ExitButton onExit={onExit} className="gl-exit" />
         <div className="gl-top-title">
-          <span className="gl-lvl">LEVEL {level.id}</span> {level.name}
+          <span className="gl-lvl">{t('LEVEL', 'שלב')} {level.id}</span> {extra(`gas-${level.id}-name`, level.name)}
         </div>
-        <button className="gl-mute" onClick={toggleMute} aria-label={muted ? 'Sound on' : 'Mute'}>
+        <button className="gl-mute" onClick={toggleMute} aria-label={muted ? t('Sound on', 'להפעיל צליל') : t('Mute', 'להשתיק')}>
           {muted ? '🔇' : '🔊'}
         </button>
       </div>
       <div className="gl-board-wrap">
-        <svg ref={svgRef} viewBox={`0 0 ${VB_W} ${VB_H}`} className="gl-board" style={{ aspectRatio: `${VB_W} / ${VB_H}` }} onPointerDown={onBoardTap}>
+        <svg direction="ltr" ref={svgRef} viewBox={`0 0 ${VB_W} ${VB_H}`} className="gl-board" style={{ aspectRatio: `${VB_W} / ${VB_H}` }} onPointerDown={onBoardTap}>
           <Defs />
           <Room open={level.open} source={level.source} acOn={!!level.ac} />
           {danger.map((d) => (
@@ -461,14 +463,14 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
         </svg>
         {phase === 'countdown' && (
           <div className="gl-countdown" key={count}>
-            <div className="gl-count">{count > 0 ? count : 'GAS!'}</div>
-            <div className="gl-count-tip">{level.tip}</div>
+            <div className="gl-count">{count > 0 ? count : t('GAS!', 'גז!')}</div>
+            <div className="gl-count-tip">{extra(`gas-${level.id}-tip`, level.tip)}</div>
           </div>
         )}
         {phase === 'won' && result && (
           <div className="gl-card gl-card-low gl-card-win">
-            <div className="gl-card-title gl-good">AIRED OUT!</div>
-            <div className="gl-stars" aria-label={`${result.stars} stars`}>
+            <div className="gl-card-title gl-good">{t('AIRED OUT!', 'האוויר נקי!')}</div>
+            <div className="gl-stars" aria-label={t(`${result.stars} stars`, `כוכבים: ${result.stars}`)}>
               {[1, 2, 3].map((n) => (
                 <span key={n} className={n <= result.stars ? 'on' : ''}>
                   ★
@@ -476,20 +478,20 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
               ))}
             </div>
             <div className="gl-text">
-              Time <b>{result.seconds.toFixed(1)}s</b> {result.newBest ? '· new best!' : bestTime !== null ? `· best ${bestTime.toFixed(1)}s` : ''}
+              {t('Time', 'זמן:')} <b>{secs(result.seconds)}</b> {result.newBest ? t('· new best!', '· שיא חדש!') : bestTime !== null ? `· ${t('best', 'שיא:')} ${secs(bestTime)}` : ''}
             </div>
             <div className="gl-text gl-small">
-              Levels cleared: <b>{Math.max(best, level.id)}</b> · 3★ under {(par + 1.5).toFixed(1)}s
+              {t('Levels cleared:', 'שלבים שעברתם:')} <b>{Math.max(best, level.id)}</b> · {t('3★ under ', '3★ מתחת ל־') + secs(par + 1.5)}
             </div>
             <div className="gl-row">
               <button className="gl-btn gl-btn-go" onClick={onNext}>
-                {levelIdx + 1 < LEVELS.length ? 'NEXT ▶' : 'FINISH'}
+                {levelIdx + 1 < LEVELS.length ? t('NEXT ▶', 'הלאה ◀') : t('FINISH', 'סיום')}
               </button>
               <button className="gl-btn" onClick={retry}>
-                RETRY
+                {t('RETRY', 'שוב')}
               </button>
               <button className="gl-btn" onClick={onExit}>
-                MAP
+                {t('MAP', 'מפה')}
               </button>
               <SocialPostButton className="gl-btn" />
             </div>
@@ -500,24 +502,24 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
             <div className="gl-text">
               {live.outcome === 'boom'
                 ? hit === 'shai'
-                  ? "The gas reached Shai's candle. Namaste… BOOM."
-                  : 'The gas reached Bentzi and his joint.'
+                  ? t("The gas reached Shai's candle. Namaste… BOOM.", 'הגז הגיע לנר של שי. נמסטה… בום.')
+                  : extra('gas-boom', t('The gas reached Bentzi and his birthday candle.', 'הגז הגיע לבנצי ולנר יום ההולדת שלו.'))
                 : hit === 'shai'
-                  ? "The gas got stuck, filled the room and found Shai's candle."
-                  : 'The gas got stuck, filled the room and found his joint.'}
+                  ? t("The gas got stuck, filled the room and found Shai's candle.", 'הגז נתקע, מילא את החדר ומצא את הנר של שי.')
+                  : extra('gas-stuck', t("The gas got stuck, filled the room and found Bentzi's birthday candle.", 'הגז נתקע, מילא את החדר ומצא את נר יום ההולדת של בנצי.'))}
             </div>
             <div className="gl-text gl-small">
-              Level {level.id} · Best: <b>{best}</b> {best === 1 ? 'level' : 'levels'} cleared
+              {isHebrew() ? <>שלב {level.id} · שלבים שעברתם: <b>{best}</b></> : <>Level {level.id} · Best: <b>{best}</b> {best === 1 ? 'level' : 'levels'} cleared</>}
             </div>
             <div className="gl-row">
               <button className="gl-btn gl-btn-go" onClick={retry}>
-                RETRY
+                {t('RETRY', 'שוב')}
               </button>
               <button className="gl-btn" onClick={onMenu}>
-                LEVELS
+                {t('LEVELS', 'שלבים')}
               </button>
               <button className="gl-btn" onClick={onExit}>
-                MAP
+                {t('MAP', 'מפה')}
               </button>
             </div>
           </div>
@@ -528,23 +530,27 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
         {selFan ? (
           <div className="gl-controls">
             <div className="gl-group">
-              <span className="gl-label">AIM</span>
+              <span className="gl-label">{t('AIM', 'כיוון')}</span>
+              <div className="gl-keys" dir="ltr">
               {([0, 1, 2, 3] as Dir[]).map((d) => (
-                <button key={d} className={`gl-ctl ${selFan.dir === d ? 'on' : ''}`} onClick={() => setDir(d)} aria-label={['Up', 'Right', 'Down', 'Left'][d]}>
+                <button key={d} className={`gl-ctl ${selFan.dir === d ? 'on' : ''}`} onClick={() => setDir(d)} aria-label={[t('Up', 'למעלה'), t('Right', 'ימינה'), t('Down', 'למטה'), t('Left', 'שמאלה')][d]}>
                   <DirIcon dir={d} />
                 </button>
               ))}
+              </div>
             </div>
             <div className="gl-group">
-              <span className="gl-label">POWER</span>
+              <span className="gl-label">{t('POWER', 'עוצמה')}</span>
+              <div className="gl-keys" dir="ltr">
               {([1, 2, 3] as Strength[]).map((s) => (
-                <button key={s} className={`gl-ctl gl-pow ${selFan.s === s ? 'on' : ''}`} onClick={() => setStrength(s)}>
+                <button key={s} className={`gl-ctl gl-pow ${selFan.s === s ? 'on' : ''}`} onClick={() => setStrength(s)} aria-label={t(`Power ${s}`, `עוצמה ${s}`)}>
                   {s}
                 </button>
               ))}
-              <button className="gl-ctl gl-del" onClick={removeSel} aria-label="Remove fan">
+              <button className="gl-ctl gl-del" onClick={removeSel} aria-label={t('Remove fan', 'להוריד את המאוורר')}>
                 ✕
               </button>
+              </div>
             </div>
           </div>
         ) : (
@@ -552,20 +558,20 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
             {blocked && canEdit
               ? blocked.why
               : phase === 'countdown'
-              ? 'Get ready! Fans can go down already.'
+              ? t('Get ready! Fans can go down already.', 'להתכונן! כבר אפשר להניח מאווררים.')
               : phase === 'flowing'
                 ? pressure > 0
-                  ? `Gas is building up! Redirect it! ${'●'.repeat(pressure)}${'○'.repeat(PRESSURE_LIMIT - pressure)}`
+                  ? `${t('Gas is building up! Redirect it!', 'הגז מצטבר! מהר, לשנות לו כיוון!')} ${'●'.repeat(pressure)}${'○'.repeat(PRESSURE_LIMIT - pressure)}`
                   : fansLeft > 0
-                    ? 'Tap the floor to place a fan. Tap a fan to aim it.'
-                    : 'No fans left. Tap a fan to re-aim it.'
+                    ? t('Tap the floor to place a fan. Tap a fan to aim it.', 'נוגעים ברצפה כדי להניח מאוורר, ובמאוורר כדי לכוון אותו.')
+                    : t('No fans left. Tap a fan to re-aim it.', 'נגמרו המאווררים. נוגעים במאוורר כדי לכוון אותו מחדש.')
                 : phase === 'pooling'
-                  ? 'Uh oh…'
+                  ? t('Uh oh…', 'אוי לא…')
                   : ''}
           </div>
         )}
         <div className="gl-bottom">
-          <div className="gl-supply" aria-label={`${fansLeft} fans left`}>
+          <div className="gl-supply" aria-label={t(`${fansLeft} fans left`, `מאווררים שנשארו: ${fansLeft}`)}>
             {Array.from({ length: level.fans }, (_, i) => (
               <span key={i} className={`gl-fan-dot ${i < fansLeft ? '' : 'used'}`}>
                 <svg viewBox="-14 -14 28 28" width="22" height="22">
@@ -578,8 +584,8 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
               </span>
             ))}
           </div>
-          <div className="gl-timer" aria-label="Time">
-            ⏱ {elapsed.toFixed(1)}s
+          <div className="gl-timer" aria-label={t('Time', 'זמן')}>
+            ⏱ {secs(elapsed)}
           </div>
         </div>
       </div>
@@ -587,20 +593,23 @@ export function Play({ levelIdx, resume, best, bestTime, muted, toggleMute, onEx
   );
 }
 
+/** Seconds with their unit: 3.2s, or 3.2 שנ׳. */
+const secs = (s: number) => t(`${s.toFixed(1)}s`, `${s.toFixed(1)} שנ׳`);
+
 const FURNITURE_NAME: Record<string, string> = {
-  sofa: 'sofa',
-  table: 'coffee table',
-  plant: 'plant',
-  armchair: 'armchair',
-  tv: 'TV stand',
-  dogbed: "Rosie's bed",
-  cabinet: 'bookcase',
-  dining: 'dining table',
-  counter: 'kitchen counter',
-  lamp: 'floor lamp',
-  chair: 'chair',
-  mat: 'yoga mat',
-  candle: "Shai's candle",
+  sofa: t('sofa', 'הספה'),
+  table: t('coffee table', 'שולחן הסלון'),
+  plant: t('plant', 'העציץ'),
+  armchair: t('armchair', 'הכורסה'),
+  tv: t('TV stand', 'שידת הטלוויזיה'),
+  dogbed: t("Rosie's bed", 'המיטה של רוזי'),
+  cabinet: t('bookcase', 'ארון הספרים'),
+  dining: t('dining table', 'שולחן האוכל'),
+  counter: t('kitchen counter', 'השיש של המטבח'),
+  lamp: t('floor lamp', 'המנורה'),
+  chair: t('chair', 'הכיסא'),
+  mat: t('yoga mat', 'מזרן היוגה'),
+  candle: t("Shai's candle", 'הנר של שי'),
 };
 
 /** Short rumble on phones that support it. */

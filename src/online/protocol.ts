@@ -17,13 +17,13 @@ export const cleanName = (s: string) => s.normalize('NFKC').replace(/\s+/g, ' ')
 export interface NewTable { kind: Kind; live: boolean; minutes?: number; seat?: SeatNo; map?: string }
 /** A player as others see them: never their email or Google name. */
 export interface Me { id: string; name: string }
-/** new: waiting for a yes. ok: may play online. no: declined or removed. */
+/** new: waiting for a yes. ok: allowed in. no: blocked. */
 export type Standing = 'new' | 'ok' | 'no';
-/** The signed-in player as their own device sees them. Admins decide who gets in. The owner is an admin who also decides who the other admins are. */
-export interface Mine extends Me { standing: Standing; admin: boolean; owner: boolean }
+/** The signed-in player as their own device sees them. Admins decide who gets in. The owners, Ben and Shay, are admins who can all do the same: they also choose the other admins, and nobody can change an owner. */
+export interface Mine extends Me { standing: Standing; admin: boolean; owner: boolean; /** The language this person chose, or null if they never did. */ lang?: 'en' | 'he' | null }
 /** One line of the admins' list, which nobody else can load. */
-export interface Account { id: string; name: string; google: string; email: string; standing: Standing; admin: boolean; owner: boolean; asked: number; seen: number }
-/** admin and player make and unmake an admin. */
+export interface Account { id: string; name: string; google: string; email: string; standing: Standing; admin: boolean; owner: boolean; asked: number; seen: number; /** Who said yes or no last, and when. */ decider: string | null; decided: number | null }
+/** ok allows, no blocks, forget erases the account; admin and player make and unmake an admin. */
 export type Decision = 'ok' | 'no' | 'forget' | 'admin' | 'player';
 
 export type How = 'checkmate' | 'stalemate' | 'draw' | 'agreed' | 'resigned' | 'time' | 'left' | 'won';
@@ -58,7 +58,7 @@ export interface Invite { id: string; kind: Kind; live: boolean; minutes?: numbe
 export interface GameRow { id: string; kind: Kind; live: boolean; phase: Phase; opponent: string | null; myTurn: boolean; won: boolean | null; at: number }
 
 export type ToServer =
-  | { t: 'hi'; token: string }
+  | { t: 'hi'; token: string; lang?: 'en' | 'he' }
   /** The phone shows something else now; a new `hi` takes it back. */
   | { t: 'away' }
   | { t: 'move'; n: number; from: number; to: number; promo?: string }

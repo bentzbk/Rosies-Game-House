@@ -12,7 +12,7 @@ import { SocialPostButton } from '../../shared/socialPost';
 type Screen = 'start' | 'play' | 'clear' | 'over';
 
 const CSS = `
-.g-cabinet-breaker { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; font-family: "Fredoka", "Baloo 2", system-ui, sans-serif; }
+.g-cabinet-breaker { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; font-family: "Fredoka", "Rubik", "Baloo 2", system-ui, sans-serif; }
 .g-cabinet-breaker .cb-card {
   background: #fff8ea;
   border: 3px solid #2b1d14;
@@ -68,7 +68,7 @@ export default function Game({ onExit }: GameProps) {
       const l = document.createElement('link');
       l.id = id;
       l.rel = 'stylesheet';
-      l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap';
+      l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@500;600;700&display=swap';
       document.head.appendChild(l);
     }
   }, []);
@@ -232,7 +232,7 @@ export default function Game({ onExit }: GameProps) {
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <div className="flex gap-0.5" aria-label={t(`${hud.lives} lives`, `נשארו ${hud.lives} לימונים`)}>
+              <div className="flex gap-0.5" aria-label={t(`${hud.lives} lives`, hud.lives === 1 ? 'נשאר לימון אחד' : `נשארו ${hud.lives} לימונים`)}>
                 {[0, 1, 2].map((i) => (
                   <Lemon key={i} dim={i >= hud.lives} />
                 ))}
@@ -245,7 +245,7 @@ export default function Game({ onExit }: GameProps) {
               )}
               <button
                 onClick={toggleMute}
-                aria-label={muted ? t('Sound on', 'להדליק קול') : t('Mute', 'לכבות קול')}
+                aria-label={muted ? t('Sound on', 'להפעיל צליל') : t('Mute', 'להשתיק')}
                 className="w-8 h-8 rounded-lg bg-[#fff8ea] text-[#2b1d14] border-2 border-[#2b1d14] flex items-center justify-center text-[15px] shadow-[0_3px_0_#1d1410]"
               >
                 {muted ? '🔇' : '🔊'}
@@ -257,7 +257,7 @@ export default function Game({ onExit }: GameProps) {
             <Overlay>
               <h2 className="text-[26px] font-bold">{t('Paused', 'הפסקה')}</h2>
               <button className="cb-btn mt-4 min-h-11 w-full bg-[#ffd23f] text-[18px]" onClick={unpause} autoFocus>{t('RESUME', 'ממשיכים')}</button>
-              <button className="cb-btn mt-3 min-h-11 w-full bg-[#fff8ea] text-[16px]" onClick={onExit}>{t('MAP', 'למפה')}</button>
+              <button className="cb-btn mt-3 min-h-11 w-full bg-[#fff8ea] text-[16px]" onClick={onExit}>{t('MAP', 'מפה')}</button>
             </Overlay>
           )}
 
@@ -268,17 +268,17 @@ export default function Game({ onExit }: GameProps) {
               <p className="text-[16px] mt-3 leading-snug">
                 {t(
                   'Drag the bamboo board along the counter, bounce the lemon and smash everything off the shelves: the pink French press, the clay pot, the air fryer… Catch falling lemons (a spare one at four refills a lost lemon), tahini, coffee and Tabasco for surprises, plus the milk carton for a 30-second egg-catching fridge raid, and squish slugs and cockroaches for a bonus!',
-                  'גוררים את קרש הבמבוק על השיש, מקפיצים את הלימון ושוברים הכול מהמדפים: את קנקן הקפה הוורוד, סיר החרס, האייר־פרייר… תופסים לימונים נופלים (לימון נוסף כשמגיעים לארבעה מחזיר לימון שאבד), טחינה, קפה וטבסקו להפתעות, וגם קרטון חלב למשחק תפיסת ביצים במקרר ל־30 שניות, ומועכים חשופיות וג׳וקים לבונוס!',
+                  'גוררים את קרש הבמבוק לאורך השיש, מקפיצים את הלימון ומנפצים כל מה שעל המדפים: קנקן הקפה הוורוד, סיר החרס, האייר פרייר… תופסים לימונים נופלים (כשיש כבר ארבעה, לימון נוסף מחזיר אחד שאבד). טחינה, קפה וטבסקו עושים הפתעות, קרטון חלב פותח 30 שניות של תפיסת ביצים במקרר, ועל מעיכת חשופיות וג׳וקים יש בונוס!',
                 )}
               </p>
               <div className="text-[15px] mt-3">
                 {t('Best:', 'שיא:')} <b>{best}</b>
               </div>
               <button className="cb-btn mt-4 w-full py-3 text-[22px] bg-[#ffd23f]" onClick={play}>
-                {resume ? t(`CONTINUE LEVEL ${1 + (resume.mode === 'play' ? resume.sim.level : resume.level)}`, `ממשיכים לשלב ${1 + (resume.mode === 'play' ? resume.sim.level : resume.level)}`) : t('PLAY', 'משחקים!')}
+                {resume ? t(`CONTINUE LEVEL ${1 + (resume.mode === 'play' ? resume.sim.level : resume.level)}`, `ממשיכים לשלב ${1 + (resume.mode === 'play' ? resume.sim.level : resume.level)}`) : t('PLAY', 'לשחק')}
               </button>
               <button className="cb-btn mt-3 w-full py-2 text-[16px] bg-[#fff8ea]" onClick={onExit}>
-                {t('MAP', 'למפה')}
+                {t('MAP', 'מפה')}
               </button>
             </Overlay>
           )}
@@ -287,14 +287,14 @@ export default function Game({ onExit }: GameProps) {
             <Overlay>
               <div className="text-[13px] font-semibold tracking-wide text-[#9a7432]">{t(`LEVEL ${hud.level + 1} CLEARED`, `שלב ${hud.level + 1} הושלם!`)}</div>
               <h2 className="text-[30px] font-bold leading-none mt-1">{t('Shelves empty!', 'המדפים ריקים!')}</h2>
-              <div className="text-[15px] mt-2 opacity-80">{t(`“${level.name}” is in pieces.`, `״${level.name}״ נשבר לחתיכות.`)}</div>
-              <Stats score={hud.score} best={best} newBest={newBest} extra={t(`Clear bonus +${bonus}`, `בונוס סיום +${bonus}`)} />
+              <div className="text-[15px] mt-2 opacity-80">{t(`“${level.name}” is in pieces.`, `״${level.name}״: הכול התנפץ לרסיסים.`)}</div>
+              <Stats score={hud.score} best={best} newBest={newBest} extra={t(`Clear bonus +${bonus}`, `בונוס סיום \u200e+${bonus}`)} />
               <button className="cb-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={next}>
                 {t('NEXT LEVEL', 'לשלב הבא')}
               </button>
               <SocialPostButton className="cb-btn mt-2 w-full py-2 text-[15px] bg-[#fff8ea]" />
               <button className="cb-btn mt-3 w-full py-2 text-[16px] bg-[#fff8ea]" onClick={onExit}>
-                {t('MAP', 'למפה')}
+                {t('MAP', 'מפה')}
               </button>
             </Overlay>
           )}
@@ -306,10 +306,10 @@ export default function Game({ onExit }: GameProps) {
               <div className="text-[15px] mt-2 opacity-80">{t(`You reached level ${hud.level + 1}.`, `הגעתם לשלב ${hud.level + 1}.`)}</div>
               <Stats score={hud.score} best={best} newBest={newBest} />
               <button className="cb-btn mt-4 w-full py-3 text-[20px] bg-[#ffd23f]" onClick={retry}>
-                {t('RETRY', 'מנסים שוב')}
+                {t('RETRY', 'שוב')}
               </button>
               <button className="cb-btn mt-3 w-full py-2 text-[16px] bg-[#fff8ea]" onClick={onExit}>
-                {t('MAP', 'למפה')}
+                {t('MAP', 'מפה')}
               </button>
             </Overlay>
           )}

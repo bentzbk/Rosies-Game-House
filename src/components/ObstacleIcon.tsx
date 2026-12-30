@@ -1,6 +1,9 @@
 import { extra, extraImage } from '../shared/extras';
-import { t } from '../shared/kidsMode';
+import { isHebrew, t } from '../shared/kidsMode';
 import { ObstacleType } from '../types';
+
+// Hebrew letters need a little more room to be readable.
+const tag9 = isHebrew() ? 'text-[14px] leading-tight' : 'text-[9px]', tag8 = isHebrew() ? 'text-[14px] leading-tight whitespace-nowrap' : 'text-[8px]';
 
 interface ObstacleIconProps {
   type: ObstacleType;
@@ -11,7 +14,7 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
   switch (type) {
     case 'toy_duck':
       return (
-        <div className={`relative flex items-center justify-center ${className}`} title="Squeaky Duck Toy">
+        <div className={`relative flex items-center justify-center ${className}`} title={t('Squeaky Duck Toy', 'ברווז מצפצף')}>
           <svg viewBox="0 0 36 36" className="w-full h-full drop-shadow-sm filter">
             {/* Duck Body */}
             <path
@@ -30,15 +33,15 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
             {/* Wing */}
             <path d="M17 20 C18 16 23 17 21 22 C19 24 16 23 17 20 Z" fill="#EAB308" />
           </svg>
-          <span className="absolute -top-1 -right-1 text-[9px] bg-yellow-200 text-yellow-800 rounded-full px-1 font-bold shadow-xs">
-            squeak
+          <span className={`absolute -top-1 -right-1 ${tag9} bg-yellow-200 text-yellow-800 rounded-full px-1 font-bold shadow-xs`}>
+            {t('squeak', 'ציוץ')}
           </span>
         </div>
       );
 
     case 'toy_ball':
       return (
-        <div className={`relative flex items-center justify-center ${className}`} title="Tennis Ball Toy">
+        <div className={`relative flex items-center justify-center ${className}`} title={t('Tennis Ball Toy', 'כדור טניס')}>
           <svg viewBox="0 0 36 36" className="w-full h-full drop-shadow-sm">
             <circle cx="18" cy="18" r="14" fill="#84CC16" />
             {/* Seams */}
@@ -62,7 +65,7 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
 
     case 'toy_bone':
       return (
-        <div className={`relative flex items-center justify-center ${className}`} title="Chew Bone Toy">
+        <div className={`relative flex items-center justify-center ${className}`} title={t('Chew Bone Toy', 'עצם ללעיסה')}>
           <svg viewBox="0 0 36 36" className="w-full h-full drop-shadow-sm">
             <g transform="rotate(-20 18 18)">
               <rect x="10" y="15" width="16" height="6" rx="2" fill="#E2E8F0" />
@@ -78,7 +81,7 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
 
     case 'treat_bone':
       return (
-        <div className={`relative flex items-center justify-center animate-bounce ${className}`} title="Tasty Dog Biscuit (Tap to lure!)">
+        <div className={`relative flex items-center justify-center animate-bounce ${className}`} title={t('Tasty Dog Biscuit', 'ביסקוויט טעים לכלבים')}>
           <svg viewBox="0 0 36 36" className="w-full h-full drop-shadow-md">
             <g transform="rotate(15 18 18)">
               <rect x="9" y="14.5" width="18" height="7" rx="3" fill="#D97706" />
@@ -91,15 +94,15 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
               <circle cx="21" cy="18" r="1" fill="#B45309" />
             </g>
           </svg>
-          <span className="absolute -bottom-1 text-[8px] bg-amber-600 text-amber-50 px-1 rounded-full font-bold shadow-xs">
-            TREAT!
+          <span className={`absolute -bottom-1 ${tag8} bg-amber-600 text-amber-50 px-1 rounded-full font-bold shadow-xs`}>
+            {t('TREAT!', 'חטיף!')}
           </span>
         </div>
       );
 
     case 'treat_bacon':
       return (
-        <div className={`relative flex items-center justify-center animate-bounce ${className}`} title="Bacon Chew Treat (Tap to lure!)">
+        <div className={`relative flex items-center justify-center animate-bounce ${className}`} title={t('Bacon Chew Treat', 'חטיף בייקון')}>
           <svg viewBox="0 0 36 36" className="w-full h-full drop-shadow-md">
             <path
               d="M7 14 Q14 20 20 13 T31 19 L29 24 Q22 17 16 24 T5 18 Z"
@@ -113,15 +116,15 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
               strokeLinecap="round"
             />
           </svg>
-          <span className="absolute -bottom-1 text-[8px] bg-red-600 text-white px-1 rounded-full font-bold shadow-xs">
-            BACON!
+          <span className={`absolute -bottom-1 ${tag8} bg-red-600 text-white px-1 rounded-full font-bold shadow-xs`}>
+            {t('BACON!', 'בייקון!')}
           </span>
         </div>
       );
 
     case 'pee_puddle':
       return (
-        <div className={`relative flex items-center justify-center ${className}`} title="Pee Puddle on the bed!">
+        <div className={`relative flex items-center justify-center ${className}`} title={t('Pee Puddle on the bed!', 'שלולית פיפי על המיטה!')}>
           <svg viewBox="0 0 40 40" className="w-full h-full drop-shadow-md overflow-visible animate-pulse">
             {/* Yellow Pee Stain Puddle */}
             <path
@@ -138,15 +141,15 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
             <circle cx="32" cy="14" r="2" fill="#FACC15" />
             <circle cx="9" cy="14" r="1.5" fill="#FACC15" />
           </svg>
-          <span className="absolute -bottom-1 text-[8px] bg-amber-500 text-amber-950 font-black px-1 rounded-full shadow-xs border border-amber-300">
-            PEE! 💦
+          <span className={`absolute -bottom-1 ${tag8} bg-amber-500 text-amber-950 font-black px-1 rounded-full shadow-xs border border-amber-300`}>
+            {t('PEE! 💦', 'פיפי! 💦')}
           </span>
         </div>
       );
 
     case 'phone':
       return (
-        <div className={`relative flex items-center justify-center ${className}`} title="Phone left in bed">
+        <div className={`relative flex items-center justify-center ${className}`} title={t('Phone left in bed', 'טלפון שנשאר במיטה')}>
           <svg viewBox="0 0 36 36" className="w-full h-full drop-shadow-sm" style={{ transform: 'rotate(-14deg)' }}>
             <rect x="10" y="3" width="16" height="30" rx="4" fill="#1F2430" />
             <rect x="11.5" y="6" width="13" height="23" rx="1.5" fill="#5B8DEF" />
@@ -159,7 +162,7 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
             {/* buzz marks */}
             <path d="M6 12 L4 14 L6 16 M30 20 L32 22 L30 24" stroke="#8B93A7" strokeWidth="1.4" fill="none" strokeLinecap="round" />
           </svg>
-          <span className="absolute -top-1 -right-1 text-[9px] bg-slate-200 text-slate-700 rounded-full px-1 font-bold shadow-xs">bzz</span>
+          <span className={`absolute -top-1 -right-1 ${tag9} bg-slate-200 text-slate-700 rounded-full px-1 font-bold shadow-xs`}>{t('bzz', 'בזזז')}</span>
         </div>
       );
 
@@ -167,7 +170,7 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
       if (extraImage('toy')) return (
         <div className={`relative flex items-center justify-center ${className}`} title={extra('toy', '')}>
           <img src={extraImage('toy')!} alt="" className="w-full h-full drop-shadow-sm" style={{ transform: 'rotate(28deg)' }} />
-          <span className="absolute -top-1 -right-1 text-[9px] bg-pink-200 text-pink-800 rounded-full px-1 font-bold shadow-xs">{t('squeak', 'ציוץ')}</span>
+          <span className={`absolute -top-1 -right-1 ${tag9} bg-pink-200 text-pink-800 rounded-full px-1 font-bold shadow-xs`}>{t('squeak', 'ציוץ')}</span>
         </div>
       );
       return (
@@ -179,13 +182,13 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
             <path d="M12.5 17 H17 M19.5 21 H23.5 M14 25 H17.5" stroke="#C8641A" strokeWidth="1.4" strokeLinecap="round" />
             <path d="M14 13.5 Q16 12 18.5 12" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.6" />
           </svg>
-          <span className="absolute -top-1 -right-1 text-[9px] bg-orange-200 text-orange-900 rounded-full px-1 font-bold shadow-xs">{t('squeak', 'ציוץ')}</span>
+          <span className={`absolute -top-1 -right-1 ${tag9} bg-orange-200 text-orange-900 rounded-full px-1 font-bold shadow-xs`}>{t('squeak', 'ציוץ')}</span>
         </div>
       );
 
     case 'tissues':
       return (
-        <div className={`relative flex items-center justify-center ${className}`} title="Box of tissues">
+        <div className={`relative flex items-center justify-center ${className}`} title={t('Box of tissues', 'קופסת טישו')}>
           <svg viewBox="0 0 36 36" className="w-full h-full drop-shadow-sm">
             {/* tissue poking out */}
             <path d="M13 13 Q14 4 18 7 Q22 3 23 13 Z" fill="#FFFFFF" stroke="#D9D4CC" strokeWidth="1" />
@@ -196,7 +199,7 @@ export function ObstacleIcon({ type, className = 'w-7 h-7' }: ObstacleIconProps)
             <path d="M8 22 Q12 20 16 22 T24 22 T30 22" stroke="#FFFFFF" strokeWidth="1.4" fill="none" opacity="0.8" />
             <path d="M8 26 Q12 24 16 26 T24 26 T30 26" stroke="#FFFFFF" strokeWidth="1.4" fill="none" opacity="0.6" />
           </svg>
-          <span className="absolute -top-1 -right-1 text-[9px] bg-teal-100 text-teal-800 rounded-full px-1 font-bold shadow-xs">crinkle</span>
+          <span className={`absolute -top-1 -right-1 ${tag9} bg-teal-100 text-teal-800 rounded-full px-1 font-bold shadow-xs`}>{t('crinkle', 'רשרוש')}</span>
         </div>
       );
 

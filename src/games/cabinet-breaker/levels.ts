@@ -124,7 +124,7 @@ export const LEVELS: LevelDef[] = [
     rows: ['PPPP....', '.LLLL...', '..MMEE..', '...DDDD.', '....OOOO', '...WIRQ.', '..PPPP..', '.LLLL...'],
   },
   { name: t('Hourglass', 'שעון חול'), rows: ['TTTTTTTT', '.HHHHHH.', '..GMEE..', '...AA...', '..GMFF..', '.LLLLLL.', 'RERERERE'] },
-  { name: t('Up the Shelf', 'למעלה על המדף'), rows: ['...AA...', '..ZFGK..', '.OGPPSO.', 'ZSJLLJGK', '...TT...', '...KZ...', '...IV...'] },
+  { name: t('Up the Shelf', 'מטפסים על המדף'), rows: ['...AA...', '..ZFGK..', '.OGPPSO.', 'ZSJLLJGK', '...TT...', '...KZ...', '...IV...'] },
   { name: t('Heavy Metal', 'מתכת כבדה'), rows: ['NNCCCCNN', 'Z.Z..K.K', 'GMGMEEEE', 'DLDLDLDL', 'PPPPPPPP', '.K.KZ.Z.'] },
   { name: t('Fortress', 'מבצר'), rows: ['AAAAAAAA', 'C.FFGM.C', 'N.GPPS.N', 'A.QQGM.A', 'O......O', 'ZKZKZKZK'] },
   {
